@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="Ankilingo/Ankilingo.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="Ankilingo.Tests/Ankilingo.Tests.csproj" />
+  </Folder>
+</Solution>
