@@ -1,0 +1,43 @@
+using System;
+using System.IO;
+using Ankilingo.Models.backlog;
+using Ankilingo.Models.notes;
+using Ankilingo.Util;
+using Ankilingo.ViewModels;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Ankilingo;
+
+public static class ServiceConfig
+{
+    public static ServiceProvider BuildServices()
+    {
+        var services = new ServiceCollection();
+
+        string dbPath = GetDatabasePath();
+
+        services.AddSingleton<ICardStore>(_ =>
+        {
+            var store = new CardStore(dbPath);
+            store.Initialize();
+            return store;
+        });
+
+        services.AddSingleton<INoteStore>(_ =>
+        {
+            var store = new NoteStore(dbPath);
+            store.Initialize();
+            return store;
+        });
+
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<CardService>();
+        services.AddSingleton<NoteService>();
+        services.AddSingleton<ProgressService>();
+        services.AddTransient<MainViewModel>();
+
+        return services.BuildServiceProvider();
+    }
+
+    private static string GetDatabasePath() => Path.Combine(PathUtil.GetAppDataPath(), "ankilingo.db");
+}

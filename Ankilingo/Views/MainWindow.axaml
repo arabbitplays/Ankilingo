@@ -3,7 +3,7 @@
         xmlns:vm="using:Ankilingo.ViewModels"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+        mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="500"
         x:Class="Ankilingo.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         Icon="/Assets/avalonia-logo.ico"
@@ -15,8 +15,120 @@
         <vm:MainViewModel />
     </Design.DataContext>
 
-    <TextBox Text="{Binding Greeting}"
-             HorizontalAlignment="Center"
-             VerticalAlignment="Center" />
+    <Grid Margin="16" RowDefinitions="Auto,*">
+        <TextBlock Grid.Row="0"
+                   Text="Backlog"
+                   FontSize="20"
+                   FontWeight="Bold"
+                   Margin="0,0,0,12" />
 
+        <Grid Grid.Row="1" ColumnDefinitions="*,*,*">
+            <Border Grid.Column="0"
+                    BorderBrush="Gray"
+                    BorderThickness="1"
+                    CornerRadius="4"
+                    Padding="8"
+                    Margin="0,0,8,0">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top"
+                               Text="Untouched"
+                               FontWeight="Bold"
+                               Margin="0,0,0,8" />
+                    <ScrollViewer>
+                        <ItemsControl ItemsSource="{Binding UntouchedCards}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:CompileBindings="False">
+                                    <Border BorderBrush="LightGray"
+                                            BorderThickness="1"
+                                            CornerRadius="3"
+                                            Padding="6"
+                                            Margin="0,0,0,6">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="{Binding Frontside}"
+                                                       FontWeight="SemiBold"
+                                                       TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding Backside}"
+                                                       TextWrapping="Wrap"
+                                                       Opacity="0.75" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+
+            <Border Grid.Column="1"
+                    BorderBrush="Gray"
+                    BorderThickness="1"
+                    CornerRadius="4"
+                    Padding="8"
+                    Margin="0,0,8,0">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top"
+                               Text="Backlog"
+                               FontWeight="Bold"
+                               Margin="0,0,0,8" />
+                    <ScrollViewer>
+                        <ItemsControl ItemsSource="{Binding BacklogCards}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:CompileBindings="False">
+                                    <Border BorderBrush="LightGray"
+                                            BorderThickness="1"
+                                            CornerRadius="3"
+                                            Padding="6"
+                                            Margin="0,0,0,6">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="{Binding Frontside}"
+                                                       FontWeight="SemiBold"
+                                                       TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding Backside}"
+                                                       TextWrapping="Wrap"
+                                                       Opacity="0.75" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+
+            <Border Grid.Column="2"
+                    BorderBrush="Gray"
+                    BorderThickness="1"
+                    CornerRadius="4"
+                    Padding="8">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top"
+                               Text="Ready for repeat"
+                               FontWeight="Bold"
+                               Margin="0,0,0,8" />
+                    <ScrollViewer>
+                        <ItemsControl ItemsSource="{Binding ReadyForRepeatCards}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:CompileBindings="False">
+                                    <Border BorderBrush="LightGray"
+                                            BorderThickness="1"
+                                            CornerRadius="3"
+                                            Padding="6"
+                                            Margin="0,0,0,6">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="{Binding Frontside}"
+                                                       FontWeight="SemiBold"
+                                                       TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding Backside}"
+                                                       TextWrapping="Wrap"
+                                                       Opacity="0.75" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </Grid>
 </Window>
