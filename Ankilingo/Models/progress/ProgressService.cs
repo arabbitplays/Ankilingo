@@ -1,17 +1,42 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 
 public class ProgressService
 {
-    private readonly int _strongIncreaseEntryLevel = 4;
-    
+    private const int StrongIncreaseEntryLevel = 4;
+
+    private static readonly TimeSpan[] NewRepetitionIntervals =
+    [
+        TimeSpan.FromMinutes(1),
+        TimeSpan.FromMinutes(5),
+    ];
+
+    private static readonly TimeSpan[] BacklogRepetitionIntervals =
+    [
+        TimeSpan.FromMinutes(10),
+        TimeSpan.FromMinutes(15),
+    ];
+
+    private readonly TimeProvider _timeProvider;
+
+    public ProgressService() : this(TimeProvider.System)
+    {
+    }
+
+    public ProgressService(TimeProvider timeProvider)
+    {
+        _timeProvider = timeProvider;
+    }
+
     public Progress UpdateProgress(Progress oldProgress, ProgressUpdate update)
     {
-        ProgressState newState = oldProgress.State == ProgressState.UNTOUCHED ? ProgressState.NEW : oldProgress.State;
+        ProgressState newState = oldProgress.State == ProgressState.UNTOUCHED
+            ? ProgressState.NEW
+            : oldProgress.State;
+
         int newLevel;
-        
-        switch (update) {
+        switch (update)
+        {
             case ProgressUpdate.RESET:
                 newLevel = 0;
                 break;
@@ -19,7 +44,7 @@ public class ProgressService
                 newLevel = Math.Max(1, oldProgress.ProgressLevel);
                 break;
             case ProgressUpdate.INCREASE:
-                if (oldProgress.State == ProgressState.UNTOUCHED || oldProgress.State == ProgressState.NEW)
+                if (oldProgress.State is ProgressState.UNTOUCHED or ProgressState.NEW)
                 {
                     newState = ProgressState.BACKLOG;
                     newLevel = 0;
@@ -30,10 +55,10 @@ public class ProgressService
                 break;
             case ProgressUpdate.STRONG_INCREASE:
                 newState = ProgressState.BACKLOG;
-                newLevel = Math.Max(_strongIncreaseEntryLevel, oldProgress.ProgressLevel + 3);
+                newLevel = Math.Max(StrongIncreaseEntryLevel, oldProgress.ProgressLevel + 3);
                 break;
             default:
-                throw new ArgumentOutOfRangeException(nameof(ProgressUpdate), update, null);
+                throw new ArgumentOutOfRangeException(nameof(update), update, null);
         }
 
         return new Progress(newState, newLevel);
@@ -41,41 +66,119 @@ public class ProgressService
 
     public TimeSpan GetRepetitionInterval(Progress progress)
     {
-        Debug.Assert(progress.State != ProgressState.UNTOUCHED);
-        Debug.Assert(progress.ProgressLevel < 0);
-        if (progress.State != ProgressState.NEW)
+        if (progress.State == ProgressState.UNTOUCHED)
         {
-            Debug.Assert(progress.ProgressLevel < 2);
+            throw new ArgumentOutOfRangeException(
+                nameof(progress),
+                progress.State,
+                "An untouched card has no repetition interval.");
         }
-        
-        switch (progress.State)
-        {
-            case ProgressState.NEW:
-                int minuteCount = progress.ProgressLevel == 0 ? 1 : 5;
-                return TimeSpan.FromMinutes(minuteCount);
-            case ProgressState.BACKLOG:
-                if (progress.ProgressLevel < 2)
-                {
-                minuteCount = progress.ProgressLevel == 0 ? 10 : 15;
-                return TimeSpan.FromMinutes(minuteCount);
-                }
 
-                int dayCount = Convert.ToInt32(Math.Pow(2, progress.ProgressLevel - 2));
-                return TimeSpan.FromDays(dayCount);
-            default:
-                throw new ArgumentOutOfRangeException(nameof(ProgressState), progress.State, null);
+        return GetRepetitionInterval(progress.State, progress.ProgressLevel);
+    }
+
+    /// <summary>
+    /// Returns the highest level whose repetition interval is not greater than <paramref name="interval"/>.
+    /// This is the inverse of <see cref="GetRepetitionInterval(Progress)"/>.
+    /// </summary>
+    public int CalculateProgressLevelFromInterval(ProgressState state, TimeSpan interval)
+    {
+        if (interval < TimeSpan.Zero)
+        {
+            return 0;
         }
+
+        return state switch
+        {
+            ProgressState.UNTOUCHED => 0,
+            ProgressState.NEW => FindLevel(NewRepetitionIntervals, interval, exponential: false),
+            ProgressState.BACKLOG => FindLevel(BacklogRepetitionIntervals, interval, exponential: true),
+            _ => throw new ArgumentOutOfRangeException(nameof(state), state, null),
+        };
+    }
+
+    public DateTimeOffset GetDueUtc(Progress progress)
+    {
+        return _timeProvider.GetUtcNow() + GetRepetitionInterval(progress);
     }
 
     public Dictionary<ProgressUpdate, TimeSpan> GetTimeSpanOptions(Progress progress)
     {
         var result = new Dictionary<ProgressUpdate, TimeSpan>();
-        foreach (var update in Enum.GetValues<ProgressUpdate>())
+        foreach (ProgressUpdate update in Enum.GetValues<ProgressUpdate>())
         {
             Progress updatedProgress = UpdateProgress(progress, update);
             result[update] = GetRepetitionInterval(updatedProgress);
         }
 
         return result;
+    }
+
+    private static TimeSpan GetRepetitionInterval(ProgressState state, int level)
+    {
+        return state switch
+        {
+            ProgressState.NEW => GetInterval(NewRepetitionIntervals, level, exponential: false),
+            ProgressState.BACKLOG => GetInterval(BacklogRepetitionIntervals, level, exponential: true),
+            _ => throw new ArgumentOutOfRangeException(nameof(state), state, null),
+        };
+    }
+
+    private static TimeSpan GetInterval(IReadOnlyList<TimeSpan> intervals, int level, bool exponential)
+    {
+        if (level < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(level));
+        }
+
+        if (level < intervals.Count)
+        {
+            return intervals[level];
+        }
+
+        return exponential
+            ? GetExponentialInterval(level - intervals.Count)
+            : intervals[^1];
+    }
+
+    private static TimeSpan GetExponentialInterval(int exponent)
+    {
+        double days = Math.Pow(2, exponent);
+        return days >= TimeSpan.MaxValue.TotalDays
+            ? TimeSpan.MaxValue
+            : TimeSpan.FromDays(days);
+    }
+
+    private static int FindLevel(IReadOnlyList<TimeSpan> intervals, TimeSpan interval, bool exponential)
+    {
+        for (int level = 0; level < intervals.Count; level++)
+        {
+            if (intervals[level] > interval)
+            {
+                return Math.Max(0, level - 1);
+            }
+        }
+
+        if (!exponential)
+        {
+            return intervals.Count - 1;
+        }
+
+        int exponentialLevel = intervals.Count;
+        while (true)
+        {
+            TimeSpan candidate = GetExponentialInterval(exponentialLevel - intervals.Count);
+            if (candidate > interval)
+            {
+                return exponentialLevel - 1;
+            }
+
+            if (candidate == TimeSpan.MaxValue)
+            {
+                return exponentialLevel;
+            }
+
+            exponentialLevel++;
+        }
     }
 }

@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using Ankilingo.Import;
 using Ankilingo.Models.backlog;
 using Ankilingo.Models.notes;
 using Ankilingo.Util;
@@ -34,6 +35,7 @@ public static class ServiceConfig
         services.AddSingleton<CardService>();
         services.AddSingleton<NoteService>();
         services.AddSingleton<ProgressService>();
+        services.AddSingleton<AnkiImporter>();
         services.AddTransient<MainViewModel>();
 
         return services.BuildServiceProvider();

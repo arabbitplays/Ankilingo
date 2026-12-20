@@ -36,4 +36,50 @@ public class ProgressServiceTests
 
         Assert.That(result, Is.EqualTo(new Progress(expectedState, expectedLevel)));
     }
+
+    [TestCase(ProgressState.NEW, 0)]
+    [TestCase(ProgressState.NEW, 1)]
+    [TestCase(ProgressState.BACKLOG, 0)]
+    [TestCase(ProgressState.BACKLOG, 1)]
+    [TestCase(ProgressState.BACKLOG, 2)]
+    [TestCase(ProgressState.BACKLOG, 3)]
+    [TestCase(ProgressState.BACKLOG, 4)]
+    [TestCase(ProgressState.BACKLOG, 10)]
+    public void CalculateProgressLevelFromInterval_ReturnsOriginalLevelForExactInterval(
+        ProgressState state,
+        int level)
+    {
+        var service = new ProgressService();
+        TimeSpan interval = service.GetRepetitionInterval(new Progress(state, level));
+
+        Assert.That(service.CalculateProgressLevelFromInterval(state, interval), Is.EqualTo(level));
+    }
+
+    [TestCase(ProgressState.NEW, 0, 0.5)]
+    [TestCase(ProgressState.NEW, 1, 6)]
+    [TestCase(ProgressState.BACKLOG, 1, 60)]
+    [TestCase(ProgressState.BACKLOG, 2, 2160)]
+    public void CalculateProgressLevelFromInterval_ReturnsLargestLevelNotExceedingInterval(
+        ProgressState state,
+        int expectedLevel,
+        double intervalMinutes)
+    {
+        var service = new ProgressService();
+
+        int level = service.CalculateProgressLevelFromInterval(
+            state,
+            TimeSpan.FromMinutes(intervalMinutes));
+
+        Assert.That(level, Is.EqualTo(expectedLevel));
+    }
+
+    [Test]
+    public void CalculateProgressLevelFromInterval_ReturnsZeroForNegativeInterval()
+    {
+        var service = new ProgressService();
+
+        Assert.That(
+            service.CalculateProgressLevelFromInterval(ProgressState.BACKLOG, TimeSpan.FromMinutes(-1)),
+            Is.Zero);
+    }
 }

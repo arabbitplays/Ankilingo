@@ -55,3 +55,11 @@ CodeCoverage/
 *.VisualState.xml
 TestResult.xml
 nunit-*.xml
+
+test/
+
+# IDE user-specific settings
+*.user
+*.suo
+*.userprefs
+*.DotSettings.user
