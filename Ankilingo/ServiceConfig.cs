@@ -1,7 +1,9 @@
 using System;
 using System.IO;
 using Ankilingo.Import;
+using Ankilingo.Models;
 using Ankilingo.Models.backlog;
+using Ankilingo.Models.collection;
 using Ankilingo.Models.notes;
 using Ankilingo.Util;
 using Ankilingo.ViewModels;
@@ -35,6 +37,8 @@ public static class ServiceConfig
         services.AddSingleton<CardService>();
         services.AddSingleton<NoteService>();
         services.AddSingleton<ProgressService>();
+        services.AddSingleton<Collection>();
+        services.AddSingleton<CollectionService>();
         services.AddSingleton<AnkiImporter>();
         services.AddTransient<MainViewModel>();
 

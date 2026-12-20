@@ -1,0 +1,53 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Ankilingo.ViewModels"
+             x:Class="Ankilingo.Views.DeckView"
+             x:DataType="vm:DeckViewModel">
+
+    <Design.DataContext>
+        <vm:DeckViewModel />
+    </Design.DataContext>
+
+    <DockPanel Margin="16">
+        <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,12">
+            <Button Content="← Decks" Command="{Binding GoBackCommand}" />
+            <TextBlock Text="{Binding DeckName}"
+                       FontSize="20"
+                       FontWeight="Bold" />
+            <TextBlock Text="{Binding CardCountText}"
+                       FontSize="12"
+                       Opacity="0.75" />
+        </StackPanel>
+
+        <ScrollViewer>
+            <ItemsControl ItemsSource="{Binding Cards}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:CardListItemViewModel">
+                        <Border BorderBrush="LightGray"
+                                BorderThickness="1"
+                                CornerRadius="3"
+                                Padding="6"
+                                Margin="0,0,0,6">
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="{Binding Frontside}"
+                                           FontWeight="SemiBold"
+                                           TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding Backside}"
+                                           TextWrapping="Wrap"
+                                           Opacity="0.75" />
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <TextBlock Text="Interval:"
+                                               FontSize="11"
+                                               Opacity="0.6" />
+                                    <TextBlock Text="{Binding Interval}"
+                                               FontSize="11"
+                                               Opacity="0.6" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

@@ -1,0 +1,57 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Ankilingo.Models.decks;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+namespace Ankilingo.ViewModels;
+
+public partial class DeckViewModel : ViewModelBase
+{
+    private readonly Action _goBack;
+
+    public DeckViewModel() : this(CreateDesignTimeDeck(), new ProgressService(), () => { })
+    {
+    }
+
+    public DeckViewModel(Deck deck, ProgressService progressService, Action goBack)
+    {
+        _goBack = goBack;
+
+        DeckName = deck.Name;
+        CardCountText = deck.GetCardCount() == 1
+            ? "1 card"
+            : $"{deck.GetCardCount()} cards";
+        Cards = deck.Cards
+            .Select(card => new CardListItemViewModel(card, progressService))
+            .ToArray();
+    }
+
+    [ObservableProperty]
+    public partial string DeckName { get; private set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string CardCountText { get; private set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial IReadOnlyList<CardListItemViewModel> Cards { get; private set; } =
+        Array.Empty<CardListItemViewModel>();
+
+    [RelayCommand]
+    private void GoBack() => _goBack();
+
+    private static Deck CreateDesignTimeDeck()
+    {
+        var deck = new Deck("Sample Deck");
+        deck.AddCard(CreateCard(Progress.Create(), "What is Ankilingo?", "A spaced repetition app."));
+        deck.AddCard(CreateCard(new Progress(ProgressState.NEW, 1), "Front of the card", "Back of the card"));
+        deck.AddCard(CreateCard(new Progress(ProgressState.BACKLOG, 7), "Another prompt", "Another answer"));
+        return deck;
+    }
+
+    private static Card CreateCard(Progress progress, string frontside, string backside)
+    {
+        return new Card(Guid.NewGuid(), Guid.NewGuid(), progress, null, frontside, backside);
+    }
+}

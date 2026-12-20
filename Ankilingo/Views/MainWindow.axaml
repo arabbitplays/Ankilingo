@@ -10,125 +10,41 @@
         Title="Ankilingo">
 
     <Design.DataContext>
-        <!-- This only sets the DataContext for the previewer in an IDE,
-             to set the actual DataContext for runtime, set the DataContext property in code (look at App.axaml.cs) -->
         <vm:MainViewModel />
     </Design.DataContext>
 
-    <Grid Margin="16" RowDefinitions="Auto,*">
-        <TextBlock Grid.Row="0"
-                   Text="Backlog"
-                   FontSize="20"
-                   FontWeight="Bold"
-                   Margin="0,0,0,12" />
+    <DockPanel>
+        <Border DockPanel.Dock="Top"
+                Padding="12,8"
+                BorderBrush="Gray"
+                BorderThickness="0,0,1,0">
+            <DockPanel>
+                <TextBlock Text="Ankilingo"
+                           FontSize="16"
+                           FontWeight="Bold"
+                           VerticalAlignment="Center" />
+                <Button Content="Import"
+                        Command="{Binding OpenImportCommand}"
+                        HorizontalAlignment="Right" />
+            </DockPanel>
+        </Border>
 
-        <Grid Grid.Row="1" ColumnDefinitions="*,*,*">
-            <Border Grid.Column="0"
-                    BorderBrush="Gray"
-                    BorderThickness="1"
-                    CornerRadius="4"
-                    Padding="8"
-                    Margin="0,0,8,0">
-                <DockPanel>
-                    <TextBlock DockPanel.Dock="Top"
-                               Text="Untouched"
-                               FontWeight="Bold"
-                               Margin="0,0,0,8" />
-                    <ScrollViewer>
-                        <ItemsControl ItemsSource="{Binding UntouchedCards}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:CompileBindings="False">
-                                    <Border BorderBrush="LightGray"
-                                            BorderThickness="1"
-                                            CornerRadius="3"
-                                            Padding="6"
-                                            Margin="0,0,0,6">
-                                        <StackPanel Spacing="2">
-                                            <TextBlock Text="{Binding Frontside}"
-                                                       FontWeight="SemiBold"
-                                                       TextWrapping="Wrap" />
-                                            <TextBlock Text="{Binding Backside}"
-                                                       TextWrapping="Wrap"
-                                                       Opacity="0.75" />
-                                        </StackPanel>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </ScrollViewer>
-                </DockPanel>
-            </Border>
+        <Grid>
+            <ContentControl Content="{Binding CurrentViewModel}" />
 
-            <Border Grid.Column="1"
-                    BorderBrush="Gray"
-                    BorderThickness="1"
-                    CornerRadius="4"
-                    Padding="8"
-                    Margin="0,0,8,0">
-                <DockPanel>
-                    <TextBlock DockPanel.Dock="Top"
-                               Text="Backlog"
-                               FontWeight="Bold"
-                               Margin="0,0,0,8" />
-                    <ScrollViewer>
-                        <ItemsControl ItemsSource="{Binding BacklogCards}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:CompileBindings="False">
-                                    <Border BorderBrush="LightGray"
-                                            BorderThickness="1"
-                                            CornerRadius="3"
-                                            Padding="6"
-                                            Margin="0,0,0,6">
-                                        <StackPanel Spacing="2">
-                                            <TextBlock Text="{Binding Frontside}"
-                                                       FontWeight="SemiBold"
-                                                       TextWrapping="Wrap" />
-                                            <TextBlock Text="{Binding Backside}"
-                                                       TextWrapping="Wrap"
-                                                       Opacity="0.75" />
-                                        </StackPanel>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </ScrollViewer>
-                </DockPanel>
-            </Border>
-
-            <Border Grid.Column="2"
-                    BorderBrush="Gray"
-                    BorderThickness="1"
-                    CornerRadius="4"
-                    Padding="8">
-                <DockPanel>
-                    <TextBlock DockPanel.Dock="Top"
-                               Text="Ready for repeat"
-                               FontWeight="Bold"
-                               Margin="0,0,0,8" />
-                    <ScrollViewer>
-                        <ItemsControl ItemsSource="{Binding ReadyForRepeatCards}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:CompileBindings="False">
-                                    <Border BorderBrush="LightGray"
-                                            BorderThickness="1"
-                                            CornerRadius="3"
-                                            Padding="6"
-                                            Margin="0,0,0,6">
-                                        <StackPanel Spacing="2">
-                                            <TextBlock Text="{Binding Frontside}"
-                                                       FontWeight="SemiBold"
-                                                       TextWrapping="Wrap" />
-                                            <TextBlock Text="{Binding Backside}"
-                                                       TextWrapping="Wrap"
-                                                       Opacity="0.75" />
-                                        </StackPanel>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </ScrollViewer>
-                </DockPanel>
+            <Border IsVisible="{Binding IsImportPopupOpen}"
+                    Background="#80000000">
+                <Border HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Width="480"
+                        MaxHeight="600"
+                        Background="#FF202020"
+                        BorderBrush="Gray"
+                        BorderThickness="1"
+                        CornerRadius="6">
+                    <ContentControl Content="{Binding ImportDialogViewModel}" />
+                </Border>
             </Border>
         </Grid>
-    </Grid>
+    </DockPanel>
 </Window>

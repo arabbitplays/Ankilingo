@@ -1,0 +1,47 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Ankilingo.ViewModels"
+             x:Class="Ankilingo.Views.ImportView"
+             x:DataType="vm:ImportViewModel">
+
+    <Design.DataContext>
+        <vm:ImportViewModel />
+    </Design.DataContext>
+
+    <DockPanel Margin="20" Width="440">
+        <TextBlock DockPanel.Dock="Top"
+                   Text="Import Anki package"
+                   FontSize="18"
+                   FontWeight="Bold"
+                   Margin="0,0,0,10" />
+
+        <TextBlock DockPanel.Dock="Top"
+                   Text="{Binding StatusMessage}"
+                   TextWrapping="Wrap"
+                   Margin="0,0,0,12" />
+
+        <Border DockPanel.Dock="Top"
+                IsVisible="{Binding HasResult}"
+                BorderBrush="LightGray"
+                BorderThickness="1"
+                CornerRadius="3"
+                Padding="8"
+                Margin="0,0,0,12">
+            <TextBlock Text="{Binding ResultSummary}" TextWrapping="Wrap" />
+        </Border>
+
+        <StackPanel DockPanel.Dock="Bottom"
+                    Orientation="Horizontal"
+                    HorizontalAlignment="Right"
+                    Spacing="8"
+                    Margin="0,12,0,0">
+            <Button Content="Cancel" Command="{Binding CancelCommand}" />
+            <Button Content="Commit" Command="{Binding CommitCommand}" />
+        </StackPanel>
+
+        <Button Content="Choose .apkg file..."
+                Click="PickFile_Click"
+                HorizontalAlignment="Left"
+                IsEnabled="{Binding !IsBusy}" />
+    </DockPanel>
+</UserControl>

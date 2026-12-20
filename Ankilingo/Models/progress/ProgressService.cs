@@ -4,6 +4,7 @@ using System.Collections.Generic;
 public class ProgressService
 {
     private const int StrongIncreaseEntryLevel = 4;
+    private const float IntervalPowerBase = 1.3f;
 
     private static readonly TimeSpan[] NewRepetitionIntervals =
     [
@@ -143,7 +144,7 @@ public class ProgressService
 
     private static TimeSpan GetExponentialInterval(int exponent)
     {
-        double days = Math.Pow(2, exponent);
+        double days = Math.Pow(IntervalPowerBase, exponent);
         return days >= TimeSpan.MaxValue.TotalDays
             ? TimeSpan.MaxValue
             : TimeSpan.FromDays(days);
