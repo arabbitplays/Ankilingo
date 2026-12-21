@@ -1,0 +1,124 @@
+using System;
+using System.Collections.Generic;
+using Ankilingo.Models.decks;
+using Microsoft.Data.Sqlite;
+
+namespace Ankilingo.Models.collection;
+
+public sealed class DeckStore : IDeckStore
+{
+    private readonly string _connectionString;
+
+    public DeckStore(string dbPath)
+    {
+        var builder = new SqliteConnectionStringBuilder
+        {
+            DataSource = dbPath,
+            Mode = SqliteOpenMode.ReadWriteCreate,
+            ForeignKeys = true,
+            Pooling = true
+        };
+        _connectionString = builder.ToString();
+    }
+
+    public void Initialize()
+    {
+        using var conn = new SqliteConnection(_connectionString);
+        conn.Open();
+
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+                          PRAGMA journal_mode = WAL;
+                          PRAGMA synchronous = NORMAL;
+                          PRAGMA busy_timeout = 5000;
+                          CREATE TABLE IF NOT EXISTS Decks (
+                              Id TEXT PRIMARY KEY,
+                              Name TEXT NOT NULL
+                          );
+                          CREATE TABLE IF NOT EXISTS DeckCards (
+                              DeckId TEXT NOT NULL,
+                              CardId TEXT NOT NULL,
+                              PRIMARY KEY (DeckId, CardId),
+                              FOREIGN KEY (DeckId) REFERENCES Decks(Id) ON DELETE CASCADE,
+                              FOREIGN KEY (CardId) REFERENCES Cards(Id) ON DELETE CASCADE
+                          );
+                          """;
+        cmd.ExecuteNonQuery();
+    }
+
+    public Deck[] ReadAll()
+    {
+        using var conn = new SqliteConnection(_connectionString);
+        conn.Open();
+
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT Id, Name FROM Decks;";
+
+        var decks = new List<Deck>();
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read())
+        {
+            decks.Add(new Deck(Guid.Parse(reader.GetString(0)), reader.GetString(1)));
+        }
+
+        return decks.ToArray();
+    }
+
+    public void Upsert(Deck deck)
+    {
+        using var conn = new SqliteConnection(_connectionString);
+        conn.Open();
+
+        using var tx = conn.BeginTransaction();
+
+        using (var cmd = conn.CreateCommand())
+        {
+            cmd.Transaction = tx;
+            cmd.CommandText = """
+                              INSERT INTO Decks (Id, Name)
+                              VALUES ($id, $name)
+                              ON CONFLICT(Id) DO UPDATE SET Name = excluded.Name;
+                              """;
+            cmd.Parameters.AddWithValue("$id", deck.Id.ToString());
+            cmd.Parameters.AddWithValue("$name", deck.Name);
+            cmd.ExecuteNonQuery();
+        }
+
+        using (var cmd = conn.CreateCommand())
+        {
+            cmd.Transaction = tx;
+            cmd.CommandText = "DELETE FROM DeckCards WHERE DeckId = $deckId;";
+            cmd.Parameters.AddWithValue("$deckId", deck.Id.ToString());
+            cmd.ExecuteNonQuery();
+        }
+
+        using (var cmd = conn.CreateCommand())
+        {
+            cmd.Transaction = tx;
+            cmd.CommandText = """
+                              INSERT OR IGNORE INTO DeckCards (DeckId, CardId)
+                              VALUES ($deckId, $cardId);
+                              """;
+            cmd.Parameters.AddWithValue("$deckId", deck.Id.ToString());
+            var cardIdParam = cmd.Parameters.Add("$cardId", SqliteType.Text);
+            foreach (var card in deck.Cards)
+            {
+                cardIdParam.Value = card.Id.ToString();
+                cmd.ExecuteNonQuery();
+            }
+        }
+
+        tx.Commit();
+    }
+
+    public void Delete(Guid id)
+    {
+        using var conn = new SqliteConnection(_connectionString);
+        conn.Open();
+
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "DELETE FROM Decks WHERE Id = $id;";
+        cmd.Parameters.AddWithValue("$id", id.ToString());
+        cmd.ExecuteNonQuery();
+    }
+}

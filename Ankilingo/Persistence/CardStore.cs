@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using Microsoft.Data.Sqlite;
 
 namespace Ankilingo.Models.backlog;
@@ -37,7 +38,7 @@ public sealed class CardStore : ICardStore
                               Back TEXT NOT NULL,
                               ProgressState INTEGER NOT NULL,
                               ProgressLevel INTEGER NOT NULL,
-                              DueUtc TEXT NULL
+                              DueUtc TEXT NOT NULL
                           );
                           """;
         cmd.ExecuteNonQuery();
@@ -57,23 +58,10 @@ public sealed class CardStore : ICardStore
         cmd.Parameters.AddWithValue("$id", id.ToString());
 
         using var reader = cmd.ExecuteReader();
-        if (!reader.Read())
-        {
-            return null;
-        }
-
-        var cardId = Guid.Parse(reader.GetString(0));
-        var noteId = Guid.Parse(reader.GetString(1));
-        var front = reader.GetString(2);
-        var back = reader.GetString(3);
-        var progressState = (ProgressState)reader.GetInt32(4);
-        var progressLevel = reader.GetInt32(5);
-        DateTimeOffset? dueUtc = reader.IsDBNull(6) ? null : DateTimeOffset.Parse(reader.GetString(6));
-
-        return new Card(cardId, noteId, new Progress(progressState, progressLevel), dueUtc, front, back);
+        return reader.Read() ? MapCard(reader) : null;
     }
 
-    public IReadOnlyList<Card> ReadAll(DateTimeOffset time)
+    public IReadOnlyList<Card> ReadAllDueBefore(DateTimeOffset time)
     {
         using var conn = new SqliteConnection(_connectionString);
         conn.Open();
@@ -82,26 +70,28 @@ public sealed class CardStore : ICardStore
         cmd.CommandText = """
                           SELECT Id, NoteId, Front, Back, ProgressState, ProgressLevel, DueUtc
                           FROM Cards
-                          WHERE DueUtc IS NULL OR DueUtc <= $time;
+                          WHERE DueUtc <= $time;
                           """;
-        cmd.Parameters.AddWithValue("$time", time.ToString("O"));
+        cmd.Parameters.AddWithValue("$time", FormatUtc(time));
 
-        var cards = new List<Card>();
-        using var reader = cmd.ExecuteReader();
-        while (reader.Read())
-        {
-            var cardId = Guid.Parse(reader.GetString(0));
-            var noteId = Guid.Parse(reader.GetString(1));
-            var front = reader.GetString(2);
-            var back = reader.GetString(3);
-            var progressState = (ProgressState)reader.GetInt32(4);
-            var progressLevel = reader.GetInt32(5);
-            DateTimeOffset? dueUtc = reader.IsDBNull(6) ? null : DateTimeOffset.Parse(reader.GetString(6));
+        return ReadCards(cmd);
+    }
 
-            cards.Add(new Card(cardId, noteId, new Progress(progressState, progressLevel), dueUtc, front, back));
-        }
+    public IReadOnlyList<Card> ReadAllFromDeck(Guid deckId)
+    {
+        using var conn = new SqliteConnection(_connectionString);
+        conn.Open();
 
-        return cards;
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+                          SELECT c.Id, c.NoteId, c.Front, c.Back, c.ProgressState, c.ProgressLevel, c.DueUtc
+                          FROM Cards c
+                          INNER JOIN DeckCards dc ON dc.CardId = c.Id
+                          WHERE dc.DeckId = $deckId;
+                          """;
+        cmd.Parameters.AddWithValue("$deckId", deckId.ToString());
+
+        return ReadCards(cmd);
     }
 
     public void Upsert(Card card)
@@ -127,7 +117,7 @@ public sealed class CardStore : ICardStore
         cmd.Parameters.AddWithValue("$back", card.Backside);
         cmd.Parameters.AddWithValue("$progressState", (int)card.Progress.State);
         cmd.Parameters.AddWithValue("$progressLevel", card.Progress.ProgressLevel);
-        cmd.Parameters.AddWithValue("$dueUtc", card.DueUtc?.ToString("O") ?? (object)DBNull.Value);
+        cmd.Parameters.AddWithValue("$dueUtc", FormatUtc(card.DueUtc));
 
         cmd.ExecuteNonQuery();
     }
@@ -142,4 +132,31 @@ public sealed class CardStore : ICardStore
         cmd.Parameters.AddWithValue("$id", id.ToString());
         cmd.ExecuteNonQuery();
     }
+
+    private static List<Card> ReadCards(SqliteCommand cmd)
+    {
+        var cards = new List<Card>();
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read())
+        {
+            cards.Add(MapCard(reader));
+        }
+
+        return cards;
+    }
+
+    private static Card MapCard(SqliteDataReader reader)
+    {
+        var cardId = Guid.Parse(reader.GetString(0));
+        var noteId = Guid.Parse(reader.GetString(1));
+        var front = reader.GetString(2);
+        var back = reader.GetString(3);
+        var progress = new Progress((ProgressState)reader.GetInt32(4), reader.GetInt32(5));
+        var dueUtc = DateTimeOffset.Parse(reader.GetString(6), CultureInfo.InvariantCulture);
+
+        return new Card(cardId, noteId, progress, dueUtc, front, back);
+    }
+
+    private static string FormatUtc(DateTimeOffset time) =>
+        time.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture);
 }

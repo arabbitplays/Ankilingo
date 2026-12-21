@@ -6,7 +6,8 @@ namespace Ankilingo.Models.backlog;
 public interface ICardStore
 {
     Card? Read(Guid id);
-    IReadOnlyList<Card> ReadAll(DateTimeOffset time);
+    IReadOnlyList<Card> ReadAllDueBefore(DateTimeOffset time);
+    IReadOnlyList<Card> ReadAllFromDeck(Guid deckId);
     void Upsert(Card card);
     void Delete(Guid id);
 }

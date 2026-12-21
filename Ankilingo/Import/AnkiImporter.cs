@@ -151,7 +151,7 @@ public class AnkiImporter
         {
             var id = reader.GetString(0);
             var name = reader.GetString(1);
-            var deck = new Deck(name);
+            var deck = Deck.Create(name);
             deckMap[id] = deck;
         }
 

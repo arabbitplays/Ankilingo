@@ -30,7 +30,7 @@ public class CardService
 
     public Backlog LoadBacklog()
     {
-        Card[] cards = _cardStore.ReadAll(_timeProvider.GetUtcNow()).ToArray();
+        Card[] cards = _cardStore.ReadAllDueBefore(_timeProvider.GetUtcNow()).ToArray();
         
         var backlog = new Backlog();
         backlog.AddCards(cards);

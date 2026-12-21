@@ -6,17 +6,17 @@ public class Card
 
     public Guid NoteId { get; private set; }
     public Progress Progress { get; private set; }
-    public DateTimeOffset? DueUtc { get; private set; }
+    public DateTimeOffset DueUtc { get; private set; }
 
     public string Frontside { get; private set; }
     public string Backside { get; private set; }
 
-    public Card(Note note, string frontside, string backside)
-        : this(Guid.NewGuid(), note.Id, Progress.Create(), DateTimeOffset.UtcNow, frontside, backside)
+    public static Card Create(Note note, string frontside, string backside)
     {
+        return new Card(Guid.NewGuid(), note.Id, Progress.Create(), DateTimeOffset.UtcNow, frontside, backside);
     }
 
-    public Card(Guid id, Guid noteId, Progress progress, DateTimeOffset? dueUtc, string frontside, string backside)
+    public Card(Guid id, Guid noteId, Progress progress, DateTimeOffset dueUtc, string frontside, string backside)
     {
         Id = id;
         NoteId = noteId;

@@ -8,17 +8,15 @@ public class Note
     public string Backside { get; private set; }
     public List<Card> Cards { get; set; } = new();
 
-    public Note(string frontside, string backside)
-    {
-        Id = Guid.NewGuid();
-        Frontside = frontside;
-        Backside = backside;
-    }
-
     public Note(Guid id, string frontside, string backside)
     {
         Id = id;
         Frontside = frontside;
         Backside = backside;
+    }
+
+    public static Note Create(string frontside, string backside)
+    {
+        return new Note(Guid.NewGuid(), frontside, backside);
     }
 }

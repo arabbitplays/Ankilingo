@@ -18,7 +18,7 @@ public class NoteService
 
     public void GenerateCards(Note note)
     {
-        Card card = new Card(note, note.Frontside, note.Backside);
+        Card card = Card.Create(note, note.Frontside, note.Backside);
         note.Cards = [card];
     }
 
