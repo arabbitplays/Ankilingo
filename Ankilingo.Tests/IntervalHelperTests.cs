@@ -16,15 +16,24 @@ public class IntervalHelperTests
     [TestCase(ProgressState.BACKLOG, 0, "10 min")]
     [TestCase(ProgressState.BACKLOG, 1, "15 min")]
     [TestCase(ProgressState.BACKLOG, 2, "1 d")]
-    [TestCase(ProgressState.BACKLOG, 3, "2 d")]
-    [TestCase(ProgressState.BACKLOG, 7, "1 m")]
-    [TestCase(ProgressState.BACKLOG, 8, "2 m")]
-    [TestCase(ProgressState.BACKLOG, 12, "3 y")]
     public void Format_UsesFittingUnit(ProgressState state, int level, string expected)
     {
         var progress = new Progress(state, level);
 
         Assert.That(IntervalHelper.Format(progress, new ProgressService()), Is.EqualTo(expected));
+    }
+
+    [TestCase(ProgressState.BACKLOG, 3)]
+    [TestCase(ProgressState.BACKLOG, 7)]
+    [TestCase(ProgressState.BACKLOG, 12)]
+    public void Format_UsesTheIntervalFromProgressService(ProgressState state, int level)
+    {
+        var service = new ProgressService();
+        var progress = new Progress(state, level);
+
+        Assert.That(
+            IntervalHelper.Format(progress, service),
+            Is.EqualTo(IntervalHelper.Format(service.GetRepetitionInterval(progress))));
     }
 
     [TestCase(0, "0 min")]

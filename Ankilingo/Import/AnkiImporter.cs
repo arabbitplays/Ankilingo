@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Ankilingo.Models;
 using Ankilingo.Models.decks;
 using Ankilingo.Util;
@@ -11,12 +13,23 @@ using ZstdSharp;
 
 namespace Ankilingo.Import;
 
+static partial class ClozeParser
+{
+    [GeneratedRegex(@"\{\{c\d+::(.*?)\}\}")]
+    private static partial Regex ClozeRegex();
+
+    public static string StripCloze(string input) =>
+        ClozeRegex().Replace(input, "$1");
+}
+
 public class AnkiImporter
 {
     private static readonly string TmpZipName = "import.zip";
     
     private static readonly string ExpectedAnkiDbName = "collection.anki21b";
     private static readonly string TmpAnkiDbName = "import.db";
+
+    private readonly IReadOnlyList<string> SupportedModels = ["Einfach", "Lückentext"];
 
     private readonly ProgressService _progressService;
 
@@ -51,7 +64,7 @@ public class AnkiImporter
         }
     }
 
-    public (Collection collection, ImportResult result) Import(string path)
+    public (Collection collection, ImportResult result) Import(Collection mainCollection, string path)
     {
         string tmpDir = PathUtil.GetNewTmpFolderPath();
         try
@@ -86,8 +99,9 @@ public class AnkiImporter
         using var conn = new SqliteConnection(BuildConnectionString(dbPath));
         conn.Open();
 
+        Dictionary<string, string> modelMap = ReadModels(conn);
         Dictionary<string, Deck> deckMap = ReadDecks(conn); // TODO merge duplicates with the current collection
-        var (noteMap, skippedNoteCount) = ReadNotes(conn);
+        var (noteMap, skippedNoteCount) = ReadNotes(conn, modelMap);
         var (cardMap, skippedCardCount) = ReadCards(conn, noteMap, deckMap);
 
         foreach (Deck deck in deckMap.Values)
@@ -99,6 +113,27 @@ public class AnkiImporter
         }
 
         return (collection, new ImportResult(noteMap.Count, cardMap.Count, skippedNoteCount, skippedCardCount));
+    }
+
+    private Dictionary<string, string> ReadModels(SqliteConnection conn)
+    {
+        var modelMap = new Dictionary<string, string>();
+        
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+                          SELECT id, name
+                          FROM notetypes 
+                          """;
+
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read())
+        {
+            var id = reader.GetString(0);
+            var name = reader.GetString(1);
+            modelMap[id] = name;
+        }
+
+        return modelMap;
     }
 
     private Dictionary<string, Deck> ReadDecks(SqliteConnection conn)
@@ -123,13 +158,13 @@ public class AnkiImporter
         return deckMap;
     }
 
-    private (Dictionary<string, Note>, int) ReadNotes(SqliteConnection conn)
+    private (Dictionary<string, Note>, int) ReadNotes(SqliteConnection conn, Dictionary<string, string> modelMap)
     {
         var noteMap = new Dictionary<string, Note>();
         
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
-                          SELECT id, flds
+                          SELECT id, mid, flds
                           FROM notes
                           """;
 
@@ -139,12 +174,17 @@ public class AnkiImporter
         while (reader.Read())
         {
             var id = reader.GetString(0);
-            string[] fields = ParseNoteFields(reader.GetString(1));
-            if (fields.Length != 2)
+            var modelId = reader.GetString(1);
+
+            if (!modelMap.ContainsKey(modelId) || !SupportedModels.Contains(modelMap[modelId]))
             {
                 skipped++;
                 continue;
             }
+            
+            string[] fields = ParseNoteFields(reader.GetString(2), modelMap[modelId]);
+            
+            Debug.Assert(fields.Length == 2);
 
             var note = new Note(Guid.NewGuid(), fields[0], fields[1]);
             noteMap[id] = note;
@@ -153,12 +193,29 @@ public class AnkiImporter
         return (noteMap, skipped);
     }
 
-    private string[] ParseNoteFields(string rawFields)
+    private string[] ParseNoteFields(string rawFields, string model)
     {
         string[] fields = rawFields.Split('\x1f', StringSplitOptions.RemoveEmptyEntries);
-        for (int i = 0; i < fields.Length; i++)
+        
+        if (model.Equals("Einfach"))
         {
-            fields[i] = fields[i].Replace("<br>", "\n");
+            for (int i = 0; i < fields.Length; i++)
+            {
+                fields[i] = fields[i].Replace("<br>", "\n");
+            }
+        }
+        else if (model.Equals("Lückentext"))
+        {
+            Debug.Assert(fields.Length == 1);
+            string[] lines = fields[0].Split("<br>");
+            Debug.Assert(lines.Length >= 2);
+            string backside = ClozeParser.StripCloze(lines[1]);
+            for (int i = 2; i < lines.Length; i++)
+            {
+                backside += "\n" + ClozeParser.StripCloze(lines[i]);
+            }
+
+            fields = [lines[0], backside];
         }
 
         return fields;

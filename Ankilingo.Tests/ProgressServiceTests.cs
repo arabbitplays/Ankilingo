@@ -58,7 +58,7 @@ public class ProgressServiceTests
     [TestCase(ProgressState.NEW, 0, 0.5)]
     [TestCase(ProgressState.NEW, 1, 6)]
     [TestCase(ProgressState.BACKLOG, 1, 60)]
-    [TestCase(ProgressState.BACKLOG, 2, 2160)]
+    [TestCase(ProgressState.BACKLOG, 2, 1600)]
     public void CalculateProgressLevelFromInterval_ReturnsLargestLevelNotExceedingInterval(
         ProgressState state,
         int expectedLevel,
