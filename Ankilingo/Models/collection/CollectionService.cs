@@ -1,3 +1,4 @@
+using System.Linq;
 using Ankilingo.Models.backlog;
 using Ankilingo.Models.decks;
 
@@ -26,4 +27,18 @@ public class CollectionService
         }
         return _collection;
     }
+
+    public Deck? UnlockNextDeck(Collection collection)
+    {
+        Deck? deck = collection.Decks.FirstOrDefault(deck => deck.State == DeckState.LOCKED);
+        if (deck is null)
+        {
+            return null;
+        }
+
+        deck.Unlock();
+        _deckStore.Upsert(deck);
+        return deck;
+    }
+
 }

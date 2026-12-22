@@ -33,7 +33,8 @@ public sealed class DeckStore : IDeckStore
                           PRAGMA busy_timeout = 5000;
                           CREATE TABLE IF NOT EXISTS Decks (
                               Id TEXT PRIMARY KEY,
-                              Name TEXT NOT NULL
+                              Name TEXT NOT NULL,
+                              State INTEGER NOT NULL
                           );
                           CREATE TABLE IF NOT EXISTS DeckCards (
                               DeckId TEXT NOT NULL,
@@ -44,6 +45,17 @@ public sealed class DeckStore : IDeckStore
                           );
                           """;
         cmd.ExecuteNonQuery();
+
+        using var alter = conn.CreateCommand();
+        alter.CommandText = "ALTER TABLE Decks ADD COLUMN State INTEGER NOT NULL DEFAULT 0;";
+        try
+        {
+            alter.ExecuteNonQuery();
+        }
+        catch (SqliteException)
+        {
+            // Column already exists.
+        }
     }
 
     public Deck[] ReadAll()
@@ -52,13 +64,16 @@ public sealed class DeckStore : IDeckStore
         conn.Open();
 
         using var cmd = conn.CreateCommand();
-        cmd.CommandText = "SELECT Id, Name FROM Decks;";
+        cmd.CommandText = "SELECT Id, Name, State FROM Decks;";
 
         var decks = new List<Deck>();
         using var reader = cmd.ExecuteReader();
         while (reader.Read())
         {
-            decks.Add(new Deck(Guid.Parse(reader.GetString(0)), reader.GetString(1)));
+            decks.Add(new Deck(
+                Guid.Parse(reader.GetString(0)),
+                reader.GetString(1),
+                (DeckState)reader.GetInt32(2)));
         }
 
         return decks.ToArray();
@@ -75,12 +90,15 @@ public sealed class DeckStore : IDeckStore
         {
             cmd.Transaction = tx;
             cmd.CommandText = """
-                              INSERT INTO Decks (Id, Name)
-                              VALUES ($id, $name)
-                              ON CONFLICT(Id) DO UPDATE SET Name = excluded.Name;
+                              INSERT INTO Decks (Id, Name, State)
+                              VALUES ($id, $name, $state)
+                              ON CONFLICT(Id) DO UPDATE SET
+                                  Name = excluded.Name,
+                                  State = excluded.State;
                               """;
             cmd.Parameters.AddWithValue("$id", deck.Id.ToString());
             cmd.Parameters.AddWithValue("$name", deck.Name);
+            cmd.Parameters.AddWithValue("$state", (int)deck.State);
             cmd.ExecuteNonQuery();
         }
 
