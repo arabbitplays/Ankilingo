@@ -10,10 +10,10 @@ namespace Ankilingo.ViewModels;
 
 public partial class DeckMainViewModel : ViewModelBase
 {
-    private readonly CollectionService _collectionService;
+    private readonly CollectionService? _collectionService;
     private readonly Action<Deck> _openDeck;
 
-    public DeckMainViewModel() : this(new CollectionService(CreateDesignTimeCollection()), _ => { })
+    public DeckMainViewModel() : this(CreateDesignTimeCollection(), _ => { })
     {
     }
 
@@ -24,10 +24,23 @@ public partial class DeckMainViewModel : ViewModelBase
         Reload();
     }
 
+    private DeckMainViewModel(Collection collection, Action<Deck> openDeck)
+    {
+        _openDeck = openDeck;
+        Decks = collection.Decks
+            .Select(deck => new DeckListItemViewModel(deck, _openDeck))
+            .ToArray();
+    }
+
     public void Refresh() => Reload();
 
     private void Reload()
     {
+        if (_collectionService is null)
+        {
+            return;
+        }
+
         Decks = _collectionService.LoadCollection().Decks
             .Select(deck => new DeckListItemViewModel(deck, _openDeck))
             .ToArray();
@@ -41,12 +54,12 @@ public partial class DeckMainViewModel : ViewModelBase
     {
         var collection = new Collection();
 
-        var languages = new Deck("Languages");
+        var languages = Deck.Create("Languages");
         languages.AddCard(CreateCard("Hello", "Hallo"));
         languages.AddCard(CreateCard("Goodbye", "Auf Wiedersehen"));
         collection.AddDeck(languages);
 
-        var biology = new Deck("Biology");
+        var biology = Deck.Create("Biology");
         biology.AddCard(CreateCard("Cell", "The basic unit of life"));
         collection.AddDeck(biology);
 
@@ -55,6 +68,6 @@ public partial class DeckMainViewModel : ViewModelBase
 
     private static Card CreateCard(string frontside, string backside)
     {
-        return new Card(Guid.NewGuid(), Guid.NewGuid(), Progress.Create(), null, frontside, backside);
+        return new Card(Guid.NewGuid(), Guid.NewGuid(), Progress.Create(), DateTimeOffset.UtcNow, frontside, backside);
     }
 }

@@ -14,9 +14,10 @@ public class DeckViewModelsTests
     [Test]
     public void DeckMainViewModel_ListsDecksWithCardCounts()
     {
-        Collection collection = CreateCollection(out _, out _);
+        var stores = new InMemoryStores();
+        Collection collection = CreateCollection(stores, out _, out _);
 
-        var viewModel = new DeckMainViewModel(new CollectionService(collection), _ => { });
+        var viewModel = new DeckMainViewModel(new CollectionService(stores, stores), _ => { });
 
         Assert.That(viewModel.Decks, Has.Count.EqualTo(2));
         Assert.That(viewModel.Decks[0].Name, Is.EqualTo("Languages"));
@@ -27,7 +28,7 @@ public class DeckViewModelsTests
     [Test]
     public void DeckViewModel_ShowsFrontBackAndInterval()
     {
-        var deck = new Deck("Deck");
+        var deck = Deck.Create("Deck");
         deck.AddCard(CreateCard(new Progress(ProgressState.NEW, 0), "Question", "Answer"));
         deck.AddCard(CreateCard(Progress.Create(), "Untouched", "No interval yet"));
 
@@ -44,8 +45,9 @@ public class DeckViewModelsTests
     [Test]
     public void MainViewModel_NavigatesBetweenDecksAndDeckList()
     {
-        Collection collection = CreateCollection(out Deck firstDeck, out _);
-        var viewModel = new MainViewModel(new CollectionService(collection), new ProgressService());
+        var stores = new InMemoryStores();
+        Collection collection = CreateCollection(stores, out Deck firstDeck, out _);
+        var viewModel = new MainViewModel(new CollectionService(stores, stores), new ProgressService(), stores.CreateImporter());
 
         Assert.That(viewModel.CurrentViewModel, Is.TypeOf<DeckMainViewModel>());
 
@@ -64,8 +66,9 @@ public class DeckViewModelsTests
     [Test]
     public void MainViewModel_OpensAndClosesImportPopup()
     {
-        var importer = new AnkiImporter(new ProgressService());
-        var viewModel = new MainViewModel(new CollectionService(new Collection()), new ProgressService(), importer);
+        var stores = new InMemoryStores();
+        var importer = stores.CreateImporter();
+        var viewModel = new MainViewModel(new CollectionService(stores, stores), new ProgressService(), importer);
 
         Assert.That(viewModel.IsImportPopupOpen, Is.False);
 
@@ -79,17 +82,19 @@ public class DeckViewModelsTests
         Assert.That(viewModel.IsImportPopupOpen, Is.False);
     }
 
-    private static Collection CreateCollection(out Deck firstDeck, out Deck secondDeck)
+    private static Collection CreateCollection(InMemoryStores stores, out Deck firstDeck, out Deck secondDeck)
     {
         var collection = new Collection();
 
-        firstDeck = new Deck("Languages");
+        firstDeck = Deck.Create("Languages");
         firstDeck.AddCard(CreateCard(Progress.Create(), "Hello", "Hallo"));
         firstDeck.AddCard(CreateCard(Progress.Create(), "Bye", "Tschüss"));
+        stores.Upsert(firstDeck);
         collection.AddDeck(firstDeck);
 
-        secondDeck = new Deck("Biology");
+        secondDeck = Deck.Create("Biology");
         secondDeck.AddCard(CreateCard(Progress.Create(), "Cell", "Basic unit"));
+        stores.Upsert(secondDeck);
         collection.AddDeck(secondDeck);
 
         return collection;
@@ -97,6 +102,6 @@ public class DeckViewModelsTests
 
     private static Card CreateCard(Progress progress, string frontside, string backside)
     {
-        return new Card(Guid.NewGuid(), Guid.NewGuid(), progress, null, frontside, backside);
+        return new Card(Guid.NewGuid(), Guid.NewGuid(), progress, DateTimeOffset.UtcNow, frontside, backside);
     }
 }

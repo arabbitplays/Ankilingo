@@ -8,30 +8,28 @@ namespace Ankilingo.ViewModels;
 
 public partial class MainViewModel : ViewModelBase
 {
-    private readonly CollectionService _collectionService;
+    private readonly CollectionService? _collectionService;
     private readonly DeckMainViewModel _deckMainViewModel;
     private readonly ProgressService _progressService;
-    private readonly AnkiImporter _importer;
+    private readonly AnkiImporter? _importer;
 
     public MainViewModel()
     {
-        _collectionService = new CollectionService();
         _progressService = new ProgressService();
-        _importer = new AnkiImporter(_progressService);
         _deckMainViewModel = new DeckMainViewModel();
         CurrentViewModel = _deckMainViewModel;
         ImportDialogViewModel = new ImportViewModel();
     }
 
     public MainViewModel(CollectionService collectionService, ProgressService progressService)
-        : this(collectionService, progressService, new AnkiImporter(progressService))
+        : this(collectionService, progressService, null)
     {
     }
 
     public MainViewModel(
         CollectionService collectionService,
         ProgressService progressService,
-        AnkiImporter importer)
+        AnkiImporter? importer)
     {
         _collectionService = collectionService;
         _progressService = progressService;
@@ -53,6 +51,11 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private void OpenImport()
     {
+        if (_collectionService is null)
+        {
+            return;
+        }
+
         ImportDialogViewModel = new ImportViewModel(
             _importer,
             _collectionService.LoadCollection(),

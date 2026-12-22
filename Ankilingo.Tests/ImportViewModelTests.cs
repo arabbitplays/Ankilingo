@@ -1,4 +1,3 @@
-using Ankilingo.Import;
 using Ankilingo.Models;
 using Ankilingo.ViewModels;
 using NUnit.Framework;
@@ -10,8 +9,9 @@ public class ImportViewModelTests
     [Test]
     public void Import_ShowsErrorAndDoesNotEnableCommit_WhenFileIsInvalid()
     {
+        var stores = new InMemoryStores();
         var viewModel = new ImportViewModel(
-            new AnkiImporter(new ProgressService()),
+            stores.CreateImporter(),
             new Collection(),
             () => { },
             () => { });

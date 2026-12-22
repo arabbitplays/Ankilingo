@@ -43,7 +43,7 @@ public partial class DeckViewModel : ViewModelBase
 
     private static Deck CreateDesignTimeDeck()
     {
-        var deck = new Deck("Sample Deck");
+        var deck = Deck.Create("Sample Deck");
         deck.AddCard(CreateCard(Progress.Create(), "What is Ankilingo?", "A spaced repetition app."));
         deck.AddCard(CreateCard(new Progress(ProgressState.NEW, 1), "Front of the card", "Back of the card"));
         deck.AddCard(CreateCard(new Progress(ProgressState.BACKLOG, 7), "Another prompt", "Another answer"));
@@ -52,6 +52,6 @@ public partial class DeckViewModel : ViewModelBase
 
     private static Card CreateCard(Progress progress, string frontside, string backside)
     {
-        return new Card(Guid.NewGuid(), Guid.NewGuid(), progress, null, frontside, backside);
+        return new Card(Guid.NewGuid(), Guid.NewGuid(), progress, DateTimeOffset.UtcNow, frontside, backside);
     }
 }

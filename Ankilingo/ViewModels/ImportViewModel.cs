@@ -8,15 +8,14 @@ namespace Ankilingo.ViewModels;
 
 public partial class ImportViewModel : ViewModelBase
 {
-    private readonly AnkiImporter _importer;
-    private readonly Collection _mainCollection;
-    private readonly Action _onCommitted;
-    private readonly Action _closeImport;
+    private readonly AnkiImporter? _importer;
+    private readonly Collection? _mainCollection;
+    private readonly Action? _onCommitted;
+    private readonly Action? _closeImport;
 
-    private Collection? _importedCollection;
+    private ImportResult? _importResult;
 
     public ImportViewModel()
-        : this(new AnkiImporter(new ProgressService()), new Collection(), () => { }, () => { })
     {
         StatusMessage = "Import preview.";
         ResultSummary =
@@ -25,7 +24,7 @@ public partial class ImportViewModel : ViewModelBase
     }
 
     public ImportViewModel(
-        AnkiImporter importer,
+        AnkiImporter? importer,
         Collection mainCollection,
         Action onCommitted,
         Action closeImport)
@@ -59,18 +58,21 @@ public partial class ImportViewModel : ViewModelBase
         try
         {
             IsBusy = true;
-            (Collection collection, ImportResult result) = _importer.Import(path);
-            _importedCollection = collection;
+            ImportResult result = _importer is null
+                ? throw new InvalidOperationException("No importer is configured.")
+                : _importer.Import(path);
+            _importResult = result;
             ResultSummary =
-                $"Imported {result.ImportedCardCount} cards and {result.ImportedNoteCount} notes; " +
+                $"Added {result.addedCardCount} cards and {result.addedNoteCount} notes; " +
+                $"found {result.foundCardCount} cards and {result.foundNoteCount} notes; " +
                 $"skipped {result.SkippedCardCount} cards and {result.SkippedNoteCount} notes " +
-                $"across {collection.Decks.Count} decks.";
+                $"across {result.deckMap.Count} decks.";
             HasResult = true;
             StatusMessage = "Import ready. Review the result before committing.";
         }
         catch (Exception ex)
         {
-            _importedCollection = null;
+            _importResult = null;
             HasResult = false;
             ResultSummary = string.Empty;
             StatusMessage = $"Import failed: {ex.Message}";
@@ -84,18 +86,18 @@ public partial class ImportViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(CanCommit))]
     private void Commit()
     {
-        if (_importedCollection is null)
+        if (_importResult is null || _importer is null || _mainCollection is null)
         {
             return;
         }
 
-        _importer.CommitToCollection(_mainCollection, _importedCollection);
-        _onCommitted();
-        _closeImport();
+        _importer.CommitToCollection(_mainCollection, _importResult);
+        _onCommitted?.Invoke();
+        _closeImport?.Invoke();
     }
 
     [RelayCommand]
-    private void Cancel() => _closeImport();
+    private void Cancel() => _closeImport?.Invoke();
 
-    private bool CanCommit() => _importedCollection is not null;
+    private bool CanCommit() => _importResult is not null;
 }

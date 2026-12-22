@@ -155,16 +155,29 @@ public class PersistenceStoreTests
     }
 
     [Test]
-    public void AnkiIdMapper_PersistsNewMappings()
+    public void AnkiIdMapper_PersistsNewMappingsOnlyOnCommit()
     {
         var mapper = new AnkiIdMapper(_ankiIdStore);
         Assert.That(mapper.GetGuid("67890"), Is.Null);
 
         var guid = Guid.NewGuid();
         mapper.Add("67890", guid);
+        Assert.That(_ankiIdStore.ReadAll(), Is.Empty);
+        Assert.That(new AnkiIdMapper(_ankiIdStore).GetGuid("67890"), Is.Null);
 
-        var reopenedMapper = new AnkiIdMapper(_ankiIdStore);
-        Assert.That(reopenedMapper.GetGuid("67890"), Is.EqualTo(guid));
+        mapper.Commit();
+        Assert.That(new AnkiIdMapper(_ankiIdStore).GetGuid("67890"), Is.EqualTo(guid));
+    }
+
+    [Test]
+    public void AnkiIdMapper_DiscardPending_DropsUncommittedMappings()
+    {
+        var mapper = new AnkiIdMapper(_ankiIdStore);
+        mapper.Add("67890", Guid.NewGuid());
+        mapper.DiscardPending();
+
+        Assert.That(mapper.GetGuid("67890"), Is.Null);
+        Assert.That(_ankiIdStore.ReadAll(), Is.Empty);
     }
 
     [Test]
