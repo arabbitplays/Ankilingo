@@ -5,6 +5,7 @@ using Ankilingo.Models;
 using Ankilingo.Models.backlog;
 using Ankilingo.Models.collection;
 using Ankilingo.Models.notes;
+using Ankilingo.Models.session;
 using Ankilingo.Util;
 using Ankilingo.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
@@ -55,6 +56,7 @@ public static class ServiceConfig
         services.AddSingleton<ProgressService>();
         services.AddSingleton<Collection>();
         services.AddSingleton<CollectionService>();
+        services.AddSingleton<SessionService>();
         services.AddSingleton<AnkiImporter>();
         services.AddTransient<MainViewModel>();
 

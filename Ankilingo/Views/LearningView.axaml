@@ -1,0 +1,112 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Ankilingo.ViewModels"
+             x:Class="Ankilingo.Views.LearningView"
+             x:DataType="vm:LearningViewModel">
+
+    <Design.DataContext>
+        <vm:LearningViewModel />
+    </Design.DataContext>
+
+    <Grid>
+        <StackPanel Margin="24" Spacing="16" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <TextBlock Text="Learning"
+                       FontSize="24"
+                       FontWeight="Bold"
+                       HorizontalAlignment="Center" />
+
+            <Button Content="Create new session"
+                    Command="{Binding CreateSessionCommand}"
+                    HorizontalAlignment="Center"
+                    Padding="16,8" />
+
+            <TextBlock Text="{Binding StatusText}"
+                       HorizontalAlignment="Center"
+                       Opacity="0.8" />
+        </StackPanel>
+
+        <Border IsVisible="{Binding IsUnlockPopupOpen}"
+                Background="#80000000">
+            <Border HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Width="360"
+                    Padding="24"
+                    Background="#FF202020"
+                    BorderBrush="Gray"
+                    BorderThickness="1"
+                    CornerRadius="8">
+                <StackPanel Spacing="12" HorizontalAlignment="Center">
+                    <TextBlock Text="New deck unlocked!"
+                               FontSize="22"
+                               FontWeight="Bold"
+                               HorizontalAlignment="Center" />
+                    <TextBlock Text="{Binding UnlockedDeckName}"
+                               FontSize="16"
+                               HorizontalAlignment="Center"
+                               TextWrapping="Wrap"
+                               TextAlignment="Center" />
+
+                    <Grid Width="120" Height="140" HorizontalAlignment="Center" Margin="0,8,0,0">
+                        <TextBlock x:Name="LockIcon"
+                                   Text="🔒"
+                                   FontSize="96"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"
+                                   Opacity="1"
+                                   RenderTransformOrigin="0.5,0.5">
+                            <TextBlock.RenderTransform>
+                                <TransformGroup>
+                                    <ScaleTransform ScaleX="1" ScaleY="1" />
+                                    <RotateTransform Angle="0" />
+                                    <TranslateTransform X="0" Y="0" />
+                                </TransformGroup>
+                            </TextBlock.RenderTransform>
+                        </TextBlock>
+
+                        <Canvas x:Name="Shards"
+                                IsVisible="False"
+                                Opacity="0">
+                            <TextBlock x:Name="Shard1" Text="✕" FontSize="28" Canvas.Left="20" Canvas.Top="18" RenderTransformOrigin="0.5,0.5">
+                                <TextBlock.RenderTransform>
+                                    <TransformGroup>
+                                        <RotateTransform Angle="0" />
+                                        <TranslateTransform X="0" Y="0" />
+                                    </TransformGroup>
+                                </TextBlock.RenderTransform>
+                            </TextBlock>
+                            <TextBlock x:Name="Shard2" Text="◆" FontSize="18" Canvas.Left="68" Canvas.Top="30" RenderTransformOrigin="0.5,0.5">
+                                <TextBlock.RenderTransform>
+                                    <TransformGroup>
+                                        <RotateTransform Angle="0" />
+                                        <TranslateTransform X="0" Y="0" />
+                                    </TransformGroup>
+                                </TextBlock.RenderTransform>
+                            </TextBlock>
+                            <TextBlock x:Name="Shard3" Text="▲" FontSize="20" Canvas.Left="44" Canvas.Top="82" RenderTransformOrigin="0.5,0.5">
+                                <TextBlock.RenderTransform>
+                                    <TransformGroup>
+                                        <RotateTransform Angle="0" />
+                                        <TranslateTransform X="0" Y="0" />
+                                    </TransformGroup>
+                                </TextBlock.RenderTransform>
+                            </TextBlock>
+                            <TextBlock x:Name="Shard4" Text="●" FontSize="14" Canvas.Left="82" Canvas.Top="78" RenderTransformOrigin="0.5,0.5">
+                                <TextBlock.RenderTransform>
+                                    <TransformGroup>
+                                        <RotateTransform Angle="0" />
+                                        <TranslateTransform X="0" Y="0" />
+                                    </TransformGroup>
+                                </TextBlock.RenderTransform>
+                            </TextBlock>
+                        </Canvas>
+                    </Grid>
+
+                    <Button Content="Continue"
+                            Command="{Binding CloseUnlockPopupCommand}"
+                            HorizontalAlignment="Center"
+                            Margin="0,8,0,0" />
+                </StackPanel>
+            </Border>
+        </Border>
+    </Grid>
+</UserControl>

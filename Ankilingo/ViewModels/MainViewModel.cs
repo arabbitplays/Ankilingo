@@ -1,6 +1,7 @@
 using Ankilingo.Import;
 using Ankilingo.Models.collection;
 using Ankilingo.Models.decks;
+using Ankilingo.Models.session;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -12,6 +13,7 @@ public partial class MainViewModel : ViewModelBase
     private readonly DeckMainViewModel _deckMainViewModel;
     private readonly ProgressService _progressService;
     private readonly AnkiImporter? _importer;
+    private readonly SessionService? _sessionService;
 
     public MainViewModel()
     {
@@ -22,18 +24,20 @@ public partial class MainViewModel : ViewModelBase
     }
 
     public MainViewModel(CollectionService collectionService, ProgressService progressService)
-        : this(collectionService, progressService, null)
+        : this(collectionService, progressService, null, null)
     {
     }
 
     public MainViewModel(
         CollectionService collectionService,
         ProgressService progressService,
-        AnkiImporter? importer)
+        AnkiImporter? importer,
+        SessionService? sessionService = null)
     {
         _collectionService = collectionService;
         _progressService = progressService;
         _importer = importer;
+        _sessionService = sessionService;
         _deckMainViewModel = new DeckMainViewModel(collectionService, OpenDeck);
         CurrentViewModel = _deckMainViewModel;
         ImportDialogViewModel = new ImportViewModel();
@@ -64,6 +68,17 @@ public partial class MainViewModel : ViewModelBase
         IsImportPopupOpen = true;
     }
 
+    [RelayCommand]
+    private void OpenLearning()
+    {
+        if (_collectionService is null || _sessionService is null)
+        {
+            return;
+        }
+
+        CurrentViewModel = new LearningViewModel(_sessionService, _collectionService);
+    }
+
     private void CloseImport() => IsImportPopupOpen = false;
 
     private void RefreshDecks()
@@ -77,6 +92,7 @@ public partial class MainViewModel : ViewModelBase
         CurrentViewModel = new DeckViewModel(deck, _progressService, ShowDecks);
     }
 
+    [RelayCommand]
     private void ShowDecks()
     {
         CurrentViewModel = _deckMainViewModel;

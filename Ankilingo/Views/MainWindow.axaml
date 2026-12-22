@@ -23,9 +23,13 @@
                            FontSize="16"
                            FontWeight="Bold"
                            VerticalAlignment="Center" />
-                <Button Content="Import"
-                        Command="{Binding OpenImportCommand}"
-                        HorizontalAlignment="Right" />
+                <StackPanel Orientation="Horizontal"
+                            Spacing="8"
+                            HorizontalAlignment="Right">
+                    <Button Content="Decks" Command="{Binding ShowDecksCommand}" />
+                    <Button Content="Learn" Command="{Binding OpenLearningCommand}" />
+                    <Button Content="Import" Command="{Binding OpenImportCommand}" />
+                </StackPanel>
             </DockPanel>
         </Border>
 
