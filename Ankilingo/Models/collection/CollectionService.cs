@@ -5,7 +5,7 @@ namespace Ankilingo.Models.collection;
 
 public class CollectionService
 {
-    private readonly Collection _collection;
+    private readonly Collection _collection = new();
     private readonly IDeckStore _deckStore;
     private readonly ICardStore _cardStore;
 
@@ -17,10 +17,12 @@ public class CollectionService
 
     public Collection LoadCollection()
     {
+        _collection.Clear();
         Deck[] decks = _deckStore.ReadAll();
         foreach (var deck in decks)
         {
             deck.SetCards(_cardStore.ReadAllFromDeck(deck.Id));
+            _collection.AddDeck(deck);
         }
         return _collection;
     }

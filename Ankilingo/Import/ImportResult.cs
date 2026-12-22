@@ -1,9 +1,17 @@
+using System.Collections.Generic;
 using Ankilingo.Models;
+using Ankilingo.Models.decks;
+using Avalonia.Data;
 
 namespace Ankilingo.Import;
 
 public sealed record ImportResult(
-    int ImportedNoteCount,
-    int ImportedCardCount,
+    Dictionary<string, Deck> deckMap,
+    Dictionary<string, Note> noteMap,
+    Dictionary<string, Card> cardMap,
+    int foundNoteCount,
+    int foundCardCount,
     int SkippedNoteCount,
-    int SkippedCardCount);
+    int SkippedCardCount,
+    int addedNoteCount,
+    int addedCardCount);

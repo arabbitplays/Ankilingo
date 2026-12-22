@@ -13,4 +13,9 @@ public class Collection
     {
         _decks.Add(deck);
     }
+
+    public void Clear()
+    {
+        _decks.Clear();
+    }
 }

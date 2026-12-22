@@ -24,6 +24,11 @@ public class Deck
 
     public string Name => _name;
 
+    public void SetName(string name)
+    {
+        _name = name;
+    }
+
     public IReadOnlyList<Card> Cards => _cards;
 
     public void AddCard(Card card)

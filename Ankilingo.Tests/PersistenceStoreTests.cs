@@ -1,0 +1,190 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Ankilingo.Import;
+using Ankilingo.Models.backlog;
+using Ankilingo.Models.collection;
+using Ankilingo.Models.decks;
+using Ankilingo.Models.notes;
+using Microsoft.Data.Sqlite;
+using NUnit.Framework;
+
+namespace Ankilingo.Tests;
+
+public class PersistenceStoreTests
+{
+    private string _dbPath = null!;
+    private CardStore _cardStore = null!;
+    private NoteStore _noteStore = null!;
+    private DeckStore _deckStore = null!;
+    private AnkiIdStore _ankiIdStore = null!;
+
+    [SetUp]
+    public void SetUp()
+    {
+        _dbPath = Path.Combine(Path.GetTempPath(), $"ankilingo-{Guid.NewGuid():N}.db");
+        _cardStore = new CardStore(_dbPath);
+        _noteStore = new NoteStore(_dbPath);
+        _deckStore = new DeckStore(_dbPath);
+        _ankiIdStore = new AnkiIdStore(_dbPath);
+
+        _cardStore.Initialize();
+        _noteStore.Initialize();
+        _deckStore.Initialize();
+        _ankiIdStore.Initialize();
+    }
+
+    [TearDown]
+    public void TearDown()
+    {
+        SqliteConnection.ClearAllPools();
+        foreach (string suffix in new[] { "", "-wal", "-shm" })
+        {
+            string path = _dbPath + suffix;
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+    }
+
+    [Test]
+    public void CardStore_UpsertAndRead_PreservesNonNullableDueUtc()
+    {
+        var due = new DateTimeOffset(2026, 12, 22, 12, 0, 0, TimeSpan.FromHours(2));
+        var card = new Card(Guid.NewGuid(), Guid.NewGuid(), new Progress(ProgressState.BACKLOG, 3), due, "Front", "Back");
+
+        _cardStore.Upsert(card);
+
+        Card? loaded = _cardStore.Read(card.Id);
+        Assert.That(loaded, Is.Not.Null);
+        Assert.That(loaded!.DueUtc, Is.EqualTo(due.ToUniversalTime()));
+        Assert.That(loaded.Progress, Is.EqualTo(card.Progress));
+        Assert.That(loaded.Frontside, Is.EqualTo("Front"));
+        Assert.That(loaded.Backside, Is.EqualTo("Back"));
+    }
+
+    [Test]
+    public void CardStore_ReadAllDueBefore_ReturnsOnlyCardsDueAtOrBeforeTime()
+    {
+        var now = new DateTimeOffset(2026, 12, 22, 12, 0, 0, TimeSpan.Zero);
+        var early = CreateCard(now.AddMinutes(-1));
+        var exact = CreateCard(now);
+        var late = CreateCard(now.AddMinutes(1));
+        foreach (var card in new[] { early, exact, late })
+        {
+            _cardStore.Upsert(card);
+        }
+
+        var due = _cardStore.ReadAllDueBefore(now);
+
+        Assert.That(due.Select(card => card.Id), Is.EquivalentTo(new[] { early.Id, exact.Id }));
+    }
+
+    [Test]
+    public void DeckStore_UpsertAndCardStore_ReadAllFromDeck_RoundTripDeckCards()
+    {
+        var card1 = CreateCard(DateTimeOffset.UtcNow);
+        var card2 = CreateCard(DateTimeOffset.UtcNow);
+        var card3 = CreateCard(DateTimeOffset.UtcNow);
+        foreach (var card in new[] { card1, card2, card3 })
+        {
+            _cardStore.Upsert(card);
+        }
+
+        var deck = Deck.Create("Languages");
+        deck.AddCard(card1);
+        deck.AddCard(card2);
+        _deckStore.Upsert(deck);
+
+        Deck[] decks = _deckStore.ReadAll();
+        Assert.That(decks, Has.Length.EqualTo(1));
+        Assert.That(decks[0].Name, Is.EqualTo("Languages"));
+        Assert.That(_cardStore.ReadAllFromDeck(deck.Id), Has.Count.EqualTo(2));
+
+        deck.SetCards([card2, card3]);
+        _deckStore.Upsert(deck);
+
+        var cards = _cardStore.ReadAllFromDeck(deck.Id);
+        Assert.That(cards.Select(card => card.Id), Is.EquivalentTo(new[] { card2.Id, card3.Id }));
+    }
+
+    [Test]
+    public void CardStore_Delete_RemovesDeckAssociation()
+    {
+        var card = CreateCard(DateTimeOffset.UtcNow);
+        _cardStore.Upsert(card);
+
+        var deck = Deck.Create("Languages");
+        deck.AddCard(card);
+        _deckStore.Upsert(deck);
+
+        _cardStore.Delete(card.Id);
+
+        Assert.That(_cardStore.Read(card.Id), Is.Null);
+        Assert.That(_cardStore.ReadAllFromDeck(deck.Id), Is.Empty);
+    }
+
+    [Test]
+    public void DeckStore_Delete_RemovesDeckAndItsAssociations()
+    {
+        var card = CreateCard(DateTimeOffset.UtcNow);
+        _cardStore.Upsert(card);
+        var deck = Deck.Create("Languages");
+        deck.AddCard(card);
+        _deckStore.Upsert(deck);
+
+        _deckStore.Delete(deck.Id);
+
+        Assert.That(_deckStore.ReadAll(), Is.Empty);
+        Assert.That(_cardStore.Read(card.Id), Is.Not.Null);
+        Assert.That(_cardStore.ReadAllFromDeck(deck.Id), Is.Empty);
+    }
+
+    [Test]
+    public void AnkiIdStore_AddAndReadAll_PreservesMapping()
+    {
+        var guid = Guid.NewGuid();
+        _ankiIdStore.Add("12345", guid);
+        _ankiIdStore.Add("12345", Guid.NewGuid());
+
+        Dictionary<string, Guid> map = _ankiIdStore.ReadAll();
+
+        Assert.That(map, Has.Count.EqualTo(1));
+        Assert.That(map["12345"], Is.EqualTo(guid));
+    }
+
+    [Test]
+    public void AnkiIdMapper_PersistsNewMappings()
+    {
+        var mapper = new AnkiIdMapper(_ankiIdStore);
+        Assert.That(mapper.GetGuid("67890"), Is.Null);
+
+        var guid = Guid.NewGuid();
+        mapper.Add("67890", guid);
+
+        var reopenedMapper = new AnkiIdMapper(_ankiIdStore);
+        Assert.That(reopenedMapper.GetGuid("67890"), Is.EqualTo(guid));
+    }
+
+    [Test]
+    public void CollectionService_LoadCollection_LoadsDecksWithCards()
+    {
+        var card = CreateCard(DateTimeOffset.UtcNow);
+        _cardStore.Upsert(card);
+        var deck = Deck.Create("Languages");
+        deck.AddCard(card);
+        _deckStore.Upsert(deck);
+
+        var service = new CollectionService(_deckStore, _cardStore);
+        var collection = service.LoadCollection();
+
+        Assert.That(collection.Decks, Has.Count.EqualTo(1));
+        Assert.That(collection.Decks[0].Name, Is.EqualTo("Languages"));
+        Assert.That(collection.Decks[0].Cards, Has.Count.EqualTo(1));
+        Assert.That(collection.Decks[0].Cards[0].Id, Is.EqualTo(card.Id));
+    }
+
+    private static Card CreateCard(DateTimeOffset dueUtc) =>
+        new(Guid.NewGuid(), Guid.NewGuid(), Progress.Create(), dueUtc, "Front", "Back");
+}

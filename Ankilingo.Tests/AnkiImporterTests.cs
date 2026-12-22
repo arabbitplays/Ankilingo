@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.IO.Compression;
 using Ankilingo.Import;
 using Ankilingo.Models;
+using Ankilingo.Models.backlog;
 using Ankilingo.Models.decks;
 
 namespace Ankilingo.Tests;
@@ -19,7 +21,7 @@ public class AnkiImporterTests
                 archive.CreateEntry("media");
             }
 
-            var importer = new AnkiImporter(new ProgressService());
+            var importer = new InMemoryStores().CreateImporter();
 
             Assert.Throws<ImportException>(() => importer.Import(packagePath));
         }
@@ -33,34 +35,94 @@ public class AnkiImporterTests
     }
 
     [Test]
-    public void CommitToCollection_AddsNewDecksAndSkipsDuplicateCards()
+    public void CommitToCollection_AddsNewDecksAndPersistsCardsAndNotes()
     {
+        var stores = new InMemoryStores();
         var mainCollection = new Collection();
-        var existingDeck = new Deck("Languages");
-        existingDeck.AddCard(CreateCard("Hello", "Hallo"));
+        var existingDeck = new Deck(Guid.NewGuid(), "Languages");
+        stores.Upsert(existingDeck);
         mainCollection.AddDeck(existingDeck);
 
-        var importedCollection = new Collection();
-        var importedDeck = new Deck("Languages");
-        importedDeck.AddCard(CreateCard("Hello", "Hallo"));
-        importedDeck.AddCard(CreateCard("Goodbye", "Auf Wiedersehen"));
-        importedCollection.AddDeck(importedDeck);
+        var newDeck = Deck.Create("Biology");
+        var note = new Note(Guid.NewGuid(), "Cell", "The basic unit of life");
+        var card = new Card(
+            Guid.NewGuid(),
+            note.Id,
+            Progress.Create(),
+            DateTimeOffset.UtcNow,
+            note.Frontside,
+            note.Backside);
+        newDeck.AddCard(card);
 
-        var newDeck = new Deck("Biology");
-        newDeck.AddCard(CreateCard("Cell", "The basic unit of life"));
-        importedCollection.AddDeck(newDeck);
+        var result = new ImportResult(
+            new Dictionary<string, Deck> { ["1"] = newDeck },
+            new Dictionary<string, Note> { ["2"] = note },
+            new Dictionary<string, Card> { ["3"] = card },
+            1, 1, 0, 0, 1, 1);
 
-        var importer = new AnkiImporter(new ProgressService());
-
-        importer.CommitToCollection(mainCollection, importedCollection);
+        var importer = stores.CreateImporter();
+        importer.CommitToCollection(mainCollection, result);
 
         Assert.That(mainCollection.Decks, Has.Count.EqualTo(2));
-        Assert.That(mainCollection.Decks[0].GetCardCount(), Is.EqualTo(2));
-        Assert.That(mainCollection.Decks[1].Name, Is.EqualTo("Biology"));
+        Assert.That(stores.Decks, Has.Count.EqualTo(2));
+        Assert.That(stores.Notes, Contains.Key(note.Id));
+        Assert.That(stores.Cards, Contains.Key(card.Id));
     }
 
-    private static Card CreateCard(string frontside, string backside)
+    [Test]
+    public void CommitToCollection_KeepsStoredProgressForOverwrittenCard()
     {
-        return new Card(Guid.NewGuid(), Guid.NewGuid(), Progress.Create(), null, frontside, backside);
+        var stores = new InMemoryStores();
+        var storedProgress = new Progress(ProgressState.BACKLOG, 7);
+        var storedDue = new DateTimeOffset(2030, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var cardId = Guid.NewGuid();
+        var noteId = Guid.NewGuid();
+        ((ICardStore)stores).Upsert(new Card(cardId, noteId, storedProgress, storedDue, "Old front", "Old back"));
+
+        var deck = Deck.Create("Languages");
+        var importedCard = new Card(
+            cardId,
+            noteId,
+            new Progress(ProgressState.NEW, 0),
+            new DateTimeOffset(2026, 12, 22, 0, 0, 0, TimeSpan.Zero),
+            "New front",
+            "New back");
+        deck.AddCard(importedCard);
+
+        var result = new ImportResult(
+            new Dictionary<string, Deck> { ["1"] = deck },
+            new Dictionary<string, Note>(),
+            new Dictionary<string, Card> { ["3"] = importedCard },
+            0, 1, 0, 0, 0, 0);
+
+        stores.CreateImporter().CommitToCollection(new Collection(), result);
+
+        Card saved = stores.Cards[cardId];
+        Assert.That(saved.Progress, Is.EqualTo(storedProgress));
+        Assert.That(saved.DueUtc, Is.EqualTo(storedDue));
+        Assert.That(saved.Frontside, Is.EqualTo("New front"));
+        Assert.That(saved.Backside, Is.EqualTo("New back"));
+        Assert.That(deck.Cards[0].Progress, Is.EqualTo(storedProgress));
+    }
+
+    [Test]
+    public void CommitToCollection_PersistsPendingAnkiIdMappings()
+    {
+        var stores = new InMemoryStores();
+        var mapper = new AnkiIdMapper(stores);
+        var importer = new AnkiImporter(new ProgressService(), mapper, stores, stores, stores);
+
+        mapper.Add("anki-1", Guid.NewGuid());
+        Assert.That(stores.AnkiIds, Is.Empty);
+
+        importer.CommitToCollection(
+            new Collection(),
+            new ImportResult(
+                new Dictionary<string, Deck>(),
+                new Dictionary<string, Note>(),
+                new Dictionary<string, Card>(),
+                0, 0, 0, 0, 0, 0));
+
+        Assert.That(stores.AnkiIds, Has.Count.EqualTo(1));
     }
 }

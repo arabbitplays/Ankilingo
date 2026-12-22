@@ -33,6 +33,22 @@ public static class ServiceConfig
             return store;
         });
 
+        services.AddSingleton<IDeckStore>(_ =>
+        {
+            var store = new DeckStore(dbPath);
+            store.Initialize();
+            return store;
+        });
+
+        services.AddSingleton<IAnkiIdStore>(_ =>
+        {
+            var store = new AnkiIdStore(dbPath);
+            store.Initialize();
+            return store;
+        });
+
+        services.AddSingleton<AnkiIdMapper>();
+
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<CardService>();
         services.AddSingleton<NoteService>();

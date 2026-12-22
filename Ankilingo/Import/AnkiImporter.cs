@@ -6,7 +6,10 @@ using System.IO.Compression;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Ankilingo.Models;
+using Ankilingo.Models.backlog;
+using Ankilingo.Models.collection;
 using Ankilingo.Models.decks;
+using Ankilingo.Models.notes;
 using Ankilingo.Util;
 using Microsoft.Data.Sqlite;
 using ZstdSharp;
@@ -32,56 +35,85 @@ public class AnkiImporter
     private readonly IReadOnlyList<string> SupportedModels = ["Einfach", "Lückentext"];
 
     private readonly ProgressService _progressService;
+    private readonly AnkiIdMapper _idMapper;
+    private readonly IDeckStore _deckStore;
+    private readonly INoteStore _noteStore;
+    private readonly ICardStore _cardStore;
 
-    public AnkiImporter(ProgressService progressService)
+    public AnkiImporter(
+        ProgressService progressService,
+        AnkiIdMapper idMapper,
+        IDeckStore deckStore,
+        INoteStore noteStore,
+        ICardStore cardStore)
     {
         _progressService = progressService;
+        _idMapper = idMapper;
+        _deckStore = deckStore;
+        _noteStore = noteStore;
+        _cardStore = cardStore;
     }
 
-    public void CommitToCollection(Collection mainCollection, Collection importedCollection)
+    public void CommitToCollection(Collection mainCollection, ImportResult importResult)
     {
-        ArgumentNullException.ThrowIfNull(mainCollection);
-        ArgumentNullException.ThrowIfNull(importedCollection);
-
-        foreach (Deck importedDeck in importedCollection.Decks)
+        foreach (Note note in importResult.noteMap.Values)
         {
-            Deck? targetDeck = mainCollection.Decks.FirstOrDefault(deck => deck.Name == importedDeck.Name);
-            if (targetDeck is null)
+            _noteStore.Upsert(note);
+        }
+
+        foreach (Deck importedDeck in importResult.deckMap.Values)
+        {
+            var mergedCards = new List<Card>(importedDeck.Cards.Count);
+            foreach (Card importedCard in importedDeck.Cards)
+            {
+                Card? existingCard = _cardStore.Read(importedCard.Id);
+                Card card = existingCard is null
+                    ? importedCard
+                    : MergeWithStoredCard(importedCard, existingCard);
+                mergedCards.Add(card);
+                _cardStore.Upsert(card);
+            }
+
+            importedDeck.SetCards(mergedCards);
+
+            Deck? existingDeck = mainCollection.Decks.FirstOrDefault(deck => deck.Id == importedDeck.Id);
+            Deck targetDeck;
+            if (existingDeck is null)
             {
                 mainCollection.AddDeck(importedDeck);
-                continue;
+                targetDeck = importedDeck;
+            }
+            else
+            {
+                existingDeck.SetName(importedDeck.Name);
+                existingDeck.SetCards(importedDeck.Cards);
+                targetDeck = existingDeck;
             }
 
-            foreach (Card card in importedDeck.Cards)
-            {
-                bool alreadyImported = targetDeck.Cards.Any(existing =>
-                    existing.Frontside == card.Frontside && existing.Backside == card.Backside);
-                if (!alreadyImported)
-                {
-                    targetDeck.AddCard(card);
-                }
-            }
+            _deckStore.Upsert(targetDeck);
         }
+
+        _idMapper.Commit();
     }
 
-    public (Collection collection, ImportResult result) Import(Collection mainCollection, string path)
+    public ImportResult Import(string path)
     {
+        _idMapper.DiscardPending();
+
         string tmpDir = PathUtil.GetNewTmpFolderPath();
         try
         {
             string dbPath = PrepareFileForImport(tmpDir, path);
 
-            (Collection collection, ImportResult result) dbReadResult;
             try
             {
-                dbReadResult = ReadAnkiDb(dbPath);
+                return ReadAnkiDb(dbPath);
             }
             catch (SqliteException ex)
             {
                 throw new ImportException($"Could not read the Anki database from '{path}'.", ex);
             }
 
-            return dbReadResult;
         }
         finally
         {
@@ -92,27 +124,30 @@ public class AnkiImporter
         }
     }
 
-    private (Collection collection, ImportResult result) ReadAnkiDb(string dbPath)
+    private ImportResult ReadAnkiDb(string dbPath)
     {
-        var collection = new Collection();
-        
         using var conn = new SqliteConnection(BuildConnectionString(dbPath));
         conn.Open();
 
         Dictionary<string, string> modelMap = ReadModels(conn);
-        Dictionary<string, Deck> deckMap = ReadDecks(conn); // TODO merge duplicates with the current collection
-        var (noteMap, skippedNoteCount) = ReadNotes(conn, modelMap);
-        var (cardMap, skippedCardCount) = ReadCards(conn, noteMap, deckMap);
+        Dictionary<string, Deck> deckMap = ReadDecks(conn); 
+        var (noteMap, skippedNoteCount, addedNoteCount) = ReadNotes(conn, modelMap);
+        var (cardMap, skippedCardCount, addedCardCount) = ReadCards(conn, noteMap, deckMap);
 
-        foreach (Deck deck in deckMap.Values)
+        foreach (var deckId in deckMap
+                     .Where(kvp => kvp.Value.GetCardCount() == 0)
+                     .Select(kvp => kvp.Key)
+                     .ToList())
         {
-            if (deck.GetCardCount() > 0)
-            {
-                collection.AddDeck(deck);
-            }
+            deckMap.Remove(deckId);
         }
 
-        return (collection, new ImportResult(noteMap.Count, cardMap.Count, skippedNoteCount, skippedCardCount));
+        return new ImportResult(
+            deckMap, noteMap, cardMap,
+            noteMap.Count, cardMap.Count, 
+            skippedNoteCount, skippedCardCount, 
+            addedNoteCount, addedCardCount
+        );
     }
 
     private Dictionary<string, string> ReadModels(SqliteConnection conn)
@@ -151,14 +186,22 @@ public class AnkiImporter
         {
             var id = reader.GetString(0);
             var name = reader.GetString(1);
-            var deck = Deck.Create(name);
+
+            Guid? guid = _idMapper.GetGuid(id);
+            if (guid is null)
+            {
+                guid = Guid.NewGuid();
+                _idMapper.Add(id, guid.Value);
+            }
+
+            var deck = new Deck(guid.Value, name);
             deckMap[id] = deck;
         }
 
         return deckMap;
     }
 
-    private (Dictionary<string, Note>, int) ReadNotes(SqliteConnection conn, Dictionary<string, string> modelMap)
+    private (Dictionary<string, Note> noteMap, int skipped, int added) ReadNotes(SqliteConnection conn, Dictionary<string, string> modelMap)
     {
         var noteMap = new Dictionary<string, Note>();
         
@@ -169,6 +212,7 @@ public class AnkiImporter
                           """;
 
         int skipped = 0;
+        int added = 0;
         
         using var reader = cmd.ExecuteReader();
         while (reader.Read())
@@ -183,14 +227,21 @@ public class AnkiImporter
             }
             
             string[] fields = ParseNoteFields(reader.GetString(2), modelMap[modelId]);
-            
             Debug.Assert(fields.Length == 2);
 
-            var note = new Note(Guid.NewGuid(), fields[0], fields[1]);
+            Guid? guid = _idMapper.GetGuid(id);
+            if (guid is null)
+            {
+                guid = Guid.NewGuid();
+                _idMapper.Add(id, guid.Value);
+                added++;
+            }
+
+            var note = new Note(guid.Value, fields[0], fields[1]);
             noteMap[id] = note;
         }
 
-        return (noteMap, skipped);
+        return (noteMap, skipped, added);
     }
 
     private string[] ParseNoteFields(string rawFields, string model)
@@ -221,7 +272,7 @@ public class AnkiImporter
         return fields;
     }
 
-    private (Dictionary<string, Card>, int) ReadCards(SqliteConnection conn, Dictionary<string, Note> noteMap, Dictionary<string, Deck> deckMap)
+    private (Dictionary<string, Card> cardMap, int skipped, int added) ReadCards(SqliteConnection conn, Dictionary<string, Note> noteMap, Dictionary<string, Deck> deckMap)
     {
         var cardMap = new Dictionary<string, Card>();
         
@@ -232,6 +283,7 @@ public class AnkiImporter
                           """;
 
         int skipped = 0;
+        int added = 0;
         
         using var reader = cmd.ExecuteReader();
         while (reader.Read())
@@ -267,7 +319,16 @@ public class AnkiImporter
             DateTimeOffset due = _progressService.GetDueUtc(progress);
 
             Note note = noteMap[noteId];
-            var card = new Card(Guid.NewGuid(), note.Id, progress, due, note.Frontside, note.Backside);
+            
+            Guid? guid = _idMapper.GetGuid(id);
+            if (guid is null)
+            {
+                guid = Guid.NewGuid();
+                _idMapper.Add(id, guid.Value);
+                added++;
+            }
+
+            var card = new Card(guid.Value, note.Id, progress, due, note.Frontside, note.Backside);
 
             Deck deck = deckMap[deckId];
             deck.AddCard(card);
@@ -276,7 +337,18 @@ public class AnkiImporter
             
         }
 
-        return (cardMap, skipped);
+        return (cardMap, skipped, added);
+    }
+
+    private static Card MergeWithStoredCard(Card importedCard, Card storedCard)
+    {
+        return new Card(
+            importedCard.Id,
+            importedCard.NoteId,
+            storedCard.Progress,
+            storedCard.DueUtc,
+            importedCard.Frontside,
+            importedCard.Backside);
     }
 
     private string BuildConnectionString(string dbPath) {
