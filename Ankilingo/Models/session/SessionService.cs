@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Ankilingo.Models.backlog;
 using Ankilingo.Models.collection;
 using Ankilingo.Models.decks;
 
@@ -12,15 +13,33 @@ public class SessionService
     private readonly int _maxCardsPerSession = 100;
     
     private readonly CollectionService _collectionService;
+    private readonly ProgressService _progressService;
+    private readonly CardService _cardService;
     private readonly TimeProvider _timeProvider;
 
     public SessionService(CollectionService collectionService, TimeProvider? timeProvider = null)
     {
+    }
+
+    public SessionService(
+        CollectionService collectionService,
+        ProgressService progressService,
+        CardService cardService,
+        TimeProvider? timeProvider = null)
+    {
+        _progressService = progressService;
+        _cardService = cardService;
         _collectionService = collectionService;
         _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
-    public LearningSession CreateLearningSession()
+    public SessionRunner CreateSessionRunner()
+    {
+        LearningSession session = CreateLearningSession();
+        return new SessionRunner(session, _progressService, _cardService, _timeProvider);
+    }
+
+    private LearningSession CreateLearningSession()
     {
         Collection collection = _collectionService.LoadCollection();
         Deck[] unlockedDecks = FindUnlockedDecks(collection);

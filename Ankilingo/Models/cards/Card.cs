@@ -25,4 +25,9 @@ public class Card
         Frontside = frontside;
         Backside = backside;
     }
+
+    public Card WithProgress(Progress progress, DateTimeOffset dueUtc)
+    {
+        return new Card(Id, NoteId, progress, dueUtc, Frontside, Backside);
+    }
 }

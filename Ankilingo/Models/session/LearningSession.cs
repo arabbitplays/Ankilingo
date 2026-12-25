@@ -1,12 +1,9 @@
-using System;
 using System.Collections.Generic;
 
 namespace Ankilingo.Models.session;
 
 public class LearningSession
 {
-    public int Lapses { get; private set; }
-
     private readonly Queue<Card> _reviewQueue;
     private readonly Queue<Card> _untouchedQueue;
     private readonly List<Card> _learningQueue = new();
@@ -15,41 +12,56 @@ public class LearningSession
     {
         _reviewQueue = new Queue<Card>(reviewCards);
         _untouchedQueue = new Queue<Card>(untouchedCards);
+        InitialReviewCount = _reviewQueue.Count;
+        InitialUntouchedCount = _untouchedQueue.Count;
     }
+
+    public int InitialReviewCount { get; }
+    public int InitialUntouchedCount { get; }
 
     public int ReviewCount => _reviewQueue.Count;
     public int UntouchedCount => _untouchedQueue.Count;
     public int LearningCount => _learningQueue.Count;
     public bool IsComplete => _reviewQueue.Count == 0 && _untouchedQueue.Count == 0 && _learningQueue.Count == 0;
 
-    public Card? NextCard()
+    /// <summary>Cards coming back again this session, ordered by due time (earliest first).</summary>
+    public IReadOnlyList<Card> LearningQueue => _learningQueue;
+
+    public Card? PeekLearningCard() => _learningQueue.Count > 0 ? _learningQueue[0] : null;
+
+    public Card? DequeueReviewCard() => _reviewQueue.Count > 0 ? _reviewQueue.Dequeue() : null;
+
+    public Card? DequeueUntouchedCard() => _untouchedQueue.Count > 0 ? _untouchedQueue.Dequeue() : null;
+
+    public Card? DequeueLearningCard()
     {
-        if (_reviewQueue.Count > 0)
+        if (_learningQueue.Count == 0)
         {
-            return _reviewQueue.Dequeue();
+            return null;
         }
 
-        if (_untouchedQueue.Count > 0)
-        {
-            return _untouchedQueue.Dequeue();
-        }
-
-        return _learningQueue.Count > 0 ? _learningQueue[0] : null;
+        Card card = _learningQueue[0];
+        _learningQueue.RemoveAt(0);
+        return card;
     }
 
-    public void CompleteCard(Card card, ProgressState resultingState)
+    public void AddToLearningQueue(Card card)
     {
-        if (resultingState == ProgressState.NEW)
+        RemoveFromLearningQueue(card);
+
+        int index = _learningQueue.FindIndex(existing => existing.DueUtc > card.DueUtc);
+        if (index < 0)
         {
-            if (!_learningQueue.Contains(card))
-            {
-                _learningQueue.Add(card);
-            }
-
-            Lapses++;
-            return;
+            _learningQueue.Add(card);
         }
+        else
+        {
+            _learningQueue.Insert(index, card);
+        }
+    }
 
-        _learningQueue.Remove(card);
+    public void RemoveFromLearningQueue(Card card)
+    {
+        _learningQueue.RemoveAll(existing => existing.Id == card.Id);
     }
 }
