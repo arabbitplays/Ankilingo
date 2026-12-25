@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Ankilingo.Import;
+using Ankilingo.Models.accounts;
 using Ankilingo.Models.backlog;
 using Ankilingo.Models.collection;
 using Ankilingo.Models.decks;
@@ -9,12 +10,13 @@ using Ankilingo.Models.notes;
 
 namespace Ankilingo.Tests;
 
-internal sealed class InMemoryStores : ICardStore, INoteStore, IDeckStore, IAnkiIdStore
+internal sealed class InMemoryStores : ICardStore, INoteStore, IDeckStore, IAnkiIdStore, IAccountStore
 {
     public Dictionary<Guid, Card> Cards { get; } = new();
     public Dictionary<Guid, Note> Notes { get; } = new();
     public Dictionary<Guid, Deck> Decks { get; } = new();
     public Dictionary<string, Guid> AnkiIds { get; } = new();
+    public Dictionary<Guid, Account> Accounts { get; } = new();
 
     Card? ICardStore.Read(Guid id) => Cards.GetValueOrDefault(id);
 
@@ -50,6 +52,14 @@ internal sealed class InMemoryStores : ICardStore, INoteStore, IDeckStore, IAnki
     Dictionary<string, Guid> IAnkiIdStore.ReadAll() => new(AnkiIds);
 
     public void Add(string ankiId, Guid guid) => AnkiIds.TryAdd(ankiId, guid);
+
+    Account? IAccountStore.Read(Guid id) => Accounts.GetValueOrDefault(id);
+
+    Account[] IAccountStore.ReadAll() => Accounts.Values.ToArray();
+
+    void IAccountStore.Upsert(Account account) => Accounts[account.Id] = account;
+
+    void IAccountStore.Delete(Guid id) => Accounts.Remove(id);
 
     public AnkiImporter CreateImporter() => new(
         new ProgressService(),

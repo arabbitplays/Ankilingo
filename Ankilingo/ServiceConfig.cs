@@ -2,8 +2,10 @@ using System;
 using System.IO;
 using Ankilingo.Import;
 using Ankilingo.Models;
+using Ankilingo.Models.accounts;
 using Ankilingo.Models.backlog;
 using Ankilingo.Models.collection;
+using Ankilingo.Models.matching;
 using Ankilingo.Models.notes;
 using Ankilingo.Models.session;
 using Ankilingo.Util;
@@ -48,15 +50,24 @@ public static class ServiceConfig
             return store;
         });
 
+        services.AddSingleton<IAccountStore>(_ =>
+        {
+            var store = new AccountStore(dbPath);
+            store.Initialize();
+            return store;
+        });
+
         services.AddSingleton<AnkiIdMapper>();
 
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<CardService>();
         services.AddSingleton<NoteService>();
+        services.AddSingleton<AccountService>();
         services.AddSingleton<ProgressService>();
         services.AddSingleton<Collection>();
         services.AddSingleton<CollectionService>();
         services.AddSingleton<SessionService>();
+        services.AddSingleton<MatchingService>();
         services.AddSingleton<AnkiImporter>();
         services.AddTransient<MainViewModel>();
 

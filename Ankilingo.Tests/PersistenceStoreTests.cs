@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Ankilingo.Import;
+using Ankilingo.Models.accounts;
 using Ankilingo.Models.backlog;
 using Ankilingo.Models.collection;
 using Ankilingo.Models.decks;
@@ -18,6 +19,7 @@ public class PersistenceStoreTests
     private NoteStore _noteStore = null!;
     private DeckStore _deckStore = null!;
     private AnkiIdStore _ankiIdStore = null!;
+    private AccountStore _accountStore = null!;
 
     [SetUp]
     public void SetUp()
@@ -27,11 +29,13 @@ public class PersistenceStoreTests
         _noteStore = new NoteStore(_dbPath);
         _deckStore = new DeckStore(_dbPath);
         _ankiIdStore = new AnkiIdStore(_dbPath);
+        _accountStore = new AccountStore(_dbPath);
 
         _cardStore.Initialize();
         _noteStore.Initialize();
         _deckStore.Initialize();
         _ankiIdStore.Initialize();
+        _accountStore.Initialize();
     }
 
     [TearDown]
@@ -196,6 +200,48 @@ public class PersistenceStoreTests
         Assert.That(collection.Decks[0].Name, Is.EqualTo("Languages"));
         Assert.That(collection.Decks[0].Cards, Has.Count.EqualTo(1));
         Assert.That(collection.Decks[0].Cards[0].Id, Is.EqualTo(card.Id));
+    }
+
+    [Test]
+    public void AccountStore_UpsertReadAndDelete_RoundTripsAllFields()
+    {
+        var account = new Account(
+            Guid.NewGuid(),
+            "Alice",
+            new Streak(
+                new DateOnly(2026, 12, 20),
+                6,
+                [new DateOnly(2026, 12, 23), new DateOnly(2026, 12, 24)]),
+            42,
+            3);
+
+        _accountStore.Upsert(account);
+
+        Account? loaded = _accountStore.Read(account.Id);
+        Assert.That(loaded, Is.Not.Null);
+        Assert.That(loaded!.Name, Is.EqualTo("Alice"));
+        Assert.That(loaded.Streak, Is.EqualTo(account.Streak));
+        Assert.That(loaded.Coins, Is.EqualTo(42));
+        Assert.That(loaded.StreakFreezes, Is.EqualTo(3));
+        Assert.That(_accountStore.ReadAll(), Has.Length.EqualTo(1));
+
+        account.AddCoins(8);
+        account.SetStreak(account.Streak.CheckOff(new DateOnly(2026, 12, 26)));
+        _accountStore.Upsert(account);
+
+        loaded = _accountStore.Read(account.Id);
+        Assert.That(loaded!.Coins, Is.EqualTo(50));
+        Assert.That(
+            loaded.Streak,
+            Is.EqualTo(new Streak(
+                new DateOnly(2026, 12, 20),
+                7,
+                [new DateOnly(2026, 12, 23), new DateOnly(2026, 12, 24)])));
+        Assert.That(_accountStore.ReadAll(), Has.Length.EqualTo(1));
+
+        _accountStore.Delete(account.Id);
+        Assert.That(_accountStore.Read(account.Id), Is.Null);
+        Assert.That(_accountStore.ReadAll(), Is.Empty);
     }
 
     private static Card CreateCard(DateTimeOffset dueUtc) =>
