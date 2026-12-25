@@ -1,6 +1,8 @@
 using Ankilingo.Import;
+using Ankilingo.Models.accounts;
 using Ankilingo.Models.collection;
 using Ankilingo.Models.decks;
+using Ankilingo.Models.matching;
 using Ankilingo.Models.session;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -14,6 +16,9 @@ public partial class MainViewModel : ViewModelBase
     private readonly ProgressService _progressService;
     private readonly AnkiImporter? _importer;
     private readonly SessionService? _sessionService;
+    private readonly MatchingService? _matchingService;
+    private readonly AccountService? _accountService;
+    private LearningViewModel? _learningViewModel;
 
     public MainViewModel()
     {
@@ -21,6 +26,7 @@ public partial class MainViewModel : ViewModelBase
         _deckMainViewModel = new DeckMainViewModel();
         CurrentViewModel = _deckMainViewModel;
         ImportDialogViewModel = new ImportViewModel();
+        IsLoggedIn = true;
     }
 
     public MainViewModel(CollectionService collectionService, ProgressService progressService)
@@ -32,15 +38,36 @@ public partial class MainViewModel : ViewModelBase
         CollectionService collectionService,
         ProgressService progressService,
         AnkiImporter? importer,
-        SessionService? sessionService = null)
+        SessionService? sessionService = null,
+        AccountService? accountService = null,
+        MatchingService? matchingService = null)
     {
         _collectionService = collectionService;
         _progressService = progressService;
         _importer = importer;
         _sessionService = sessionService;
+        _matchingService = matchingService;
+        _accountService = accountService;
         _deckMainViewModel = new DeckMainViewModel(collectionService, OpenDeck);
         CurrentViewModel = _deckMainViewModel;
         ImportDialogViewModel = new ImportViewModel();
+
+        if (_accountService is not null)
+        {
+            AccountInfo? info = _accountService.GetAccountInfo();
+            if (info is null)
+            {
+                CurrentViewModel = new RegisterViewModel(_accountService, LogIn);
+                IsLoggedIn = false;
+                return;
+            }
+
+            LogIn(info);
+        }
+        else
+        {
+            IsLoggedIn = true;
+        }
     }
 
     [ObservableProperty]
@@ -51,6 +78,12 @@ public partial class MainViewModel : ViewModelBase
 
     [ObservableProperty]
     public partial bool IsImportPopupOpen { get; private set; }
+
+    [ObservableProperty]
+    public partial bool IsLoggedIn { get; private set; }
+
+    [ObservableProperty]
+    public partial string CurrentAccountName { get; private set; } = string.Empty;
 
     [RelayCommand]
     private void OpenImport()
@@ -71,12 +104,45 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private void OpenLearning()
     {
-        if (_collectionService is null || _sessionService is null)
+        if (_collectionService is null || _sessionService is null || _matchingService is null)
         {
             return;
         }
 
-        CurrentViewModel = new LearningViewModel(_sessionService, _collectionService);
+        _learningViewModel ??= new LearningViewModel(
+            _sessionService,
+            _matchingService,
+            _collectionService,
+            runner => CurrentViewModel = new StandardGameViewModel(runner, OpenLearning),
+            runner => CurrentViewModel = new MatchingGameViewModel(runner, OpenLearning));
+
+        CurrentViewModel = _learningViewModel;
+    }
+
+    [RelayCommand]
+    private void ShowAccount()
+    {
+        if (_accountService is null || !IsLoggedIn)
+        {
+            return;
+        }
+
+        AccountInfo? info = _accountService.GetAccountInfo();
+        if (info is null)
+        {
+            CurrentViewModel = new RegisterViewModel(_accountService, LogIn);
+            IsLoggedIn = false;
+            return;
+        }
+
+        CurrentViewModel = new AccountViewModel(_accountService, info, ShowDecks);
+    }
+
+    private void LogIn(AccountInfo info)
+    {
+        CurrentAccountName = info.Name;
+        IsLoggedIn = true;
+        CurrentViewModel = _deckMainViewModel;
     }
 
     private void CloseImport() => IsImportPopupOpen = false;
@@ -95,6 +161,11 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private void ShowDecks()
     {
+        if (!IsLoggedIn)
+        {
+            return;
+        }
+
         CurrentViewModel = _deckMainViewModel;
     }
 }

@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using Ankilingo.Models.collection;
 using Ankilingo.Models.decks;
+using Ankilingo.Models.matching;
 using Ankilingo.Models.session;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -11,20 +12,31 @@ namespace Ankilingo.ViewModels;
 public partial class LearningViewModel : ViewModelBase
 {
     private readonly SessionService? _sessionService;
+    private readonly MatchingService? _matchingService;
     private readonly CollectionService? _collectionService;
+    private readonly Action<SessionRunner>? _startStandardGame;
+    private readonly Action<MatchingRunner>? _startMatchingGame;
 
     public event Action? DeckUnlocked;
 
     public LearningViewModel()
     {
-        StatusText = "Create a learning session to start.";
+        StatusText = "Choose a mode to start.";
     }
 
-    public LearningViewModel(SessionService sessionService, CollectionService collectionService)
+    public LearningViewModel(
+        SessionService sessionService,
+        MatchingService matchingService,
+        CollectionService collectionService,
+        Action<SessionRunner> startStandardGame,
+        Action<MatchingRunner> startMatchingGame)
     {
         _sessionService = sessionService;
+        _matchingService = matchingService;
         _collectionService = collectionService;
-        StatusText = "Create a learning session to start.";
+        _startStandardGame = startStandardGame;
+        _startMatchingGame = startMatchingGame;
+        StatusText = "Choose a mode to start.";
     }
 
     [ObservableProperty]
@@ -37,7 +49,12 @@ public partial class LearningViewModel : ViewModelBase
     public partial string UnlockedDeckName { get; private set; } = string.Empty;
 
     [RelayCommand]
-    private void CreateSession()
+    private void StartStandard() => StartStandardGame();
+
+    [RelayCommand]
+    private void StartMatching() => StartMatchingGame();
+
+    private void StartStandardGame()
     {
         if (_sessionService is null || _collectionService is null)
         {
@@ -49,7 +66,7 @@ public partial class LearningViewModel : ViewModelBase
             .Select(deck => deck.Id)
             .ToHashSet();
 
-        _sessionService.CreateLearningSession();
+        SessionRunner runner = _sessionService.CreateSessionRunner();
 
         Deck? unlockedDeck = _collectionService.LoadCollection().Decks
             .FirstOrDefault(deck => deck.State == DeckState.UNLOCKED && !unlockedBefore.Contains(deck.Id));
@@ -62,6 +79,26 @@ public partial class LearningViewModel : ViewModelBase
             IsUnlockPopupOpen = true;
             DeckUnlocked?.Invoke();
         }
+
+        _startStandardGame?.Invoke(runner);
+    }
+
+    private void StartMatchingGame()
+    {
+        if (_matchingService is null)
+        {
+            return;
+        }
+
+        MatchingRunner? runner = _matchingService.CreateMatchingRunner();
+        if (runner is null)
+        {
+            StatusText = "Not enough learned cards in unlocked decks to play matching.";
+            return;
+        }
+
+        StatusText = "Matching game started.";
+        _startMatchingGame?.Invoke(runner);
     }
 
     [RelayCommand]

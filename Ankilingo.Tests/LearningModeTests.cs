@@ -1,0 +1,217 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Ankilingo.Models.backlog;
+using Ankilingo.Models.collection;
+using Ankilingo.Models.decks;
+using Ankilingo.Models.matching;
+using Ankilingo.Models.session;
+using Ankilingo.ViewModels;
+
+namespace Ankilingo.Tests;
+
+public class LearningModeTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 25, 12, 0, 0, TimeSpan.Zero);
+
+    [Test]
+    public void CreateMatchingRunner_UsesOnlyCardsFromUnlockedDecksAndDoesNotUpdateProgress()
+    {
+        var clock = new TestTimeProvider(Now);
+        var stores = new InMemoryStores();
+        var collectionService = new CollectionService(stores, stores);
+
+        Deck unlocked = Deck.Create("Unlocked");
+        unlocked.Unlock();
+        var eligibleCards = new List<Card>();
+        for (int i = 0; i < MatchingService.PairsPerSession; i++)
+        {
+            Card card = MakeCard($"UFront{i}", $"UBack{i}", ProgressState.BACKLOG, Now.AddDays(1));
+            eligibleCards.Add(card);
+            stores.Cards[card.Id] = card;
+            unlocked.AddCard(card);
+        }
+        stores.Decks[unlocked.Id] = unlocked;
+
+        Deck locked = Deck.Create("Locked");
+        for (int i = 0; i < MatchingService.PairsPerSession; i++)
+        {
+            Card card = MakeCard($"LFront{i}", $"LBack{i}", ProgressState.BACKLOG, Now.AddDays(1));
+            stores.Cards[card.Id] = card;
+            locked.AddCard(card);
+        }
+        stores.Decks[locked.Id] = locked;
+
+        var service = new MatchingService(collectionService, clock, new Random(1));
+        MatchingRunner? runner = service.CreateMatchingRunner();
+
+        Assert.That(runner, Is.Not.Null);
+        HashSet<Guid> eligibleIds = eligibleCards.Select(card => card.Id).ToHashSet();
+        HashSet<Guid> lockedIds = locked.Cards.Select(card => card.Id).ToHashSet();
+        Assert.That(runner!.FrontOptions.Count, Is.EqualTo(MatchingService.PairsPerSession));
+        Assert.That(runner.FrontOptions.All(option => eligibleIds.Contains(option.CardId)), Is.True);
+        Assert.That(runner.BackOptions.All(option => !lockedIds.Contains(option.CardId)), Is.True);
+        Assert.That(stores.Cards.Values.All(card => card.DueUtc == Now.AddDays(1)), Is.True);
+        Assert.That(stores.Cards.Values.All(card => card.Progress == new Progress(ProgressState.BACKLOG, 2)), Is.True);
+    }
+
+    [Test]
+    public void LearningViewModel_ModeButtons_CreateRunnerForSelectedMode()
+    {
+        var clock = new TestTimeProvider(Now);
+        var stores = new InMemoryStores();
+        var collectionService = new CollectionService(stores, stores);
+        var progressService = new ProgressService(clock);
+        var cardService = new CardService(clock, stores);
+
+        Deck deck = Deck.Create("Unlocked");
+        deck.Unlock();
+        for (int i = 0; i < MatchingService.PairsPerSession; i++)
+        {
+            Card eligible = MakeCard($"Front{i}", $"Back{i}", ProgressState.BACKLOG, Now.AddDays(1));
+            stores.Cards[eligible.Id] = eligible;
+            deck.AddCard(eligible);
+        }
+        Card dueCard = MakeCard("DueFront", "DueBack", ProgressState.BACKLOG, Now);
+        stores.Cards[dueCard.Id] = dueCard;
+        deck.AddCard(dueCard);
+        stores.Decks[deck.Id] = deck;
+
+        var sessionService = new SessionService(collectionService, progressService, cardService, clock);
+        var matchingService = new MatchingService(collectionService, clock, new Random(1));
+
+        SessionRunner? standardRunner = null;
+        MatchingRunner? matchingRunner = null;
+        var viewModel = new LearningViewModel(
+            sessionService,
+            matchingService,
+            collectionService,
+            runner => standardRunner = runner,
+            runner => matchingRunner = runner);
+
+        viewModel.StartStandardCommand.Execute(null);
+        Assert.That(standardRunner, Is.Not.Null);
+        Assert.That(matchingRunner, Is.Null);
+
+        viewModel.StartMatchingCommand.Execute(null);
+        Assert.That(matchingRunner, Is.Not.Null);
+    }
+
+    [Test]
+    public void MainViewModel_FinishedGame_ReturnsToLearningView()
+    {
+        var clock = new TestTimeProvider(Now);
+        var stores = new InMemoryStores();
+        var collectionService = new CollectionService(stores, stores);
+        var progressService = new ProgressService(clock);
+        var cardService = new CardService(clock, stores);
+
+        Deck deck = Deck.Create("Unlocked");
+        deck.Unlock();
+        for (int i = 0; i < MatchingService.PairsPerSession; i++)
+        {
+            Card eligible = MakeCard($"Front{i}", $"Back{i}", ProgressState.BACKLOG, Now.AddDays(1));
+            stores.Cards[eligible.Id] = eligible;
+            deck.AddCard(eligible);
+        }
+        stores.Decks[deck.Id] = deck;
+
+        var sessionService = new SessionService(collectionService, progressService, cardService, clock);
+        var matchingService = new MatchingService(collectionService, clock, new Random(1));
+        var main = new MainViewModel(collectionService, progressService, null, sessionService, null, matchingService);
+
+        main.OpenLearningCommand.Execute(null);
+        Assert.That(main.CurrentViewModel, Is.TypeOf<LearningViewModel>());
+
+        var learning = (LearningViewModel)main.CurrentViewModel;
+        learning.StartMatchingCommand.Execute(null);
+        Assert.That(main.CurrentViewModel, Is.TypeOf<MatchingGameViewModel>());
+
+        clock.Advance(MatchingService.DefaultTimeLimit + TimeSpan.FromSeconds(1));
+        ((MatchingGameViewModel)main.CurrentViewModel).Tick();
+        Assert.That(main.CurrentViewModel, Is.TypeOf<LearningViewModel>());
+    }
+
+    [Test]
+    public void StandardGameViewModel_AnsweringLastCard_ReturnsToLearningView()
+    {
+        var clock = new TestTimeProvider(Now);
+        var stores = new InMemoryStores();
+        var progressService = new ProgressService(clock);
+        var cardService = new CardService(clock, stores);
+
+        Card review = MakeCard("Front", "Back", ProgressState.BACKLOG, Now);
+        stores.Cards[review.Id] = review;
+        var runner = new SessionRunner(
+            new LearningSession([review], []),
+            progressService,
+            cardService,
+            clock);
+
+        bool returned = false;
+        var viewModel = new StandardGameViewModel(runner, () => returned = true);
+
+        Assert.That(viewModel.Frontside, Is.EqualTo("Front"));
+        Assert.That(viewModel.IsAnswerVisible, Is.False);
+        viewModel.ShowAnswerCommand.Execute(null);
+        Assert.That(viewModel.IsAnswerVisible, Is.True);
+        Assert.That(viewModel.Backside, Is.EqualTo("Back"));
+
+        AnswerOption good = viewModel.AnswerOptions.Single(option => option.Label == "Good");
+        good.Command.Execute(null);
+
+        Assert.That(returned, Is.True);
+        Assert.That(runner.IsFinished(), Is.True);
+    }
+
+    [Test]
+    public void MatchingGameViewModel_MatchingAllPairs_FinishesAndReturnsToLearningView()
+    {
+        var clock = new TestTimeProvider(Now);
+        var stores = new InMemoryStores();
+        var collectionService = new CollectionService(stores, stores);
+        Deck deck = Deck.Create("Unlocked");
+        deck.Unlock();
+        for (int i = 0; i < MatchingService.PairsPerSession; i++)
+        {
+            Card eligible = MakeCard($"Front{i}", $"Back{i}", ProgressState.BACKLOG, Now.AddDays(1));
+            stores.Cards[eligible.Id] = eligible;
+            deck.AddCard(eligible);
+        }
+        stores.Decks[deck.Id] = deck;
+
+        MatchingRunner runner = new MatchingService(collectionService, clock, new Random(1))
+            .CreateMatchingRunner()!;
+
+        bool returned = false;
+        var viewModel = new MatchingGameViewModel(runner, () => returned = true);
+
+        for (int i = 0; i < MatchingService.PairsPerSession; i++)
+        {
+            MatchingOptionViewModel front = viewModel.FrontOptions[0];
+            MatchingOptionViewModel back = viewModel.BackOptions
+                .Single(option => option.CardId == front.CardId);
+            front.SelectCommand.Execute(front.CardId);
+            back.SelectCommand.Execute(back.CardId);
+            Assert.That(viewModel.MatchedCount, Is.EqualTo(i + 1));
+        }
+
+        Assert.That(returned, Is.True);
+        Assert.That(viewModel.FrontOptions, Is.Empty);
+        Assert.That(viewModel.BackOptions, Is.Empty);
+    }
+
+    private static Card MakeCard(string front, string back, ProgressState state, DateTimeOffset dueUtc) =>
+        new(Guid.NewGuid(), Guid.NewGuid(), new Progress(state, 2), dueUtc, front, back);
+
+    private sealed class TestTimeProvider : TimeProvider
+    {
+        private DateTimeOffset _now;
+
+        public TestTimeProvider(DateTimeOffset now) => _now = now;
+
+        public override DateTimeOffset GetUtcNow() => _now;
+
+        public void Advance(TimeSpan delta) => _now += delta;
+    }
+}

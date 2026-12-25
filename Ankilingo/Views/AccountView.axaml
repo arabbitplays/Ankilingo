@@ -1,0 +1,179 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Ankilingo.ViewModels"
+             x:Class="Ankilingo.Views.AccountView"
+             x:DataType="vm:AccountViewModel">
+
+    <Design.DataContext>
+        <vm:AccountViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="Border.statCard">
+            <Setter Property="Background" Value="#FF282C34" />
+            <Setter Property="BorderBrush" Value="#FF3A404B" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="14,12" />
+        </Style>
+        <Style Selector="Border.calendarCard">
+            <Setter Property="Background" Value="#FF22262D" />
+            <Setter Property="BorderBrush" Value="#FF3A404B" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="16" />
+        </Style>
+        <Style Selector="Border.day">
+            <Setter Property="Background" Value="#FF2F353F" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+        <Style Selector="Border.day.flame">
+            <Setter Property="Background" Value="#FF5A2B14" />
+            <Setter Property="BorderBrush" Value="#FF9E4A20" />
+        </Style>
+        <Style Selector="Border.day.frozen">
+            <Setter Property="Background" Value="#FF1D3D5A" />
+            <Setter Property="BorderBrush" Value="#FF3F85B8" />
+        </Style>
+        <Style Selector="Border.day.today">
+            <Setter Property="BorderBrush" Value="DodgerBlue" />
+            <Setter Property="BorderThickness" Value="2" />
+        </Style>
+        <Style Selector="TextBlock.statValue">
+            <Setter Property="FontSize" Value="24" />
+            <Setter Property="FontWeight" Value="Bold" />
+        </Style>
+        <Style Selector="TextBlock.statLabel">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Opacity" Value="0.72" />
+        </Style>
+        <Style Selector="TextBlock.dayLabel">
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="FontSize" Value="16" />
+        </Style>
+        <Style Selector="TextBlock.weekday">
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Opacity" Value="0.7" />
+        </Style>
+    </UserControl.Styles>
+
+    <DockPanel Margin="24" MaxWidth="640">
+        <StackPanel DockPanel.Dock="Top"
+                    Orientation="Horizontal"
+                    Spacing="14"
+                    Margin="0,0,0,20">
+            <Button Content="← Decks" Command="{Binding GoBackCommand}" VerticalAlignment="Center" />
+            <Border Width="40"
+                    Height="40"
+                    CornerRadius="20"
+                    Background="#FF5A2B14"
+                    BorderBrush="#FF9E4A20"
+                    BorderThickness="1">
+                <TextBlock Text="{Binding Initial}"
+                           FontSize="18"
+                           FontWeight="Bold"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center" />
+            </Border>
+            <TextBlock Text="{Binding Name}"
+                       FontSize="24"
+                       FontWeight="Bold"
+                       VerticalAlignment="Center" />
+        </StackPanel>
+
+        <Grid DockPanel.Dock="Top"
+              ColumnDefinitions="*,*,*"
+              ColumnSpacing="12"
+              Margin="0,0,0,20">
+            <Border Grid.Column="0" Classes="statCard">
+                <StackPanel Spacing="4">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="{Binding StreakIcon}" FontSize="18" />
+                        <TextBlock Classes="statLabel" Text="Streak" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Bottom">
+                        <TextBlock Classes="statValue" Text="{Binding StreakLength}" />
+                        <TextBlock Text="days" Opacity="0.7" VerticalAlignment="Bottom" Margin="0,0,0,4" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Column="1" Classes="statCard">
+                <StackPanel Spacing="4">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="{Binding CoinsIcon}" FontSize="18" />
+                        <TextBlock Classes="statLabel" Text="Coins" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <TextBlock Classes="statValue" Text="{Binding Coins}" />
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Column="2" Classes="statCard">
+                <StackPanel Spacing="4">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="{Binding FreezeIcon}" FontSize="18" />
+                        <TextBlock Classes="statLabel" Text="Streak freezes" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <TextBlock Classes="statValue" Text="{Binding StreakFreezes}" />
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <Border Classes="calendarCard" HorizontalAlignment="Center" Width="460">
+            <StackPanel Spacing="10">
+                <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+                    <Button Grid.Column="0"
+                            Content="◀"
+                            Command="{Binding PreviousMonthCommand}"
+                            IsEnabled="{Binding CanGoToPreviousMonth}" />
+                    <TextBlock Grid.Column="1"
+                               Text="{Binding MonthTitle}"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               FontSize="16"
+                               FontWeight="SemiBold" />
+                    <Button Grid.Column="2"
+                            Content="▶"
+                            Command="{Binding NextMonthCommand}"
+                            IsEnabled="{Binding CanGoToNextMonth}" />
+                </Grid>
+
+                <UniformGrid Columns="7" Margin="0,4,0,0">
+                    <TextBlock Classes="weekday" Text="Mo" />
+                    <TextBlock Classes="weekday" Text="Tu" />
+                    <TextBlock Classes="weekday" Text="We" />
+                    <TextBlock Classes="weekday" Text="Th" />
+                    <TextBlock Classes="weekday" Text="Fr" />
+                    <TextBlock Classes="weekday" Text="Sa" />
+                    <TextBlock Classes="weekday" Text="Su" />
+                </UniformGrid>
+
+                <ItemsControl ItemsSource="{Binding Days}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Columns="7" Rows="6" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:CalendarDayViewModel">
+                            <Border Classes="day"
+                                    Classes.flame="{Binding IsFlame}"
+                                    Classes.frozen="{Binding IsFrozenFlame}"
+                                    Classes.today="{Binding IsToday}"
+                                    Opacity="{Binding Opacity}"
+                                    Margin="2"
+                                    Padding="4"
+                                    CornerRadius="6">
+                                <TextBlock Classes="dayLabel" Text="{Binding Label}" />
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+    </DockPanel>
+</UserControl>

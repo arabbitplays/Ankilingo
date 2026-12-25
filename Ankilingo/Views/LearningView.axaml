@@ -15,10 +15,28 @@
                        FontWeight="Bold"
                        HorizontalAlignment="Center" />
 
-            <Button Content="Create new session"
-                    Command="{Binding CreateSessionCommand}"
-                    HorizontalAlignment="Center"
-                    Padding="16,8" />
+            <StackPanel Orientation="Horizontal"
+                        Spacing="16"
+                        HorizontalAlignment="Center">
+                <Button Content="Standard"
+                        Command="{Binding StartStandardCommand}"
+                        MinWidth="180"
+                        MinHeight="80"
+                        FontSize="20"
+                        FontWeight="Bold"
+                        CornerRadius="8"
+                        HorizontalContentAlignment="Center"
+                        VerticalContentAlignment="Center" />
+                <Button Content="Matching"
+                        Command="{Binding StartMatchingCommand}"
+                        MinWidth="180"
+                        MinHeight="80"
+                        FontSize="20"
+                        FontWeight="Bold"
+                        CornerRadius="8"
+                        HorizontalContentAlignment="Center"
+                        VerticalContentAlignment="Center" />
+            </StackPanel>
 
             <TextBlock Text="{Binding StatusText}"
                        HorizontalAlignment="Center"

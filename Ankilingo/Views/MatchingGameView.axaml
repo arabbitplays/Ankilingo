@@ -1,0 +1,75 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Ankilingo.ViewModels"
+             x:Class="Ankilingo.Views.MatchingGameView"
+             x:DataType="vm:MatchingGameViewModel">
+
+    <Design.DataContext>
+        <vm:MatchingGameViewModel />
+    </Design.DataContext>
+
+    <DockPanel Margin="24">
+        <StackPanel DockPanel.Dock="Top" Spacing="12" Margin="0,0,0,16">
+            <StackPanel Orientation="Horizontal" Spacing="12">
+                <Button Content="← Learning" Command="{Binding GoBackCommand}" />
+                <TextBlock Text="Matching"
+                           FontSize="20"
+                           FontWeight="Bold"
+                           VerticalAlignment="Center" />
+                <TextBlock Text="{Binding RemainingTimeText}"
+                           FontSize="20"
+                           FontWeight="Bold"
+                           HorizontalAlignment="Right"
+                           VerticalAlignment="Center"
+                           Margin="24,0,0,0" />
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" Spacing="16">
+                <TextBlock Text="{Binding MatchedCount}" />
+                <TextBlock Text="/" />
+                <TextBlock Text="{Binding TotalPairs}" />
+                <TextBlock Text="pairs matched" Opacity="0.7" />
+                <TextBlock Text="Mistakes:" Margin="16,0,0,0" Opacity="0.7" />
+                <TextBlock Text="{Binding Mistakes}" />
+            </StackPanel>
+
+            <TextBlock Text="{Binding StatusText}" Opacity="0.8" />
+        </StackPanel>
+
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="24">
+            <StackPanel Grid.Column="0" Spacing="8">
+                <TextBlock Text="Frontside" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                <ItemsControl ItemsSource="{Binding FrontOptions}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:MatchingOptionViewModel">
+                            <Button Content="{Binding Text}"
+                                    Command="{Binding SelectCommand}"
+                                    CommandParameter="{Binding CardId}"
+                                    HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Center"
+                                    Margin="0,0,0,6"
+                                    Padding="12,10" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Spacing="8">
+                <TextBlock Text="Backside" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                <ItemsControl ItemsSource="{Binding BackOptions}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:MatchingOptionViewModel">
+                            <Button Content="{Binding Text}"
+                                    Command="{Binding SelectCommand}"
+                                    CommandParameter="{Binding CardId}"
+                                    HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Center"
+                                    Margin="0,0,0,6"
+                                    Padding="12,10" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Grid>
+    </DockPanel>
+</UserControl>
