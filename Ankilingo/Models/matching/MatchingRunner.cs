@@ -1,0 +1,66 @@
+using System;
+using System.Collections.Generic;
+
+namespace Ankilingo.Models.matching;
+
+public enum MatchingResult
+{
+    Correct,
+    Wrong,
+    AlreadyMatched,
+    Finished,
+}
+
+/// <summary>
+/// Advances a matching session from the frontend. Unlike <see cref="SessionRunner"/>,
+/// this runner never updates or persists card progress: matching is pure practice.
+/// </summary>
+public class MatchingRunner
+{
+    private readonly MatchingSession _session;
+
+    public MatchingRunner(MatchingSession session)
+    {
+        _session = session ?? throw new ArgumentNullException(nameof(session));
+    }
+
+    public TimeSpan RemainingTime => _session.RemainingTime;
+    public int MatchedCount => _session.MatchedCount;
+    public int Mistakes => _session.Mistakes;
+    public IReadOnlyCollection<Guid> MatchedCardIds => _session.MatchedCardIds;
+    public IReadOnlyList<MatchingOption> FrontOptions => _session.FrontOptions;
+    public IReadOnlyList<MatchingOption> BackOptions => _session.BackOptions;
+
+    /// <summary>
+    /// Matches a frontside option against a backside option. A wrong match costs
+    /// <see cref="MatchingSession.WrongMatchPenalty"/> seconds on the clock.
+    /// </summary>
+    public MatchingResult Match(Guid frontCardId, Guid backCardId)
+    {
+        if (_session.IsFinished)
+        {
+            return MatchingResult.Finished;
+        }
+
+        if (!_session.ContainsFront(frontCardId) || !_session.ContainsBack(backCardId))
+        {
+            throw new ArgumentException("Selected options are not part of this matching session.");
+        }
+
+        if (_session.IsMatched(frontCardId))
+        {
+            return MatchingResult.AlreadyMatched;
+        }
+
+        if (frontCardId != backCardId)
+        {
+            _session.RegisterMistake();
+            return MatchingResult.Wrong;
+        }
+
+        _session.MarkMatched(frontCardId);
+        return MatchingResult.Correct;
+    }
+
+    public bool IsFinished() => _session.IsFinished;
+}
