@@ -9,6 +9,8 @@ namespace Ankilingo.Models.session;
 
 public class SessionService
 {
+    public const int DayStartHour = 3;
+
     private readonly int _maxUntouchedCardsPerSession = 20;
     private readonly int _maxCardsPerSession = 100;
     
@@ -16,6 +18,8 @@ public class SessionService
     private readonly ProgressService _progressService;
     private readonly CardService _cardService;
     private readonly TimeProvider _timeProvider;
+    private SessionRunner? _currentRunner;
+    private LearningSession? _currentSession;
 
     public SessionService(CollectionService collectionService, TimeProvider? timeProvider = null)
     {
@@ -33,13 +37,39 @@ public class SessionService
         _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
-    public SessionRunner CreateSessionRunner()
+    public bool IsCurrentSessionFinished()
     {
-        LearningSession session = CreateLearningSession();
-        return new SessionRunner(session, _progressService, _cardService, _timeProvider);
+        if (_currentRunner is null || _currentSession is null)
+        {
+            return false;
+        }
+
+        DateTimeOffset now = _timeProvider.GetUtcNow();
+        return _currentSession.CreatedDate == GetSessionDate(now) && _currentRunner.IsFinished();
     }
 
-    private LearningSession CreateLearningSession()
+    public SessionRunner CreateSessionRunner()
+    {
+        DateTimeOffset now = _timeProvider.GetUtcNow();
+        DateOnly currentDate = GetSessionDate(now);
+
+        if (_currentRunner is not null && _currentSession?.CreatedDate == currentDate)
+        {
+            return _currentRunner;
+        }
+
+        LearningSession session = CreateLearningSession(now);
+        _currentSession = session;
+        _currentRunner = new SessionRunner(session, _progressService, _cardService, _timeProvider);
+        return _currentRunner;
+    }
+
+    private static DateOnly GetSessionDate(DateTimeOffset timestamp)
+    {
+        return DateOnly.FromDateTime((timestamp - TimeSpan.FromHours(DayStartHour)).DateTime);
+    }
+
+    private LearningSession CreateLearningSession(DateTimeOffset createdAt)
     {
         Collection collection = _collectionService.LoadCollection();
         Deck[] unlockedDecks = FindUnlockedDecks(collection);
@@ -60,7 +90,7 @@ public class SessionService
             PickCards(pickedReviewCards, pickedUntouchedCards, [deck]);
         }
 
-        return new LearningSession(pickedReviewCards, pickedUntouchedCards);
+        return new LearningSession(pickedReviewCards, pickedUntouchedCards, createdAt);
     }
 
     private void PickCards(List<Card> pickedReviewCards, List<Card> pickedUntouchedCards, Deck[] decks)

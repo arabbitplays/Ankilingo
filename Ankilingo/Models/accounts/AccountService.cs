@@ -37,6 +37,12 @@ public class AccountService
 
     public void DeleteAccount(Guid id) => _accountStore.Delete(id);
 
+    public bool IsStreakCheckedForToday()
+    {
+        AccountInfo? info = GetAccountInfo();
+        return info is not null && info.Streak.Covers(info.Today);
+    }
+
     public bool CheckOffStreakForToday(Account account)
     {
         ArgumentNullException.ThrowIfNull(account);

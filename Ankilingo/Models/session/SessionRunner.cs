@@ -6,6 +6,8 @@ namespace Ankilingo.Models.session;
 
 public class SessionRunner
 {
+    public const int DailyGoalCardCount = 30;
+
     private static readonly TimeSpan LearningThreshold = TimeSpan.FromHours(1);
 
     private readonly LearningSession _session;
@@ -34,6 +36,7 @@ public class SessionRunner
     }
 
     public int CorrectlyAnswered { get; private set; }
+    public int CardsAnswered { get; private set; }
 
     public int ReviewCount => _session.ReviewCount;
     public int UntouchedCount => _session.UntouchedCount;
@@ -48,6 +51,7 @@ public class SessionRunner
     public void AnswerCard(Card card, ProgressUpdate update)
     {
         ArgumentNullException.ThrowIfNull(card);
+        CardsAnswered++;
 
         Progress newProgress = _progressService.UpdateProgress(card.Progress, update);
         DateTimeOffset dueUtc = _progressService.GetDueUtc(newProgress);

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace Ankilingo.Models.session;
@@ -8,13 +9,19 @@ public class LearningSession
     private readonly Queue<Card> _untouchedQueue;
     private readonly List<Card> _learningQueue = new();
 
-    public LearningSession(List<Card> reviewCards, List<Card> untouchedCards)
+    public LearningSession(List<Card> reviewCards, List<Card> untouchedCards, DateTimeOffset? createdAt = null)
     {
         _reviewQueue = new Queue<Card>(reviewCards);
         _untouchedQueue = new Queue<Card>(untouchedCards);
         InitialReviewCount = _reviewQueue.Count;
         InitialUntouchedCount = _untouchedQueue.Count;
+        CreatedAt = createdAt ?? DateTimeOffset.UtcNow;
     }
+
+    public DateTimeOffset CreatedAt { get; }
+
+    public DateOnly CreatedDate =>
+        DateOnly.FromDateTime((CreatedAt - TimeSpan.FromHours(SessionService.DayStartHour)).DateTime);
 
     public int InitialReviewCount { get; }
     public int InitialUntouchedCount { get; }
