@@ -12,8 +12,9 @@ namespace Ankilingo.Models.matching;
 /// </summary>
 public class MatchingService
 {
-    public const int PairsPerSession = 5;
-    public static readonly TimeSpan DefaultTimeLimit = TimeSpan.FromSeconds(30);
+    public const int VisiblePairsPerSession = 5;
+    public const int MinPairsPerSession = 5;
+    public static readonly TimeSpan DefaultTimeLimit = TimeSpan.FromSeconds(60);
 
     private readonly CollectionService _collectionService;
     private readonly TimeProvider _timeProvider;
@@ -29,13 +30,22 @@ public class MatchingService
         _random = random ?? Random.Shared;
     }
 
-    public MatchingRunner CreateMatchingRunner()
+    /// <summary>
+    /// Creates a runner for a new matching session, or returns null when there are
+    /// not enough eligible cards. Card progress is never updated.
+    /// </summary>
+    public MatchingRunner? CreateMatchingRunner()
     {
-        MatchingSession session = CreateMatchingSession();
-        return new MatchingRunner(session);
+        MatchingSession? session = CreateMatchingSession();
+        return session is null ? null : new MatchingRunner(session);
     }
 
-    private MatchingSession CreateMatchingSession()
+    /// <summary>
+    /// Picks eligible cards from unlocked decks and builds a matching session,
+    /// or returns null when there are not enough distinct, already-touched cards
+    /// with a future due date.
+    /// </summary>
+    public MatchingSession? CreateMatchingSession()
     {
         Collection collection = _collectionService.LoadCollection();
         Deck[] unlockedDecks = FindUnlockedDecks(collection);
@@ -49,7 +59,7 @@ public class MatchingService
 
         var seenFronts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var seenBacks = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var pairs = new List<MatchingPair>(PairsPerSession);
+        var pairs = new List<MatchingPair>();
 
         foreach (Card card in candidates)
         {
@@ -65,13 +75,11 @@ public class MatchingService
             }
 
             pairs.Add(MatchingPair.FromCard(card));
-            if (pairs.Count == PairsPerSession)
-            {
-                break;
-            }
         }
 
-        return new MatchingSession(pairs, DefaultTimeLimit, _timeProvider, _random);
+        return pairs.Count >= MinPairsPerSession
+            ? new MatchingSession(pairs, DefaultTimeLimit, _timeProvider, _random, visiblePairCount: VisiblePairsPerSession)
+            : null;
     }
 
     private static Deck[] FindUnlockedDecks(Collection collection)

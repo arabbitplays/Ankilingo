@@ -26,10 +26,11 @@ public class MatchingRunner
 
     public TimeSpan RemainingTime => _session.RemainingTime;
     public int MatchedCount => _session.MatchedCount;
+    public int TotalPairs => _session.TotalPairs;
     public int Mistakes => _session.Mistakes;
+    public IReadOnlyList<MatchingOption?> FrontSlots => _session.FrontSlots;
+    public IReadOnlyList<MatchingOption?> BackSlots => _session.BackSlots;
     public IReadOnlyCollection<Guid> MatchedCardIds => _session.MatchedCardIds;
-    public IReadOnlyList<MatchingOption> FrontOptions => _session.FrontOptions;
-    public IReadOnlyList<MatchingOption> BackOptions => _session.BackOptions;
 
     /// <summary>
     /// Matches a frontside option against a backside option. A wrong match costs
@@ -59,7 +60,7 @@ public class MatchingRunner
         }
 
         _session.MarkMatched(frontCardId);
-        return MatchingResult.Correct;
+        return _session.IsFinished ? MatchingResult.Finished : MatchingResult.Correct;
     }
 
     public bool IsFinished() => _session.IsFinished;

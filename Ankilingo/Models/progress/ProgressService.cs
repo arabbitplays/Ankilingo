@@ -4,7 +4,7 @@ using System.Collections.Generic;
 public class ProgressService
 {
     private const int StrongIncreaseEntryLevel = 4;
-    private const float IntervalPowerBase = 1.3f;
+    private const float IntervalPowerBase = 1.6f;
 
     private static readonly TimeSpan[] NewRepetitionIntervals =
     [
