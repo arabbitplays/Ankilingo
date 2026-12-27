@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Ankilingo.Models.accounts;
 using Ankilingo.Models.backlog;
 using Ankilingo.Models.collection;
 using Ankilingo.Models.decks;
@@ -18,6 +19,7 @@ public class SessionService
     private readonly ProgressService _progressService;
     private readonly CardService _cardService;
     private readonly TimeProvider _timeProvider;
+    private readonly AccountService? _accountService;
     private SessionRunner? _currentRunner;
     private LearningSession? _currentSession;
 
@@ -29,12 +31,14 @@ public class SessionService
         CollectionService collectionService,
         ProgressService progressService,
         CardService cardService,
-        TimeProvider? timeProvider = null)
+        TimeProvider? timeProvider = null,
+        AccountService? accountService = null)
     {
         _progressService = progressService;
         _cardService = cardService;
         _collectionService = collectionService;
         _timeProvider = timeProvider ?? TimeProvider.System;
+        _accountService = accountService;
     }
 
     public bool IsCurrentSessionFinished()
@@ -60,8 +64,18 @@ public class SessionService
 
         LearningSession session = CreateLearningSession(now);
         _currentSession = session;
-        _currentRunner = new SessionRunner(session, _progressService, _cardService, _timeProvider);
+        Action? onFinish = _accountService is null ? null : () => AwardCompletionCoins(_accountService);
+        _currentRunner = new SessionRunner(session, _progressService, _cardService, _timeProvider, onFinish);
         return _currentRunner;
+    }
+
+    private static void AwardCompletionCoins(AccountService accountService)
+    {
+        Account? account = accountService.GetAccount();
+        if (account is not null)
+        {
+            accountService.AddCoins(account, SessionRunner.CompletionCoinReward);
+        }
     }
 
     private static DateOnly GetSessionDate(DateTimeOffset timestamp)

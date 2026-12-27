@@ -33,7 +33,7 @@ public class SessionRunnerTests
         Assert.That(session.LearningQueue[0].DueUtc, Is.EqualTo(Start.AddMinutes(10)));
         Assert.That(stores.Cards[review.Id].Progress, Is.EqualTo(new Progress(ProgressState.BACKLOG, 0)));
         Assert.That(stores.Cards[review.Id].DueUtc, Is.EqualTo(Start.AddMinutes(10)));
-        Assert.That(runner.CorrectlyAnswered, Is.EqualTo(0));
+        Assert.That(runner.CompletedCards, Is.EqualTo(0));
 
         clock.Advance(TimeSpan.FromMinutes(10));
         Card dueAgain = runner.PickNewCard()!;
@@ -85,7 +85,7 @@ public class SessionRunnerTests
         runner.AnswerCard(picked, ProgressUpdate.INCREASE);
 
         Assert.That(session.LearningCount, Is.EqualTo(0));
-        Assert.That(runner.CorrectlyAnswered, Is.EqualTo(1));
+        Assert.That(runner.CompletedCards, Is.EqualTo(1));
         Assert.That(stores.Cards[review.Id].DueUtc, Is.GreaterThan(Start.AddDays(1)));
         Assert.That(runner.IsFinished(), Is.True);
         Assert.Throws<InvalidOperationException>(() => runner.PickNewCard());

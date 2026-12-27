@@ -7,6 +7,7 @@ namespace Ankilingo.Models.session;
 public class SessionRunner
 {
     public const int DailyGoalCardCount = 30;
+    public const int CompletionCoinReward = 100;
 
     private static readonly TimeSpan LearningThreshold = TimeSpan.FromHours(1);
 
@@ -14,20 +15,24 @@ public class SessionRunner
     private readonly ProgressService _progressService;
     private readonly CardService _cardService;
     private readonly TimeProvider _timeProvider;
+    private readonly Action? _onFinish;
     private readonly int _newCardInterval;
 
-    private int _correctlyAnsweredSinceNewCard;
+    private int _completedSinceNewCard;
+    private bool _onFinishInvoked;
 
     public SessionRunner(
         LearningSession session,
         ProgressService progressService,
         CardService cardService,
-        TimeProvider? timeProvider = null)
+        TimeProvider? timeProvider = null,
+        Action? onFinish = null)
     {
         _session = session ?? throw new ArgumentNullException(nameof(session));
         _progressService = progressService ?? throw new ArgumentNullException(nameof(progressService));
         _cardService = cardService ?? throw new ArgumentNullException(nameof(cardService));
         _timeProvider = timeProvider ?? TimeProvider.System;
+        _onFinish = onFinish;
 
         // how many card have to be correctly answered, before an untouched card is shown
         _newCardInterval = _session.InitialUntouchedCount > 0
@@ -35,8 +40,9 @@ public class SessionRunner
             : int.MaxValue;
     }
 
-    public int CorrectlyAnswered { get; private set; }
     public int CardsAnswered { get; private set; }
+    public int CompletedCards { get; private set; }
+    public int TotalCards => _session.InitialReviewCount + _session.InitialUntouchedCount;
 
     public int ReviewCount => _session.ReviewCount;
     public int UntouchedCount => _session.UntouchedCount;
@@ -66,9 +72,15 @@ public class SessionRunner
         }
         else
         {
-            // increase correctly answered counter
-            CorrectlyAnswered++;
-            _correctlyAnsweredSinceNewCard++;
+            // the card is completed and leaves the session
+            CompletedCards++;
+            _completedSinceNewCard++;
+        }
+
+        if (_session.IsComplete && !_onFinishInvoked)
+        {
+            _onFinishInvoked = true;
+            _onFinish?.Invoke();
         }
     }
 
@@ -88,12 +100,12 @@ public class SessionRunner
             return _session.DequeueLearningCard()!;
         }
 
-        if (_correctlyAnsweredSinceNewCard >= _newCardInterval)
+        if (_completedSinceNewCard >= _newCardInterval)
         {
             Card? untouchedCard = _session.DequeueUntouchedCard();
             if (untouchedCard is not null)
             {
-                _correctlyAnsweredSinceNewCard = 0;
+                _completedSinceNewCard = 0;
                 return untouchedCard;
             }
         }
@@ -107,7 +119,7 @@ public class SessionRunner
         Card? remainingUntouchedCard = _session.DequeueUntouchedCard();
         if (remainingUntouchedCard is not null)
         {
-            _correctlyAnsweredSinceNewCard = 0;
+            _completedSinceNewCard = 0;
             return remainingUntouchedCard;
         }
 
