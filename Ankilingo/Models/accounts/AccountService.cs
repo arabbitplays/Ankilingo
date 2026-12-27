@@ -24,7 +24,7 @@ public class AccountService
             name.Trim(),
             new Streak(Today, 0, new List<DateOnly>()),
             120,
-            3);
+            Account.MaxStreakFreezes);
         _accountStore.Upsert(account);
         return account;
     }
@@ -36,6 +36,19 @@ public class AccountService
     }
 
     public void DeleteAccount(Guid id) => _accountStore.Delete(id);
+
+    public void AddCoins(Account account, int amount)
+    {
+        ArgumentNullException.ThrowIfNull(account);
+        account.AddCoins(amount);
+        _accountStore.Upsert(account);
+    }
+
+    public void AddCoins(int amount)
+    {
+        Account account = GetAccount() ?? throw new InvalidOperationException("No account exists.");
+        AddCoins(account, amount);
+    }
 
     public bool IsStreakCheckedForToday()
     {

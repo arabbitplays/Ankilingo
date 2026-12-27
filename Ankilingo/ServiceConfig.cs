@@ -8,6 +8,7 @@ using Ankilingo.Models.collection;
 using Ankilingo.Models.matching;
 using Ankilingo.Models.notes;
 using Ankilingo.Models.session;
+using Ankilingo.Models.shopping;
 using Ankilingo.Util;
 using Ankilingo.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
@@ -63,6 +64,7 @@ public static class ServiceConfig
         services.AddSingleton<CardService>();
         services.AddSingleton<NoteService>();
         services.AddSingleton<AccountService>();
+        services.AddSingleton<ShoppingService>();
         services.AddSingleton<ProgressService>();
         services.AddSingleton<Collection>();
         services.AddSingleton<CollectionService>();

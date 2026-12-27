@@ -4,6 +4,8 @@ namespace Ankilingo.Models.accounts;
 
 public class Account
 {
+    public const int MaxStreakFreezes = 2;
+
     public Account(Guid id, string name, Streak streak, int coins, int streakFreezes)
     {
         if (string.IsNullOrWhiteSpace(name))
@@ -62,11 +64,11 @@ public class Account
     public void AddStreakFreezes(int amount)
     {
         long updated = (long)StreakFreezes + amount;
-        if (updated is < 0 or > int.MaxValue)
+        if (updated < 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(amount), amount, "Streak freeze count is out of range.");
+            throw new ArgumentOutOfRangeException(nameof(amount), amount, "Streak freeze count cannot be negative.");
         }
 
-        StreakFreezes = (int)updated;
+        StreakFreezes = (int)Math.Min(updated, MaxStreakFreezes);
     }
 }
