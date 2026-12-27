@@ -1,13 +1,14 @@
 using System;
 using System.Collections.Generic;
+using Ankilingo.Models.cards;
 
 namespace Ankilingo.Models.session;
 
 public class LearningSession
 {
+    private readonly List<Card> _learningQueue = new();
     private readonly Queue<Card> _reviewQueue;
     private readonly Queue<Card> _untouchedQueue;
-    private readonly List<Card> _learningQueue = new();
 
     public LearningSession(List<Card> reviewCards, List<Card> untouchedCards, DateTimeOffset? createdAt = null)
     {
@@ -34,20 +35,26 @@ public class LearningSession
     /// <summary>Cards coming back again this session, ordered by due time (earliest first).</summary>
     public IReadOnlyList<Card> LearningQueue => _learningQueue;
 
-    public Card? PeekLearningCard() => _learningQueue.Count > 0 ? _learningQueue[0] : null;
+    public Card? PeekLearningCard()
+    {
+        return _learningQueue.Count > 0 ? _learningQueue[0] : null;
+    }
 
-    public Card? DequeueReviewCard() => _reviewQueue.Count > 0 ? _reviewQueue.Dequeue() : null;
+    public Card? DequeueReviewCard()
+    {
+        return _reviewQueue.Count > 0 ? _reviewQueue.Dequeue() : null;
+    }
 
-    public Card? DequeueUntouchedCard() => _untouchedQueue.Count > 0 ? _untouchedQueue.Dequeue() : null;
+    public Card? DequeueUntouchedCard()
+    {
+        return _untouchedQueue.Count > 0 ? _untouchedQueue.Dequeue() : null;
+    }
 
     public Card? DequeueLearningCard()
     {
-        if (_learningQueue.Count == 0)
-        {
-            return null;
-        }
+        if (_learningQueue.Count == 0) return null;
 
-        Card card = _learningQueue[0];
+        var card = _learningQueue[0];
         _learningQueue.RemoveAt(0);
         return card;
     }
@@ -56,15 +63,11 @@ public class LearningSession
     {
         RemoveFromLearningQueue(card);
 
-        int index = _learningQueue.FindIndex(existing => existing.DueUtc > card.DueUtc);
+        var index = _learningQueue.FindIndex(existing => existing.DueUtc > card.DueUtc);
         if (index < 0)
-        {
             _learningQueue.Add(card);
-        }
         else
-        {
             _learningQueue.Insert(index, card);
-        }
     }
 
     public void RemoveFromLearningQueue(Card card)

@@ -8,12 +8,12 @@ public enum MatchingResult
     Correct,
     Wrong,
     AlreadyMatched,
-    Finished,
+    Finished
 }
 
 /// <summary>
-/// Advances a matching session from the frontend. Unlike <see cref="SessionRunner"/>,
-/// this runner never updates or persists card progress: matching is pure practice.
+///     Advances a matching session from the frontend. Unlike <see cref="SessionRunner" />,
+///     this runner never updates or persists card progress: matching is pure practice.
 /// </summary>
 public class MatchingRunner
 {
@@ -33,25 +33,17 @@ public class MatchingRunner
     public IReadOnlyCollection<Guid> MatchedCardIds => _session.MatchedCardIds;
 
     /// <summary>
-    /// Matches a frontside option against a backside option. A wrong match costs
-    /// <see cref="MatchingSession.WrongMatchPenalty"/> seconds on the clock.
+    ///     Matches a frontside option against a backside option. A wrong match costs
+    ///     <see cref="MatchingSession.WrongMatchPenalty" /> seconds on the clock.
     /// </summary>
     public MatchingResult Match(Guid frontCardId, Guid backCardId)
     {
-        if (_session.IsFinished)
-        {
-            return MatchingResult.Finished;
-        }
+        if (_session.IsFinished) return MatchingResult.Finished;
 
         if (!_session.ContainsFront(frontCardId) || !_session.ContainsBack(backCardId))
-        {
             throw new ArgumentException("Selected options are not part of this matching session.");
-        }
 
-        if (_session.IsMatched(frontCardId))
-        {
-            return MatchingResult.AlreadyMatched;
-        }
+        if (_session.IsMatched(frontCardId)) return MatchingResult.AlreadyMatched;
 
         if (frontCardId != backCardId)
         {
@@ -63,5 +55,8 @@ public class MatchingRunner
         return _session.IsFinished ? MatchingResult.Finished : MatchingResult.Correct;
     }
 
-    public bool IsFinished() => _session.IsFinished;
+    public bool IsFinished()
+    {
+        return _session.IsFinished;
+    }
 }

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Windows.Input;
 using Ankilingo.Models.accounts;
 using Ankilingo.Models.collection;
+using Ankilingo.Models.progress;
 using Ankilingo.ViewModels;
 
 namespace Ankilingo.Tests;

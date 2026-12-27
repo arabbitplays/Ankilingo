@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Ankilingo.Models.backlog;
+namespace Ankilingo.Models.cards;
 
 public interface ICardStore
 {

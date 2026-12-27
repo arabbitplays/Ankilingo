@@ -1,18 +1,22 @@
+namespace Ankilingo.Models.progress;
 
-public enum ProgressState {
+public enum ProgressState
+{
     UNTOUCHED,
     NEW,
-    BACKLOG 
+    BACKLOG
 }
 
-public enum ProgressUpdate {
+public enum ProgressUpdate
+{
     RESET,
     KEEP,
     INCREASE,
-    STRONG_INCREASE,
+    STRONG_INCREASE
 }
 
-public record Progress (ProgressState State, int ProgressLevel) {
+public record Progress(ProgressState State, int ProgressLevel)
+{
     public static Progress Create()
     {
         return new Progress(ProgressState.UNTOUCHED, 0);

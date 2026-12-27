@@ -2,10 +2,9 @@ using Ankilingo.Animations;
 using Ankilingo.Import;
 using Ankilingo.Models.accounts;
 using Ankilingo.Models.collection;
-using Ankilingo.Models.decks;
 using Ankilingo.Models.matching;
+using Ankilingo.Models.progress;
 using Ankilingo.Models.session;
-using Ankilingo.Models.shopping;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 

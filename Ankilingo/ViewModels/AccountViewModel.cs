@@ -2,7 +2,6 @@ using System;
 using System.Globalization;
 using Ankilingo.Animations;
 using Ankilingo.Models.accounts;
-using Ankilingo.Models.shopping;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 

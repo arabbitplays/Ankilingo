@@ -15,7 +15,12 @@ public class AccountService
         _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
-    public Account? GetAccount() => _accountStore.ReadAll().FirstOrDefault();
+    public DateOnly Today => DateOnly.FromDateTime(_timeProvider.GetLocalNow().DateTime);
+
+    public Account? GetAccount()
+    {
+        return _accountStore.ReadAll().FirstOrDefault();
+    }
 
     public Account CreateAccount(string name)
     {
@@ -35,7 +40,10 @@ public class AccountService
         _accountStore.Upsert(account);
     }
 
-    public void DeleteAccount(Guid id) => _accountStore.Delete(id);
+    public void DeleteAccount(Guid id)
+    {
+        _accountStore.Delete(id);
+    }
 
     public void AddCoins(Account account, int amount)
     {
@@ -46,13 +54,13 @@ public class AccountService
 
     public void AddCoins(int amount)
     {
-        Account account = GetAccount() ?? throw new InvalidOperationException("No account exists.");
+        var account = GetAccount() ?? throw new InvalidOperationException("No account exists.");
         AddCoins(account, amount);
     }
 
     public bool IsStreakCheckedForToday()
     {
-        AccountInfo? info = GetAccountInfo();
+        var info = GetAccountInfo();
         return info is not null && info.Streak.Covers(info.Today);
     }
 
@@ -60,11 +68,8 @@ public class AccountService
     {
         ArgumentNullException.ThrowIfNull(account);
 
-        Streak updatedStreak = account.Streak.CheckOff(Today);
-        if (updatedStreak == account.Streak)
-        {
-            return false;
-        }
+        var updatedStreak = account.Streak.CheckOff(Today);
+        if (updatedStreak == account.Streak) return false;
 
         account.SetStreak(updatedStreak);
         _accountStore.Upsert(account);
@@ -73,13 +78,13 @@ public class AccountService
 
     public bool CheckOffStreakForToday()
     {
-        Account? account = GetAccount();
+        var account = GetAccount();
         return account is not null && CheckOffStreakForToday(account);
     }
 
     public AccountInfo? GetAccountInfo()
     {
-        Account? account = GetAccount();
+        var account = GetAccount();
         return account is not null ? GetAccountInfo(account) : null;
     }
 
@@ -92,19 +97,14 @@ public class AccountService
 
     private void RefreshStreak(Account account)
     {
-        Streak reconciledStreak = account.Streak.Reconcile(Today, account.StreakFreezes);
+        var reconciledStreak = account.Streak.Reconcile(Today, account.StreakFreezes);
         if (reconciledStreak != account.Streak)
         {
-            int freezesUsed = reconciledStreak.FreezeDays.Count - account.Streak.FreezeDays.Count;
-            if (freezesUsed > 0)
-            {
-                account.AddStreakFreezes(-freezesUsed);
-            }
+            var freezesUsed = reconciledStreak.FreezeDays.Count - account.Streak.FreezeDays.Count;
+            if (freezesUsed > 0) account.AddStreakFreezes(-freezesUsed);
 
             account.SetStreak(reconciledStreak);
             _accountStore.Upsert(account);
         }
     }
-
-    public DateOnly Today => DateOnly.FromDateTime(_timeProvider.GetLocalNow().DateTime);
 }

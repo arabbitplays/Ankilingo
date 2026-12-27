@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 
+namespace Ankilingo.Models.progress;
+
 public class ProgressService
 {
     private const int StrongIncreaseEntryLevel = 4;
@@ -9,13 +11,13 @@ public class ProgressService
     private static readonly TimeSpan[] NewRepetitionIntervals =
     [
         TimeSpan.FromMinutes(1),
-        TimeSpan.FromMinutes(5),
+        TimeSpan.FromMinutes(5)
     ];
 
     private static readonly TimeSpan[] BacklogRepetitionIntervals =
     [
         TimeSpan.FromMinutes(10),
-        TimeSpan.FromMinutes(15),
+        TimeSpan.FromMinutes(15)
     ];
 
     private readonly TimeProvider _timeProvider;
@@ -31,7 +33,7 @@ public class ProgressService
 
     public Progress UpdateProgress(Progress oldProgress, ProgressUpdate update)
     {
-        ProgressState newState = oldProgress.State == ProgressState.UNTOUCHED
+        var newState = oldProgress.State == ProgressState.UNTOUCHED
             ? ProgressState.NEW
             : oldProgress.State;
 
@@ -68,33 +70,28 @@ public class ProgressService
     public TimeSpan GetRepetitionInterval(Progress progress)
     {
         if (progress.State == ProgressState.UNTOUCHED)
-        {
             throw new ArgumentOutOfRangeException(
                 nameof(progress),
                 progress.State,
                 "An untouched card has no repetition interval.");
-        }
 
         return GetRepetitionInterval(progress.State, progress.ProgressLevel);
     }
 
     /// <summary>
-    /// Returns the highest level whose repetition interval is not greater than <paramref name="interval"/>.
-    /// This is the inverse of <see cref="GetRepetitionInterval(Progress)"/>.
+    ///     Returns the highest level whose repetition interval is not greater than <paramref name="interval" />.
+    ///     This is the inverse of <see cref="GetRepetitionInterval(Progress)" />.
     /// </summary>
     public int CalculateProgressLevelFromInterval(ProgressState state, TimeSpan interval)
     {
-        if (interval < TimeSpan.Zero)
-        {
-            return 0;
-        }
+        if (interval < TimeSpan.Zero) return 0;
 
         return state switch
         {
             ProgressState.UNTOUCHED => 0,
-            ProgressState.NEW => FindLevel(NewRepetitionIntervals, interval, exponential: false),
-            ProgressState.BACKLOG => FindLevel(BacklogRepetitionIntervals, interval, exponential: true),
-            _ => throw new ArgumentOutOfRangeException(nameof(state), state, null),
+            ProgressState.NEW => FindLevel(NewRepetitionIntervals, interval, false),
+            ProgressState.BACKLOG => FindLevel(BacklogRepetitionIntervals, interval, true),
+            _ => throw new ArgumentOutOfRangeException(nameof(state), state, null)
         };
     }
 
@@ -106,9 +103,9 @@ public class ProgressService
     public Dictionary<ProgressUpdate, TimeSpan> GetTimeSpanOptions(Progress progress)
     {
         var result = new Dictionary<ProgressUpdate, TimeSpan>();
-        foreach (ProgressUpdate update in Enum.GetValues<ProgressUpdate>())
+        foreach (var update in Enum.GetValues<ProgressUpdate>())
         {
-            Progress updatedProgress = UpdateProgress(progress, update);
+            var updatedProgress = UpdateProgress(progress, update);
             result[update] = GetRepetitionInterval(updatedProgress);
         }
 
@@ -119,23 +116,17 @@ public class ProgressService
     {
         return state switch
         {
-            ProgressState.NEW => GetInterval(NewRepetitionIntervals, level, exponential: false),
-            ProgressState.BACKLOG => GetInterval(BacklogRepetitionIntervals, level, exponential: true),
-            _ => throw new ArgumentOutOfRangeException(nameof(state), state, null),
+            ProgressState.NEW => GetInterval(NewRepetitionIntervals, level, false),
+            ProgressState.BACKLOG => GetInterval(BacklogRepetitionIntervals, level, true),
+            _ => throw new ArgumentOutOfRangeException(nameof(state), state, null)
         };
     }
 
     private static TimeSpan GetInterval(IReadOnlyList<TimeSpan> intervals, int level, bool exponential)
     {
-        if (level < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(level));
-        }
+        if (level < 0) throw new ArgumentOutOfRangeException(nameof(level));
 
-        if (level < intervals.Count)
-        {
-            return intervals[level];
-        }
+        if (level < intervals.Count) return intervals[level];
 
         return exponential
             ? GetExponentialInterval(level - intervals.Count)
@@ -144,7 +135,7 @@ public class ProgressService
 
     private static TimeSpan GetExponentialInterval(int exponent)
     {
-        double days = Math.Pow(IntervalPowerBase, exponent);
+        var days = Math.Pow(IntervalPowerBase, exponent);
         return days >= TimeSpan.MaxValue.TotalDays
             ? TimeSpan.MaxValue
             : TimeSpan.FromDays(days);
@@ -152,32 +143,19 @@ public class ProgressService
 
     private static int FindLevel(IReadOnlyList<TimeSpan> intervals, TimeSpan interval, bool exponential)
     {
-        for (int level = 0; level < intervals.Count; level++)
-        {
+        for (var level = 0; level < intervals.Count; level++)
             if (intervals[level] > interval)
-            {
                 return Math.Max(0, level - 1);
-            }
-        }
 
-        if (!exponential)
-        {
-            return intervals.Count - 1;
-        }
+        if (!exponential) return intervals.Count - 1;
 
-        int exponentialLevel = intervals.Count;
+        var exponentialLevel = intervals.Count;
         while (true)
         {
-            TimeSpan candidate = GetExponentialInterval(exponentialLevel - intervals.Count);
-            if (candidate > interval)
-            {
-                return exponentialLevel - 1;
-            }
+            var candidate = GetExponentialInterval(exponentialLevel - intervals.Count);
+            if (candidate > interval) return exponentialLevel - 1;
 
-            if (candidate == TimeSpan.MaxValue)
-            {
-                return exponentialLevel;
-            }
+            if (candidate == TimeSpan.MaxValue) return exponentialLevel;
 
             exponentialLevel++;
         }

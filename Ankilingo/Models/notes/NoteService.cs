@@ -1,14 +1,13 @@
 using System;
-using System.Collections.Generic;
-using System.Diagnostics;
 using Ankilingo.Models.backlog;
+using Ankilingo.Models.cards;
 
 namespace Ankilingo.Models.notes;
 
 public class NoteService
 {
-    private readonly INoteStore _noteStore;
     private readonly ICardStore _cardStore;
+    private readonly INoteStore _noteStore;
 
     public NoteService(INoteStore noteStore, ICardStore cardStore)
     {
@@ -18,17 +17,14 @@ public class NoteService
 
     public void GenerateCards(Note note)
     {
-        Card card = Card.Create(note, note.Frontside, note.Backside);
+        var card = Card.Create(note, note.Frontside, note.Backside);
         note.Cards = [card];
     }
 
     public void SaveNote(Note note)
     {
         _noteStore.Upsert(note);
-        foreach (var card in note.Cards)
-        {
-            _cardStore.Upsert(card);
-        }
+        foreach (var card in note.Cards) _cardStore.Upsert(card);
     }
 
     public Note? GetNote(Guid id)

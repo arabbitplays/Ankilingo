@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Ankilingo.Models.decks;
+using Ankilingo.Models.cards;
+using Ankilingo.Models.collection;
+using Ankilingo.Models.progress;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 

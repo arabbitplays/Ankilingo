@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using Ankilingo.Models.cards;
+using Ankilingo.Models.progress;
 using Microsoft.Data.Sqlite;
 
 namespace Ankilingo.Models.backlog;

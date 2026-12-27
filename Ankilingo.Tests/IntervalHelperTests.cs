@@ -1,4 +1,5 @@
 using System;
+using Ankilingo.Models.progress;
 using NUnit.Framework;
 
 namespace Ankilingo.Tests;

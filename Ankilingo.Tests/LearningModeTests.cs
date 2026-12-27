@@ -2,9 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Ankilingo.Models.backlog;
+using Ankilingo.Models.cards;
 using Ankilingo.Models.collection;
-using Ankilingo.Models.decks;
 using Ankilingo.Models.matching;
+using Ankilingo.Models.progress;
 using Ankilingo.Models.session;
 using Ankilingo.ViewModels;
 

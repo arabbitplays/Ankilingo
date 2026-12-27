@@ -1,14 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Ankilingo.Models.cards;
 using Ankilingo.Models.collection;
-using Ankilingo.Models.decks;
+using Ankilingo.Models.progress;
 
 namespace Ankilingo.Models.matching;
 
 /// <summary>
-/// Creates matching sessions from cards that are already learned and not due for review.
-/// Card progress is never touched by this mode.
+///     Creates matching sessions from cards that are already learned and not due for review.
+///     Card progress is never touched by this mode.
 /// </summary>
 public class MatchingService
 {
@@ -17,8 +18,8 @@ public class MatchingService
     public static readonly TimeSpan DefaultTimeLimit = TimeSpan.FromSeconds(60);
 
     private readonly CollectionService _collectionService;
-    private readonly TimeProvider _timeProvider;
     private readonly Random _random;
+    private readonly TimeProvider _timeProvider;
 
     public MatchingService(
         CollectionService collectionService,
@@ -31,27 +32,27 @@ public class MatchingService
     }
 
     /// <summary>
-    /// Creates a runner for a new matching session, or returns null when there are
-    /// not enough eligible cards. Card progress is never updated.
+    ///     Creates a runner for a new matching session, or returns null when there are
+    ///     not enough eligible cards. Card progress is never updated.
     /// </summary>
     public MatchingRunner? CreateMatchingRunner()
     {
-        MatchingSession? session = CreateMatchingSession();
+        var session = CreateMatchingSession();
         return session is null ? null : new MatchingRunner(session);
     }
 
     /// <summary>
-    /// Picks eligible cards from unlocked decks and builds a matching session,
-    /// or returns null when there are not enough distinct, already-touched cards
-    /// with a future due date.
+    ///     Picks eligible cards from unlocked decks and builds a matching session,
+    ///     or returns null when there are not enough distinct, already-touched cards
+    ///     with a future due date.
     /// </summary>
     public MatchingSession? CreateMatchingSession()
     {
-        Collection collection = _collectionService.LoadCollection();
-        Deck[] unlockedDecks = FindUnlockedDecks(collection);
-        DateTimeOffset now = _timeProvider.GetUtcNow();
+        var collection = _collectionService.LoadCollection();
+        var unlockedDecks = FindUnlockedDecks(collection);
+        var now = _timeProvider.GetUtcNow();
 
-        Card[] candidates = unlockedDecks
+        var candidates = unlockedDecks
             .SelectMany(deck => deck.Cards)
             .Where(card => card.Progress.State != ProgressState.UNTOUCHED && card.DueUtc > now)
             .ToArray();
@@ -61,24 +62,19 @@ public class MatchingService
         var seenBacks = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var pairs = new List<MatchingPair>();
 
-        foreach (Card card in candidates)
+        foreach (var card in candidates)
         {
             // Ambiguous words would make a pair impossible to identify unambiguously.
-            if (string.Equals(card.Frontside, card.Backside, StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
+            if (string.Equals(card.Frontside, card.Backside, StringComparison.OrdinalIgnoreCase)) continue;
 
-            if (!seenFronts.Add(card.Frontside) || !seenBacks.Add(card.Backside))
-            {
-                continue;
-            }
+            if (!seenFronts.Add(card.Frontside) || !seenBacks.Add(card.Backside)) continue;
 
             pairs.Add(MatchingPair.FromCard(card));
         }
 
         return pairs.Count >= MinPairsPerSession
-            ? new MatchingSession(pairs, DefaultTimeLimit, _timeProvider, _random, visiblePairCount: VisiblePairsPerSession)
+            ? new MatchingSession(pairs, DefaultTimeLimit, _timeProvider, _random,
+                visiblePairCount: VisiblePairsPerSession)
             : null;
     }
 
@@ -89,9 +85,9 @@ public class MatchingService
 
     private void Shuffle(Card[] cards)
     {
-        for (int i = cards.Length - 1; i > 0; i--)
+        for (var i = cards.Length - 1; i > 0; i--)
         {
-            int j = _random.Next(i + 1);
+            var j = _random.Next(i + 1);
             (cards[i], cards[j]) = (cards[j], cards[i]);
         }
     }

@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using Ankilingo.Models.backlog;
+using Ankilingo.Models.cards;
+using Ankilingo.Models.progress;
 
 namespace Ankilingo.Models.session;
 
@@ -10,13 +12,13 @@ public class SessionRunner
     public const int CompletionCoinReward = 100;
 
     private static readonly TimeSpan LearningThreshold = TimeSpan.FromHours(1);
+    private readonly CardService _cardService;
+    private readonly int _newCardInterval;
+    private readonly Action? _onFinish;
+    private readonly ProgressService _progressService;
 
     private readonly LearningSession _session;
-    private readonly ProgressService _progressService;
-    private readonly CardService _cardService;
     private readonly TimeProvider _timeProvider;
-    private readonly Action? _onFinish;
-    private readonly int _newCardInterval;
 
     private int _completedSinceNewCard;
     private bool _onFinishInvoked;
@@ -59,9 +61,9 @@ public class SessionRunner
         ArgumentNullException.ThrowIfNull(card);
         CardsAnswered++;
 
-        Progress newProgress = _progressService.UpdateProgress(card.Progress, update);
-        DateTimeOffset dueUtc = _progressService.GetDueUtc(newProgress);
-        Card updatedCard = card.WithProgress(newProgress, dueUtc);
+        var newProgress = _progressService.UpdateProgress(card.Progress, update);
+        var dueUtc = _progressService.GetDueUtc(newProgress);
+        var updatedCard = card.WithProgress(newProgress, dueUtc);
 
         _cardService.UpsertCard(updatedCard);
         _session.RemoveFromLearningQueue(card);
@@ -91,18 +93,16 @@ public class SessionRunner
 
     public Card PickNewCard()
     {
-        DateTimeOffset now = _timeProvider.GetUtcNow();
+        var now = _timeProvider.GetUtcNow();
 
-        Card? nextLearningCard = _session.PeekLearningCard();
+        var nextLearningCard = _session.PeekLearningCard();
         if (nextLearningCard is not null && nextLearningCard.DueUtc <= now)
-        {
             // when the due time of the learning queue front card is in the past, return this one
             return _session.DequeueLearningCard()!;
-        }
 
         if (_completedSinceNewCard >= _newCardInterval)
         {
-            Card? untouchedCard = _session.DequeueUntouchedCard();
+            var untouchedCard = _session.DequeueUntouchedCard();
             if (untouchedCard is not null)
             {
                 _completedSinceNewCard = 0;
@@ -110,24 +110,18 @@ public class SessionRunner
             }
         }
 
-        Card? reviewCard = _session.DequeueReviewCard();
-        if (reviewCard is not null)
-        {
-            return reviewCard;
-        }
+        var reviewCard = _session.DequeueReviewCard();
+        if (reviewCard is not null) return reviewCard;
 
-        Card? remainingUntouchedCard = _session.DequeueUntouchedCard();
+        var remainingUntouchedCard = _session.DequeueUntouchedCard();
         if (remainingUntouchedCard is not null)
         {
             _completedSinceNewCard = 0;
             return remainingUntouchedCard;
         }
 
-        Card? remainingLearningCard = _session.DequeueLearningCard();
-        if (remainingLearningCard is not null)
-        {
-            return remainingLearningCard;
-        }
+        var remainingLearningCard = _session.DequeueLearningCard();
+        if (remainingLearningCard is not null) return remainingLearningCard;
 
         throw new InvalidOperationException("No card available although the learning session is not finished.");
     }

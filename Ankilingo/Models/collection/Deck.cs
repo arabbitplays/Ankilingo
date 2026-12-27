@@ -1,50 +1,50 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Ankilingo.Models.cards;
 
-namespace Ankilingo.Models.decks;
+namespace Ankilingo.Models.collection;
 
 public enum DeckState
 {
     LOCKED,
-    UNLOCKED,
+    UNLOCKED
 }
 
 public class Deck
 {
-    public Guid Id { get; }
-    private string _name;
-    private DeckState _state;
     private List<Card> _cards;
 
     public Deck(Guid id, string name, DeckState state = DeckState.LOCKED)
     {
         Id = id;
-        _name = name;
-        _state = state;
+        Name = name;
+        State = state;
         _cards = new List<Card>();
     }
 
+    public Guid Id { get; }
+
+    public string Name { get; private set; }
+
+    public DeckState State { get; private set; }
+
+    public IReadOnlyList<Card> Cards => _cards;
+
     public static Deck Create(string name)
     {
-        return new Deck(Guid.NewGuid(), name, DeckState.LOCKED);
+        return new Deck(Guid.NewGuid(), name);
     }
-
-    public string Name => _name;
-
-    public DeckState State => _state;
 
     public void SetName(string name)
     {
-        _name = name;
+        Name = name;
     }
 
     public void Unlock()
     {
-        _state = DeckState.UNLOCKED;
+        State = DeckState.UNLOCKED;
     }
-
-    public IReadOnlyList<Card> Cards => _cards;
 
     public void AddCard(Card card)
     {

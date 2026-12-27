@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using Ankilingo.Models.cards;
+using Ankilingo.Models.progress;
 using Ankilingo.Models.session;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;

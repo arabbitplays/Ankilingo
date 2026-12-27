@@ -2,8 +2,9 @@ using System;
 using System.Windows.Input;
 using Ankilingo.Import;
 using Ankilingo.Models;
+using Ankilingo.Models.cards;
 using Ankilingo.Models.collection;
-using Ankilingo.Models.decks;
+using Ankilingo.Models.progress;
 using Ankilingo.ViewModels;
 using NUnit.Framework;
 

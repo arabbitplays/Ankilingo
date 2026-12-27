@@ -1,3 +1,5 @@
+using Ankilingo.Models.progress;
+
 namespace Ankilingo.Tests;
 
 public class ProgressServiceTests

@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using Ankilingo.Models.backlog;
+using Ankilingo.Models.cards;
+using Ankilingo.Models.progress;
 using Ankilingo.Models.session;
 
 namespace Ankilingo.Tests;

@@ -3,11 +3,11 @@ using System.Linq;
 using System.Windows.Input;
 using Ankilingo.Models.accounts;
 using Ankilingo.Models.backlog;
+using Ankilingo.Models.cards;
 using Ankilingo.Models.collection;
-using Ankilingo.Models.decks;
 using Ankilingo.Models.matching;
+using Ankilingo.Models.progress;
 using Ankilingo.Models.session;
-using Ankilingo.Models.shopping;
 using Ankilingo.ViewModels;
 
 namespace Ankilingo.Tests;

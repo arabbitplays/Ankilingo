@@ -1,3 +1,5 @@
+using Ankilingo.Models.cards;
+using Ankilingo.Models.progress;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace Ankilingo.ViewModels;

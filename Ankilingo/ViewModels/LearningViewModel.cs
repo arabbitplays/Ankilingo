@@ -2,7 +2,6 @@ using System;
 using System.Linq;
 using Ankilingo.Models.accounts;
 using Ankilingo.Models.collection;
-using Ankilingo.Models.decks;
 using Ankilingo.Models.matching;
 using Ankilingo.Models.session;
 using CommunityToolkit.Mvvm.ComponentModel;

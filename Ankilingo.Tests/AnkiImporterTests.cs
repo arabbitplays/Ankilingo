@@ -4,7 +4,10 @@ using System.IO.Compression;
 using Ankilingo.Import;
 using Ankilingo.Models;
 using Ankilingo.Models.backlog;
-using Ankilingo.Models.decks;
+using Ankilingo.Models.cards;
+using Ankilingo.Models.collection;
+using Ankilingo.Models.notes;
+using Ankilingo.Models.progress;
 
 namespace Ankilingo.Tests;
 

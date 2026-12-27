@@ -4,9 +4,10 @@ using System.IO;
 using Ankilingo.Import;
 using Ankilingo.Models.accounts;
 using Ankilingo.Models.backlog;
+using Ankilingo.Models.cards;
 using Ankilingo.Models.collection;
-using Ankilingo.Models.decks;
 using Ankilingo.Models.notes;
+using Ankilingo.Models.progress;
 using Microsoft.Data.Sqlite;
 using NUnit.Framework;
 

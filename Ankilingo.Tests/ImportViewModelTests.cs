@@ -1,4 +1,5 @@
 using Ankilingo.Models;
+using Ankilingo.Models.collection;
 using Ankilingo.ViewModels;
 using NUnit.Framework;
 

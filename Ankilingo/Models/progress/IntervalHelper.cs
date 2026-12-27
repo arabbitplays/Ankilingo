@@ -1,8 +1,10 @@
 using System;
 
+namespace Ankilingo.Models.progress;
+
 /// <summary>
-/// Formats the repetition interval of a <see cref="Progress"/> in the largest
-/// fitting unit: minutes (min), days (d), months (m) or years (y).
+///     Formats the repetition interval of a <see cref="Progress" /> in the largest
+///     fitting unit: minutes (min), days (d), months (m) or years (y).
 /// </summary>
 public static class IntervalHelper
 {
@@ -11,48 +13,33 @@ public static class IntervalHelper
 
     private static readonly ProgressService DefaultProgressService = new();
 
-    public static string Format(Progress progress) => Format(progress, DefaultProgressService);
+    public static string Format(Progress progress)
+    {
+        return Format(progress, DefaultProgressService);
+    }
 
     public static string Format(Progress progress, ProgressService progressService)
     {
         ArgumentNullException.ThrowIfNull(progressService);
 
         // An untouched card has not been scheduled yet, so it has no interval.
-        if (progress.State == ProgressState.UNTOUCHED)
-        {
-            return "—";
-        }
+        if (progress.State == ProgressState.UNTOUCHED) return "—";
 
         return Format(progressService.GetRepetitionInterval(progress));
     }
 
     public static string Format(TimeSpan interval)
     {
-        if (interval < TimeSpan.Zero)
-        {
-            throw new ArgumentOutOfRangeException(nameof(interval));
-        }
+        if (interval < TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(interval));
 
-        if (interval == TimeSpan.Zero)
-        {
-            return "0 min";
-        }
+        if (interval == TimeSpan.Zero) return "0 min";
 
-        double totalDays = interval.TotalDays;
-        if (totalDays < 1)
-        {
-            return $"{ToWholeNumber(interval.TotalMinutes)} min";
-        }
+        var totalDays = interval.TotalDays;
+        if (totalDays < 1) return $"{ToWholeNumber(interval.TotalMinutes)} min";
 
-        if (totalDays < DaysPerMonth)
-        {
-            return $"{ToWholeNumber(totalDays)} d";
-        }
+        if (totalDays < DaysPerMonth) return $"{ToWholeNumber(totalDays)} d";
 
-        if (totalDays < DaysPerYear)
-        {
-            return $"{ToWholeNumber(totalDays / DaysPerMonth)} m";
-        }
+        if (totalDays < DaysPerYear) return $"{ToWholeNumber(totalDays / DaysPerMonth)} m";
 
         return $"{ToWholeNumber(totalDays / DaysPerYear)} y";
     }

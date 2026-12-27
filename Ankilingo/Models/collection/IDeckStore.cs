@@ -1,5 +1,4 @@
 using System;
-using Ankilingo.Models.decks;
 
 namespace Ankilingo.Models.collection;
 

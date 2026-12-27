@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using Ankilingo.Models.decks;
 using Microsoft.Data.Sqlite;
 
 namespace Ankilingo.Models.collection;

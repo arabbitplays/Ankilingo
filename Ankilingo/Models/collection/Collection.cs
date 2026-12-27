@@ -1,8 +1,6 @@
 using System.Collections.Generic;
-using System.Linq;
-using Ankilingo.Models.decks;
 
-namespace Ankilingo.Models;
+namespace Ankilingo.Models.collection;
 
 public class Collection
 {

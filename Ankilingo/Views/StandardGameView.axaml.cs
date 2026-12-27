@@ -1,3 +1,4 @@
+using Ankilingo.Models.progress;
 using Ankilingo.ViewModels;
 using Avalonia;
 using Avalonia.Controls;

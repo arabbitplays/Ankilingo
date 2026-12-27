@@ -1,5 +1,5 @@
 using System;
-using Ankilingo.Models.decks;
+using Ankilingo.Models.collection;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
