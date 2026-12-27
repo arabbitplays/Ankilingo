@@ -164,6 +164,35 @@ public class ShoppingServiceTests
         Assert.That(main.Celebration.Message, Does.Contain("+100 🪙"));
     }
 
+    [Test]
+    public void SessionRunner_InvokesOnFinishLambdaWhenLastCardIsAnswered()
+    {
+        var stores = new InMemoryStores();
+        var clock = new FixedLocalTimeProvider(Now);
+        var progressService = new ProgressService(clock);
+        var cardService = new CardService(clock, stores);
+        var card = new Card(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            new Progress(ProgressState.BACKLOG, 2),
+            Now,
+            "Front",
+            "Back");
+        int finishCalls = 0;
+        var runner = new SessionRunner(
+            new LearningSession([card], []),
+            progressService,
+            cardService,
+            clock,
+            () => finishCalls++);
+
+        Card picked = runner.PickNewCard();
+        runner.AnswerCard(picked, ProgressUpdate.INCREASE);
+
+        Assert.That(runner.IsFinished(), Is.True);
+        Assert.That(finishCalls, Is.EqualTo(1));
+    }
+
     private sealed class FixedLocalTimeProvider : TimeProvider
     {
         private readonly DateTimeOffset _now;

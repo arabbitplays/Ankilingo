@@ -118,7 +118,7 @@
                 <StackPanel Spacing="4">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <TextBlock Text="{Binding CoinsIcon}" FontSize="18" />
-                        <TextBlock Classes="statLabel" Text="Coins" VerticalAlignment="Center" />
+                        <TextBlock Classes="statLabel" Text="Marx" VerticalAlignment="Center" />
                     </StackPanel>
                     <TextBlock Classes="statValue" Text="{Binding Coins}" />
                 </StackPanel>
@@ -130,10 +130,37 @@
                         <TextBlock Text="{Binding FreezeIcon}" FontSize="18" />
                         <TextBlock Classes="statLabel" Text="Streak freezes" VerticalAlignment="Center" />
                     </StackPanel>
-                    <TextBlock Classes="statValue" Text="{Binding StreakFreezes}" />
+                    <TextBlock Classes="statValue" Text="{Binding StreakFreezesDisplay}" />
                 </StackPanel>
             </Border>
         </Grid>
+
+        <Border DockPanel.Dock="Top"
+                Classes="statCard"
+                Margin="0,0,0,20">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                <StackPanel Grid.Column="0" Spacing="4">
+                    <TextBlock Text="Shop"
+                               FontSize="16"
+                               FontWeight="SemiBold" />
+                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding FreezeIcon}" FontSize="18" />
+                        <TextBlock Text="Streak freeze" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding StreakFreezePriceDisplay}"
+                                   Opacity="0.72"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                    <TextBlock Text="Maximum streak freezes reached."
+                               Opacity="0.72"
+                               IsVisible="{Binding HasMaxStreakFreezes}" />
+                </StackPanel>
+                <Button Grid.Column="1"
+                        Content="Buy"
+                        Command="{Binding BuyStreakFreezeCommand}"
+                        IsEnabled="{Binding CanBuyStreakFreeze}"
+                        VerticalAlignment="Center" />
+            </Grid>
+        </Border>
 
         <Border Classes="calendarCard" HorizontalAlignment="Center" Width="460">
             <StackPanel Spacing="10">

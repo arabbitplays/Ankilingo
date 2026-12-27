@@ -33,6 +33,8 @@ public partial class StandardGameViewModel : ViewModelBase
     [ObservableProperty]
     public partial IReadOnlyList<AnswerOption> AnswerOptions { get; private set; }
 
+    public event Action? CardsAnswered;
+
     [ObservableProperty]
     public partial string Frontside { get; private set; } = string.Empty;
 
@@ -43,9 +45,6 @@ public partial class StandardGameViewModel : ViewModelBase
     public partial bool IsAnswerVisible { get; private set; }
 
     [ObservableProperty]
-    public partial int CorrectlyAnswered { get; private set; }
-
-    [ObservableProperty]
     public partial int ReviewCount { get; private set; }
 
     [ObservableProperty]
@@ -53,6 +52,18 @@ public partial class StandardGameViewModel : ViewModelBase
 
     [ObservableProperty]
     public partial int LearningCount { get; private set; }
+
+    [ObservableProperty]
+    public partial double ProgressPercent { get; private set; }
+
+    [ObservableProperty]
+    public partial string ProgressText { get; private set; } = "0%";
+
+    [ObservableProperty]
+    public partial int CompletedCards { get; private set; }
+
+    [ObservableProperty]
+    public partial int TotalCards { get; private set; }
 
     [ObservableProperty]
     public partial string StatusText { get; private set; } = string.Empty;
@@ -69,7 +80,7 @@ public partial class StandardGameViewModel : ViewModelBase
         }
 
         _runner.AnswerCard(_currentCard, update);
-        CorrectlyAnswered = _runner.CorrectlyAnswered;
+        UpdateProgress();
         UpdateQueueStatus();
 
         if (_runner.IsFinished())
@@ -78,6 +89,7 @@ public partial class StandardGameViewModel : ViewModelBase
             return;
         }
 
+        CardsAnswered?.Invoke();
         LoadNextCard();
     }
 
@@ -100,7 +112,16 @@ public partial class StandardGameViewModel : ViewModelBase
         Backside = _currentCard.Backside;
         IsAnswerVisible = false;
         UpdateAnswerOptions();
+        UpdateProgress();
         UpdateQueueStatus();
+    }
+
+    private void UpdateProgress()
+    {
+        TotalCards = _runner?.TotalCards ?? 0;
+        CompletedCards = _runner?.CompletedCards ?? 0;
+        ProgressPercent = TotalCards > 0 ? CompletedCards * 100.0 / TotalCards : 0;
+        ProgressText = $"{Math.Round(ProgressPercent, MidpointRounding.AwayFromZero):0}%";
     }
 
     private void UpdateAnswerOptions()

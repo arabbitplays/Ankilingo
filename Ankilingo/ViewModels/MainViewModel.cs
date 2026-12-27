@@ -5,6 +5,7 @@ using Ankilingo.Models.collection;
 using Ankilingo.Models.decks;
 using Ankilingo.Models.matching;
 using Ankilingo.Models.session;
+using Ankilingo.Models.shopping;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -19,6 +20,7 @@ public partial class MainViewModel : ViewModelBase
     private readonly SessionService? _sessionService;
     private readonly MatchingService? _matchingService;
     private readonly AccountService? _accountService;
+    private readonly ShoppingService? _shoppingService;
     private LearningViewModel? _learningViewModel;
 
     public MainViewModel()
@@ -41,7 +43,8 @@ public partial class MainViewModel : ViewModelBase
         AnkiImporter? importer,
         SessionService? sessionService = null,
         AccountService? accountService = null,
-        MatchingService? matchingService = null)
+        MatchingService? matchingService = null,
+        ShoppingService? shoppingService = null)
     {
         _collectionService = collectionService;
         _progressService = progressService;
@@ -49,6 +52,7 @@ public partial class MainViewModel : ViewModelBase
         _sessionService = sessionService;
         _matchingService = matchingService;
         _accountService = accountService;
+        _shoppingService = shoppingService;
         _deckMainViewModel = new DeckMainViewModel(collectionService, OpenDeck);
         CurrentViewModel = _deckMainViewModel;
         ImportDialogViewModel = new ImportViewModel();
@@ -117,26 +121,70 @@ public partial class MainViewModel : ViewModelBase
             _matchingService,
             _collectionService,
             StartStandardGame,
-            StartMatchingGame);
+            StartMatchingGame,
+            _accountService,
+            ShowCelebration);
 
+        _learningViewModel.RefreshSessionState();
         CurrentViewModel = _learningViewModel;
     }
 
     private void StartStandardGame(SessionRunner runner)
     {
-        CurrentViewModel = new StandardGameViewModel(runner, () =>
+        var game = new StandardGameViewModel(runner, () =>
         {
             bool completed = runner.IsFinished();
+            bool rewardGranted = completed && _accountService?.GetAccount() is not null;
+            bool streakCelebrationShown = TryCheckStreak(runner, rewardGranted);
             OpenLearning();
 
-            if (completed)
+            if (completed && !streakCelebrationShown)
             {
+                string message = "You finished all cards in this session. Great work!";
+                if (rewardGranted)
+                {
+                    message += $"\n+{SessionRunner.CompletionCoinReward} 🪙";
+                }
+
                 ShowCelebration(
                     LottieAnimations.LessonComplete,
                     "Learning session complete!",
-                    "You finished all cards in this session. Great work!");
+                    message);
             }
         });
+
+        game.CardsAnswered += () => TryCheckStreak(runner);
+        CurrentViewModel = game;
+    }
+
+    private bool TryCheckStreak(SessionRunner runner, bool sessionRewardGranted = false)
+    {
+        if (_accountService is null)
+        {
+            return false;
+        }
+
+        if (runner.CardsAnswered < SessionRunner.DailyGoalCardCount && !runner.IsFinished())
+        {
+            return false;
+        }
+
+        if (!_accountService.CheckOffStreakForToday())
+        {
+            return false;
+        }
+
+        string message = "You reached your daily goal. Your streak is safe!";
+        if (sessionRewardGranted)
+        {
+            message += $"\n+{SessionRunner.CompletionCoinReward} 🪙";
+        }
+
+        ShowCelebration(
+            LottieAnimations.StreakFlame,
+            "Streak checked!",
+            message);
+        return true;
     }
 
     private void StartMatchingGame(MatchingRunner runner)
@@ -177,7 +225,7 @@ public partial class MainViewModel : ViewModelBase
             return;
         }
 
-        CurrentViewModel = new AccountViewModel(_accountService, info, ShowDecks);
+        CurrentViewModel = new AccountViewModel(_accountService, info, ShowDecks, _shoppingService);
     }
 
     private void LogIn(AccountInfo info)

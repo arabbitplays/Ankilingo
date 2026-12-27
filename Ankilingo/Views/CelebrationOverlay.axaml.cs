@@ -52,8 +52,11 @@ public partial class CelebrationOverlay : UserControl
             || !_viewModel.IsVisible
             || string.IsNullOrWhiteSpace(_viewModel.AnimationPath))
         {
+            AnimationHost.IsVisible = false;
             return;
         }
+
+        AnimationHost.IsVisible = true;
 
         var animation = new Lottie(BaseUri)
         {

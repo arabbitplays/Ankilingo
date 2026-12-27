@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using Ankilingo.Animations;
 using Ankilingo.Models.accounts;
+using Ankilingo.Models.shopping;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -12,17 +13,28 @@ public partial class AccountViewModel : ViewModelBase
     public const int CalendarCellCount = 42;
 
     private readonly AccountService? _accountService;
+    private readonly ShoppingService? _shoppingService;
     private readonly Action? _goBack;
     private AccountInfo _accountInfo;
 
-    public AccountViewModel() : this(null!, null!, null)
+    public AccountViewModel() : this(null!, null!, null, null)
     {
     }
 
     public AccountViewModel(AccountService accountService, AccountInfo accountInfo, Action? goBack = null)
+        : this(accountService, accountInfo, goBack, null)
+    {
+    }
+
+    public AccountViewModel(
+        AccountService accountService,
+        AccountInfo accountInfo,
+        Action? goBack,
+        ShoppingService? shoppingService)
     {
         _accountService = accountService;
         _accountInfo = accountInfo ?? throw new ArgumentNullException(nameof(accountInfo));
+        _shoppingService = shoppingService ?? new ShoppingService();
         _goBack = goBack;
         DisplayedMonth = new DateOnly(accountInfo.Today.Year, accountInfo.Today.Month, 1);
         RebuildCalendar();
@@ -47,6 +59,15 @@ public partial class AccountViewModel : ViewModelBase
     public int StreakLength => _accountInfo.StreakLength;
     public int Coins => _accountInfo.Coins;
     public int StreakFreezes => _accountInfo.StreakFreezes;
+    public string StreakFreezesDisplay => $"{StreakFreezes}/{Account.MaxStreakFreezes}";
+    public int StreakFreezePrice => ShoppingService.StreakFreezePrice;
+    public string StreakFreezePriceDisplay => $"{StreakFreezePrice} Marx";
+    public bool HasMaxStreakFreezes => StreakFreezes >= Account.MaxStreakFreezes;
+    public bool CanBuyStreakFreeze =>
+        _accountService is not null
+        && _shoppingService is not null
+        && !HasMaxStreakFreezes
+        && Coins >= StreakFreezePrice;
 
     public string MonthTitle => DisplayedMonth.ToString("MMMM yyyy", CultureInfo.CurrentCulture);
 
@@ -71,6 +92,9 @@ public partial class AccountViewModel : ViewModelBase
             OnPropertyChanged(nameof(HasStreak));
             OnPropertyChanged(nameof(Coins));
             OnPropertyChanged(nameof(StreakFreezes));
+            OnPropertyChanged(nameof(StreakFreezesDisplay));
+            OnPropertyChanged(nameof(HasMaxStreakFreezes));
+            OnPropertyChanged(nameof(CanBuyStreakFreeze));
             RebuildCalendar();
         }
     }
@@ -101,6 +125,22 @@ public partial class AccountViewModel : ViewModelBase
 
     [RelayCommand]
     private void GoBack() => _goBack?.Invoke();
+
+    [RelayCommand]
+    private void BuyStreakFreeze()
+    {
+        if (_accountService is null || _shoppingService is null)
+        {
+            return;
+        }
+
+        Account? account = _accountService.GetAccount();
+        if (account is not null && _shoppingService.BuyStreakFreezes(account, 1))
+        {
+            _accountService.SaveAccount(account);
+            Refresh();
+        }
+    }
 
     partial void OnDisplayedMonthChanged(DateOnly value)
     {
