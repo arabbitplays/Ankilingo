@@ -6,7 +6,10 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace Ankilingo.ViewModels;
 
-public sealed record AnswerOption(string Label, IRelayCommand Command);
+public sealed record AnswerOption(string Label, TimeSpan Interval, IRelayCommand Command)
+{
+    public string IntervalText => IntervalHelper.Format(Interval);
+}
 
 public partial class StandardGameViewModel : ViewModelBase
 {
@@ -24,17 +27,11 @@ public partial class StandardGameViewModel : ViewModelBase
     {
         _runner = runner;
         _onFinished = onFinished;
-        AnswerOptions =
-        [
-            new AnswerOption("Again", new RelayCommand(() => Answer(ProgressUpdate.RESET))),
-            new AnswerOption("Keep", new RelayCommand(() => Answer(ProgressUpdate.KEEP))),
-            new AnswerOption("Good", new RelayCommand(() => Answer(ProgressUpdate.INCREASE))),
-            new AnswerOption("Easy", new RelayCommand(() => Answer(ProgressUpdate.STRONG_INCREASE))),
-        ];
         LoadNextCard();
     }
 
-    public IReadOnlyList<AnswerOption> AnswerOptions { get; private set; }
+    [ObservableProperty]
+    public partial IReadOnlyList<AnswerOption> AnswerOptions { get; private set; }
 
     [ObservableProperty]
     public partial string Frontside { get; private set; } = string.Empty;
@@ -49,13 +46,22 @@ public partial class StandardGameViewModel : ViewModelBase
     public partial int CorrectlyAnswered { get; private set; }
 
     [ObservableProperty]
+    public partial int ReviewCount { get; private set; }
+
+    [ObservableProperty]
+    public partial int UntouchedCount { get; private set; }
+
+    [ObservableProperty]
+    public partial int LearningCount { get; private set; }
+
+    [ObservableProperty]
     public partial string StatusText { get; private set; } = string.Empty;
 
     [RelayCommand]
     private void ShowAnswer() => IsAnswerVisible = true;
 
     [RelayCommand]
-    private void Answer(ProgressUpdate update)
+    public void Answer(ProgressUpdate update)
     {
         if (_runner is null || _currentCard is null || !IsAnswerVisible)
         {
@@ -64,6 +70,7 @@ public partial class StandardGameViewModel : ViewModelBase
 
         _runner.AnswerCard(_currentCard, update);
         CorrectlyAnswered = _runner.CorrectlyAnswered;
+        UpdateQueueStatus();
 
         if (_runner.IsFinished())
         {
@@ -92,7 +99,28 @@ public partial class StandardGameViewModel : ViewModelBase
         Frontside = _currentCard.Frontside;
         Backside = _currentCard.Backside;
         IsAnswerVisible = false;
-        StatusText = $"Correctly answered: {CorrectlyAnswered}";
+        UpdateAnswerOptions();
+        UpdateQueueStatus();
+    }
+
+    private void UpdateAnswerOptions()
+    {
+        Dictionary<ProgressUpdate, TimeSpan> intervals = _runner!.GetTimeSpanOptions(_currentCard!);
+        AnswerOptions =
+        [
+            new AnswerOption("Reset", intervals[ProgressUpdate.RESET], new RelayCommand(() => Answer(ProgressUpdate.RESET))),
+            new AnswerOption("Hard", intervals[ProgressUpdate.KEEP], new RelayCommand(() => Answer(ProgressUpdate.KEEP))),
+            new AnswerOption("Good", intervals[ProgressUpdate.INCREASE], new RelayCommand(() => Answer(ProgressUpdate.INCREASE))),
+            new AnswerOption("Easy", intervals[ProgressUpdate.STRONG_INCREASE], new RelayCommand(() => Answer(ProgressUpdate.STRONG_INCREASE))),
+        ];
+    }
+
+    private void UpdateQueueStatus()
+    {
+        ReviewCount = _runner!.ReviewCount;
+        UntouchedCount = _runner.UntouchedCount;
+        LearningCount = _runner.LearningCount;
+        StatusText = $"Review: {ReviewCount} | Untouched: {UntouchedCount} | Learning: {LearningCount}";
     }
 
     private void Finish() => _onFinished?.Invoke();

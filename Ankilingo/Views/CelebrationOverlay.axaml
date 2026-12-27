@@ -1,0 +1,41 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Ankilingo.ViewModels"
+             x:Class="Ankilingo.Views.CelebrationOverlay"
+             x:DataType="vm:CelebrationViewModel"
+             IsVisible="{Binding IsVisible}">
+
+    <Border Background="#80000000">
+        <Border HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Width="440"
+                Padding="24"
+                Background="#FF202020"
+                BorderBrush="Gray"
+                BorderThickness="1"
+                CornerRadius="10">
+            <StackPanel Spacing="12" HorizontalAlignment="Center">
+                <Panel x:Name="AnimationHost"
+                       Width="240"
+                       Height="240"
+                       HorizontalAlignment="Center" />
+                <TextBlock Text="{Binding Title}"
+                           FontSize="22"
+                           FontWeight="Bold"
+                           HorizontalAlignment="Center"
+                           TextAlignment="Center"
+                           TextWrapping="Wrap" />
+                <TextBlock Text="{Binding Message}"
+                           FontSize="15"
+                           Opacity="0.85"
+                           HorizontalAlignment="Center"
+                           TextAlignment="Center"
+                           TextWrapping="Wrap" />
+                <Button Content="Continue"
+                        Command="{Binding DismissCommand}"
+                        HorizontalAlignment="Center"
+                        Margin="0,8,0,0" />
+            </StackPanel>
+        </Border>
+    </Border>
+</UserControl>

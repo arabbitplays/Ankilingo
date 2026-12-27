@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Ankilingo.Models.backlog;
 
 namespace Ankilingo.Models.session;
@@ -33,6 +34,16 @@ public class SessionRunner
     }
 
     public int CorrectlyAnswered { get; private set; }
+
+    public int ReviewCount => _session.ReviewCount;
+    public int UntouchedCount => _session.UntouchedCount;
+    public int LearningCount => _session.LearningCount;
+
+    public Dictionary<ProgressUpdate, TimeSpan> GetTimeSpanOptions(Card card)
+    {
+        ArgumentNullException.ThrowIfNull(card);
+        return _progressService.GetTimeSpanOptions(card.Progress);
+    }
 
     public void AnswerCard(Card card, ProgressUpdate update)
     {

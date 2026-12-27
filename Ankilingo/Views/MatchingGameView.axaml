@@ -8,68 +8,108 @@
         <vm:MatchingGameViewModel />
     </Design.DataContext>
 
+    <UserControl.Styles>
+        <Style Selector="Button.match-slot">
+            <Setter Property="Height" Value="56" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+            <Setter Property="Padding" Value="12,8" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="#FF6B7280" />
+            <Setter Property="Background" Value="#FF2D333B" />
+        </Style>
+        <Style Selector="Button.match-slot:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#FF3A424D" />
+        </Style>
+        <Style Selector="Button.match-slot.selected">
+            <Setter Property="Background" Value="#FF1F5A8A" />
+            <Setter Property="BorderBrush" Value="#FF4FA3E3" />
+        </Style>
+        <Style Selector="Button.match-slot.selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#FF276DA3" />
+        </Style>
+        <Style Selector="Button.match-slot.empty">
+            <Setter Property="Opacity" Value="0" />
+        </Style>
+    </UserControl.Styles>
+
     <DockPanel Margin="24">
-        <StackPanel DockPanel.Dock="Top" Spacing="12" Margin="0,0,0,16">
-            <StackPanel Orientation="Horizontal" Spacing="12">
-                <Button Content="← Learning" Command="{Binding GoBackCommand}" />
-                <TextBlock Text="Matching"
-                           FontSize="20"
-                           FontWeight="Bold"
-                           VerticalAlignment="Center" />
-                <TextBlock Text="{Binding RemainingTimeText}"
-                           FontSize="20"
-                           FontWeight="Bold"
-                           HorizontalAlignment="Right"
-                           VerticalAlignment="Center"
-                           Margin="24,0,0,0" />
-            </StackPanel>
-
-            <StackPanel Orientation="Horizontal" Spacing="16">
-                <TextBlock Text="{Binding MatchedCount}" />
-                <TextBlock Text="/" />
-                <TextBlock Text="{Binding TotalPairs}" />
-                <TextBlock Text="pairs matched" Opacity="0.7" />
-                <TextBlock Text="Mistakes:" Margin="16,0,0,0" Opacity="0.7" />
-                <TextBlock Text="{Binding Mistakes}" />
-            </StackPanel>
-
-            <TextBlock Text="{Binding StatusText}" Opacity="0.8" />
-        </StackPanel>
-
-        <Grid ColumnDefinitions="*,*" ColumnSpacing="24">
-            <StackPanel Grid.Column="0" Spacing="8">
-                <TextBlock Text="Frontside" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                <ItemsControl ItemsSource="{Binding FrontOptions}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:MatchingOptionViewModel">
-                            <Button Content="{Binding Text}"
-                                    Command="{Binding SelectCommand}"
-                                    CommandParameter="{Binding CardId}"
-                                    HorizontalAlignment="Stretch"
-                                    HorizontalContentAlignment="Center"
-                                    Margin="0,0,0,6"
-                                    Padding="12,10" />
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </StackPanel>
-
-            <StackPanel Grid.Column="1" Spacing="8">
-                <TextBlock Text="Backside" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                <ItemsControl ItemsSource="{Binding BackOptions}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:MatchingOptionViewModel">
-                            <Button Content="{Binding Text}"
-                                    Command="{Binding SelectCommand}"
-                                    CommandParameter="{Binding CardId}"
-                                    HorizontalAlignment="Stretch"
-                                    HorizontalContentAlignment="Center"
-                                    Margin="0,0,0,6"
-                                    Padding="12,10" />
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </StackPanel>
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,16">
+            <Button Grid.Column="0" Content="← Learning" Command="{Binding GoBackCommand}" />
+            <TextBlock Grid.Column="1"
+                       Text="{Binding RemainingTimeText}"
+                       FontSize="28"
+                       FontWeight="Bold"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center" />
+            <Border Grid.Column="2" Width="96" />
         </Grid>
+
+        <Border MaxWidth="2700" HorizontalAlignment="Stretch" VerticalAlignment="Top">
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="24">
+            <ItemsControl Grid.Column="0" ItemsSource="{Binding FrontSlots}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:MatchingSlotViewModel">
+                        <Button Classes="match-slot"
+                                Classes.selected="{Binding IsSelected}"
+                                Classes.empty="{Binding IsEmpty}"
+                                IsHitTestVisible="{Binding HasCard}"
+                                Command="{Binding SelectCommand}">
+                            <Grid ColumnDefinitions="Auto,*">
+                                <TextBlock Grid.Column="0"
+                                           Text="{Binding Shortcut}"
+                                           FontSize="16"
+                                           FontWeight="SemiBold"
+                                           Opacity="0.65"
+                                           VerticalAlignment="Center"
+                                           Margin="4,0,8,0"
+                                           IsVisible="{Binding HasCard}" />
+                                <TextBlock Grid.Column="1"
+                                           Text="{Binding Text}"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"
+                                           TextAlignment="Center"
+                                           TextWrapping="Wrap"
+                                           Margin="0,0,20,0" />
+                            </Grid>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <ItemsControl Grid.Column="1" ItemsSource="{Binding BackSlots}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:MatchingSlotViewModel">
+                        <Button Classes="match-slot"
+                                Classes.selected="{Binding IsSelected}"
+                                Classes.empty="{Binding IsEmpty}"
+                                IsHitTestVisible="{Binding HasCard}"
+                                Command="{Binding SelectCommand}">
+                            <Grid ColumnDefinitions="Auto,*">
+                                <TextBlock Grid.Column="0"
+                                           Text="{Binding Shortcut}"
+                                           FontSize="16"
+                                           FontWeight="SemiBold"
+                                           Opacity="0.65"
+                                           VerticalAlignment="Center"
+                                           Margin="4,0,8,0"
+                                           IsVisible="{Binding HasCard}" />
+                                <TextBlock Grid.Column="1"
+                                           Text="{Binding Text}"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"
+                                           TextAlignment="Center"
+                                           TextWrapping="Wrap"
+                                           Margin="0,0,20,0" />
+                            </Grid>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            </Grid>
+        </Border>
     </DockPanel>
 </UserControl>

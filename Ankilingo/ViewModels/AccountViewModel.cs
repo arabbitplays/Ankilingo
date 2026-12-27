@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using Ankilingo.Animations;
 using Ankilingo.Models.accounts;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -36,6 +37,8 @@ public partial class AccountViewModel : ViewModelBase
     public string StreakIcon => "🔥";
     public string CoinsIcon => "🪙";
     public string FreezeIcon => "❄️";
+    public string StreakAnimationPath => LottieAnimations.StreakFlame;
+    public bool HasStreak => StreakLength > 0;
 
     public string Name => _accountInfo.Name;
     public string Initial => string.IsNullOrWhiteSpace(Name)
@@ -65,6 +68,7 @@ public partial class AccountViewModel : ViewModelBase
             OnPropertyChanged(nameof(Name));
             OnPropertyChanged(nameof(Initial));
             OnPropertyChanged(nameof(StreakLength));
+            OnPropertyChanged(nameof(HasStreak));
             OnPropertyChanged(nameof(Coins));
             OnPropertyChanged(nameof(StreakFreezes));
             RebuildCalendar();

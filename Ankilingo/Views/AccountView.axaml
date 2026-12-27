@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Ankilingo.ViewModels"
+             xmlns:lottie="using:Avalonia.Labs.Lottie"
              x:Class="Ankilingo.Views.AccountView"
              x:DataType="vm:AccountViewModel">
 
@@ -92,7 +93,18 @@
             <Border Grid.Column="0" Classes="statCard">
                 <StackPanel Spacing="4">
                     <StackPanel Orientation="Horizontal" Spacing="6">
-                        <TextBlock Text="{Binding StreakIcon}" FontSize="18" />
+                        <Panel Width="28" Height="28">
+                            <TextBlock Text="{Binding StreakIcon}"
+                                       FontSize="18"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"
+                                       IsVisible="{Binding !HasStreak}" />
+                            <lottie:Lottie Path="{Binding StreakAnimationPath}"
+                                           IsVisible="{Binding HasStreak}"
+                                           Stretch="Uniform"
+                                           RepeatCount="-1"
+                                           AutoPlay="True" />
+                        </Panel>
                         <TextBlock Classes="statLabel" Text="Streak" VerticalAlignment="Center" />
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Bottom">

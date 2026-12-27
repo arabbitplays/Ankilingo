@@ -23,6 +23,10 @@ public sealed partial class DeckListItemViewModel : ViewModelBase
         ? "1 card"
         : $"{Deck.GetCardCount()} cards";
 
+    public bool IsUnlocked => Deck.State == DeckState.UNLOCKED;
+
+    public string StateText => IsUnlocked ? "Unlocked" : "Locked";
+
     [RelayCommand]
     private void OpenDeck() => _openDeck(Deck);
 }

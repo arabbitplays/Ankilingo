@@ -38,10 +38,14 @@
                         <TextBlock Text="Front"
                                    FontSize="12"
                                    Opacity="0.6" />
-                        <TextBlock Text="{Binding Frontside}"
-                                   FontSize="22"
-                                   TextWrapping="Wrap"
-                                   TextAlignment="Center" />
+                        <ScrollViewer MaxHeight="110"
+                                      VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Disabled">
+                            <TextBlock Text="{Binding Frontside}"
+                                       FontSize="22"
+                                       TextWrapping="Wrap"
+                                       TextAlignment="Center" />
+                        </ScrollViewer>
                     </StackPanel>
 
                     <Grid Grid.Row="1">
@@ -52,17 +56,20 @@
                                 VerticalAlignment="Center"
                                 Padding="16,8" />
 
-                        <StackPanel Spacing="8"
-                                    IsVisible="{Binding IsAnswerVisible}"
-                                    VerticalAlignment="Center">
-                            <TextBlock Text="Back"
-                                       FontSize="12"
-                                       Opacity="0.6" />
-                            <TextBlock Text="{Binding Backside}"
-                                       FontSize="20"
-                                       TextWrapping="Wrap"
-                                       TextAlignment="Center" />
-                        </StackPanel>
+                        <ScrollViewer IsVisible="{Binding IsAnswerVisible}"
+                                      VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Disabled"
+                                      VerticalContentAlignment="Center">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="Back"
+                                           FontSize="12"
+                                           Opacity="0.6" />
+                                <TextBlock Text="{Binding Backside}"
+                                           FontSize="20"
+                                           TextWrapping="Wrap"
+                                           TextAlignment="Center" />
+                            </StackPanel>
+                        </ScrollViewer>
                     </Grid>
 
                     <ItemsControl Grid.Row="2"
@@ -76,11 +83,19 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:AnswerOption">
-                                <Button Content="{Binding Label}"
-                                        Command="{Binding Command}"
-                                        MinWidth="88"
+                                <Button Command="{Binding Command}"
+                                        MinWidth="104"
                                         HorizontalContentAlignment="Center"
-                                        Padding="12,6" />
+                                        Padding="12,6">
+                                    <StackPanel Spacing="2" HorizontalAlignment="Center">
+                                        <TextBlock Text="{Binding Label}"
+                                                   HorizontalAlignment="Center" />
+                                        <TextBlock Text="{Binding IntervalText}"
+                                                   FontSize="11"
+                                                   Opacity="0.7"
+                                                   HorizontalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>

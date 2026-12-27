@@ -7,37 +7,63 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace Ankilingo.ViewModels;
 
-public sealed partial class MatchingOptionViewModel : ObservableObject
+public sealed partial class MatchingSlotViewModel : ObservableObject
 {
-    private readonly Action<MatchingOptionViewModel> _onSelect;
+    private readonly Action<MatchingSlotViewModel> _onSelect;
 
-    public MatchingOptionViewModel(
-        Guid cardId,
-        string text,
-        bool isFront,
-        Action<MatchingOptionViewModel> onSelect)
+    public MatchingSlotViewModel(int index, bool isFront, Action<MatchingSlotViewModel> onSelect)
     {
-        CardId = cardId;
-        Text = FirstLine(text);
+        Index = index;
         IsFront = isFront;
+        Shortcut = isFront
+            ? (index + 1).ToString()
+            : ((index + 6) % 10).ToString(); // 6,7,8,9,0
         _onSelect = onSelect;
         SelectCommand = new RelayCommand(() => _onSelect(this));
     }
 
-    public Guid CardId { get; }
+    public int Index { get; }
     public bool IsFront { get; }
-    public string Text { get; }
+    public string Shortcut { get; }
     public IRelayCommand SelectCommand { get; }
 
     [ObservableProperty]
-    private bool isSelected;
+    [NotifyPropertyChangedFor(nameof(HasCard))]
+    [NotifyPropertyChangedFor(nameof(IsEmpty))]
+    private Guid? _cardId;
 
     [ObservableProperty]
-    private bool isMatched;
+    private string _text = string.Empty;
+
+    [ObservableProperty]
+    private bool _isSelected;
+
+    public void CopyStateFrom(MatchingSlotViewModel other)
+    {
+        CardId = other.CardId;
+        Text = other.Text;
+        IsSelected = other.IsSelected;
+    }
+
+    public bool HasCard => CardId.HasValue;
+    public bool IsEmpty => !HasCard;
+
+    public void SetCard(MatchingOption option)
+    {
+        CardId = option.CardId;
+        Text = FirstLine(option.Text);
+        IsSelected = false;
+    }
+
+    public void Clear()
+    {
+        CardId = null;
+        Text = string.Empty;
+        IsSelected = false;
+    }
 
     /// <summary>
-    /// Matching shows only the first non-empty line of a card so options stay compact
-    /// and unambiguous.
+    /// Matching shows only the first non-empty line of a card so options stay compact.
     /// </summary>
     public static string FirstLine(string? text)
     {
@@ -63,57 +89,54 @@ public partial class MatchingGameViewModel : ViewModelBase
 {
     private readonly MatchingRunner? _runner;
     private readonly Action? _onFinished;
-    private MatchingOptionViewModel? _selectedFront;
-    private MatchingOptionViewModel? _selectedBack;
+    private MatchingSlotViewModel? _selectedFront;
+    private MatchingSlotViewModel? _selectedBack;
     private bool _finished;
 
     public MatchingGameViewModel()
     {
-        StatusText = "Select a frontside and a backside to match.";
-        RemainingTimeText = "00:30";
+        FrontSlots = [];
+        BackSlots = [];
+        RemainingTimeText = "00:00";
     }
 
     public MatchingGameViewModel(MatchingRunner runner, Action onFinished)
     {
         _runner = runner;
         _onFinished = onFinished;
-        StatusText = "Select a frontside and a backside to match.";
 
-        FrontOptions = runner.FrontOptions
-            .Select(option => new MatchingOptionViewModel(option.CardId, option.Text, true, Select))
-            .ToArray();
-        BackOptions = runner.BackOptions
-            .Select(option => new MatchingOptionViewModel(option.CardId, option.Text, false, Select))
-            .ToArray();
-        TotalPairs = runner.FrontOptions.Count;
+        FrontSlots = CreateSlots(runner.FrontSlots.Count, isFront: true);
+        BackSlots = CreateSlots(runner.BackSlots.Count, isFront: false);
+        SyncSlots();
         UpdateClock();
     }
 
     public event Action? Finished;
 
-    [ObservableProperty]
-    private IReadOnlyList<MatchingOptionViewModel> _frontOptions = Array.Empty<MatchingOptionViewModel>();
-
-    [ObservableProperty]
-    private IReadOnlyList<MatchingOptionViewModel> _backOptions = Array.Empty<MatchingOptionViewModel>();
+    public IReadOnlyList<MatchingSlotViewModel> FrontSlots { get; }
+    public IReadOnlyList<MatchingSlotViewModel> BackSlots { get; }
 
     [ObservableProperty]
     private string _remainingTimeText = string.Empty;
 
-    [ObservableProperty]
-    private int _matchedCount;
-
-    [ObservableProperty]
-    private int _totalPairs;
-
-    [ObservableProperty]
-    private int _mistakes;
-
-    [ObservableProperty]
-    private string _statusText = string.Empty;
-
     [RelayCommand]
     private void GoBack() => Finish();
+
+    public void SelectFrontSlot(int index)
+    {
+        if ((uint)index < (uint)FrontSlots.Count)
+        {
+            Select(FrontSlots[index]);
+        }
+    }
+
+    public void SelectBackSlot(int index)
+    {
+        if ((uint)index < (uint)BackSlots.Count)
+        {
+            Select(BackSlots[index]);
+        }
+    }
 
     /// <summary>Refreshes the clock from the runner and finishes the game on timeout.</summary>
     public void Tick()
@@ -126,108 +149,99 @@ public partial class MatchingGameViewModel : ViewModelBase
         UpdateClock();
         if (_runner.IsFinished())
         {
-            StatusText = "Time's up!";
             Finish();
         }
     }
 
-    private void Select(MatchingOptionViewModel option)
+    private IReadOnlyList<MatchingSlotViewModel> CreateSlots(int count, bool isFront)
     {
-        if (_runner is null || _finished || option.IsMatched)
+        var slots = new MatchingSlotViewModel[count];
+        for (int i = 0; i < count; i++)
+        {
+            slots[i] = new MatchingSlotViewModel(i, isFront, Select);
+        }
+
+        return slots;
+    }
+
+    private void Select(MatchingSlotViewModel slot)
+    {
+        if (_runner is null || _finished || !slot.HasCard)
         {
             return;
         }
 
-        if (option.IsFront)
+        if (slot.IsFront)
         {
-            if (ReferenceEquals(_selectedFront, option))
-            {
-                _selectedFront = null;
-                option.IsSelected = false;
-            }
-            else
-            {
-                if (_selectedFront is not null)
-                {
-                    _selectedFront.IsSelected = false;
-                }
-
-                _selectedFront = option;
-                option.IsSelected = true;
-            }
+            ToggleSelection(slot, ref _selectedFront);
         }
         else
         {
-            if (ReferenceEquals(_selectedBack, option))
-            {
-                _selectedBack = null;
-                option.IsSelected = false;
-            }
-            else
-            {
-                if (_selectedBack is not null)
-                {
-                    _selectedBack.IsSelected = false;
-                }
-
-                _selectedBack = option;
-                option.IsSelected = true;
-            }
+            ToggleSelection(slot, ref _selectedBack);
         }
 
         if (_selectedFront is not null && _selectedBack is not null)
         {
             EvaluateMatch();
         }
-        else
+    }
+
+    private static void ToggleSelection(MatchingSlotViewModel slot, ref MatchingSlotViewModel? selected)
+    {
+        if (ReferenceEquals(selected, slot))
         {
-            StatusText = _selectedFront is not null
-                ? $"Selected: {_selectedFront.Text} — now pick a backside."
-                : _selectedBack is not null
-                    ? $"Selected: {_selectedBack.Text} — now pick a frontside."
-                    : "Select a frontside and a backside to match.";
+            slot.IsSelected = false;
+            selected = null;
+            return;
         }
+
+        if (selected is not null)
+        {
+            selected.IsSelected = false;
+        }
+
+        selected = slot;
+        slot.IsSelected = true;
     }
 
     private void EvaluateMatch()
     {
-        MatchingOptionViewModel front = _selectedFront!;
-        MatchingOptionViewModel back = _selectedBack!;
-        MatchingResult result = _runner!.Match(front.CardId, back.CardId);
+        MatchingSlotViewModel front = _selectedFront!;
+        MatchingSlotViewModel back = _selectedBack!;
+        Guid frontId = front.CardId!.Value;
+        Guid backId = back.CardId!.Value;
 
-        switch (result)
+        MatchingResult result = _runner!.Match(frontId, backId);
+
+        front.IsSelected = false;
+        back.IsSelected = false;
+        _selectedFront = null;
+        _selectedBack = null;
+
+        if (result == MatchingResult.Correct || result == MatchingResult.Finished)
         {
-            case MatchingResult.Correct:
-                front.IsSelected = false;
-                back.IsSelected = false;
-                front.IsMatched = true;
-                back.IsMatched = true;
-                _selectedFront = null;
-                _selectedBack = null;
-                FrontOptions = FrontOptions.Where(option => !option.IsMatched).ToArray();
-                BackOptions = BackOptions.Where(option => !option.IsMatched).ToArray();
-                StatusText = "Correct!";
-                break;
-            case MatchingResult.Wrong:
-                front.IsSelected = false;
-                back.IsSelected = false;
-                _selectedFront = null;
-                _selectedBack = null;
-                StatusText = "Not a match! Time penalty.";
-                break;
-            case MatchingResult.Finished:
-                StatusText = "Time's up!";
-                break;
-            case MatchingResult.AlreadyMatched:
-                StatusText = "That pair is already matched.";
-                break;
+            // Keep grid steady: clear matched slots, then fill with any replacements.
+            front.Clear();
+            back.Clear();
+            SyncSlots();
         }
 
-        UpdateClock();
         if (_runner.IsFinished())
         {
             Finish();
         }
+    }
+
+    private void SyncSlots()
+    {
+        if (_runner is null)
+        {
+            return;
+        }
+
+        SyncSide(FrontSlots, _runner.FrontSlots);
+        SyncSide(BackSlots, _runner.BackSlots);
+        UpdateClock();
     }
 
     private void UpdateClock()
@@ -237,13 +251,34 @@ public partial class MatchingGameViewModel : ViewModelBase
             return;
         }
 
-        MatchedCount = _runner.MatchedCount;
-        Mistakes = _runner.Mistakes;
         RemainingTimeText = FormatTime(_runner.RemainingTime);
     }
 
     private static string FormatTime(TimeSpan remaining) =>
         $"{(int)remaining.TotalMinutes:00}:{remaining.Seconds:00}";
+
+    private static void SyncSide(IReadOnlyList<MatchingSlotViewModel> slots, IReadOnlyList<MatchingOption?> source)
+    {
+        for (int i = 0; i < slots.Count && i < source.Count; i++)
+        {
+            MatchingOption? option = source[i];
+            MatchingSlotViewModel slot = slots[i];
+            if (option is null)
+            {
+                if (slot.HasCard)
+                {
+                    slot.Clear();
+                }
+
+                continue;
+            }
+
+            if (slot.CardId != option.CardId)
+            {
+                slot.SetCard(option);
+            }
+        }
+    }
 
     private void Finish()
     {

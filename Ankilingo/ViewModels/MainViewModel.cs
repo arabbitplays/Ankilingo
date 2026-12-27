@@ -1,3 +1,4 @@
+using Ankilingo.Animations;
 using Ankilingo.Import;
 using Ankilingo.Models.accounts;
 using Ankilingo.Models.collection;
@@ -70,6 +71,8 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
+    public CelebrationViewModel Celebration { get; } = new();
+
     [ObservableProperty]
     public partial ViewModelBase CurrentViewModel { get; private set; } = null!;
 
@@ -113,10 +116,49 @@ public partial class MainViewModel : ViewModelBase
             _sessionService,
             _matchingService,
             _collectionService,
-            runner => CurrentViewModel = new StandardGameViewModel(runner, OpenLearning),
-            runner => CurrentViewModel = new MatchingGameViewModel(runner, OpenLearning));
+            StartStandardGame,
+            StartMatchingGame);
 
         CurrentViewModel = _learningViewModel;
+    }
+
+    private void StartStandardGame(SessionRunner runner)
+    {
+        CurrentViewModel = new StandardGameViewModel(runner, () =>
+        {
+            bool completed = runner.IsFinished();
+            OpenLearning();
+
+            if (completed)
+            {
+                ShowCelebration(
+                    LottieAnimations.LessonComplete,
+                    "Learning session complete!",
+                    "You finished all cards in this session. Great work!");
+            }
+        });
+    }
+
+    private void StartMatchingGame(MatchingRunner runner)
+    {
+        CurrentViewModel = new MatchingGameViewModel(runner, () =>
+        {
+            bool completed = runner.IsFinished() && runner.MatchedCount >= runner.TotalPairs;
+            OpenLearning();
+
+            if (completed)
+            {
+                ShowCelebration(
+                    LottieAnimations.LessonComplete,
+                    "All pairs matched!",
+                    $"You matched all {runner.TotalPairs} pairs. Awesome!");
+            }
+        });
+    }
+
+    private void ShowCelebration(string animationPath, string title, string message)
+    {
+        Celebration.Show(animationPath, title, message);
     }
 
     [RelayCommand]
@@ -151,6 +193,10 @@ public partial class MainViewModel : ViewModelBase
     {
         _deckMainViewModel.Refresh();
         CurrentViewModel = _deckMainViewModel;
+        ShowCelebration(
+            LottieAnimations.LessonComplete,
+            "Import complete!",
+            "Your imported cards are ready to learn.");
     }
 
     private void OpenDeck(Deck deck)

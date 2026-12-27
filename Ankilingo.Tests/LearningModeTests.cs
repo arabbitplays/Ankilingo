@@ -24,7 +24,7 @@ public class LearningModeTests
         Deck unlocked = Deck.Create("Unlocked");
         unlocked.Unlock();
         var eligibleCards = new List<Card>();
-        for (int i = 0; i < MatchingService.PairsPerSession; i++)
+        for (int i = 0; i < MatchingService.VisiblePairsPerSession; i++)
         {
             Card card = MakeCard($"UFront{i}", $"UBack{i}", ProgressState.BACKLOG, Now.AddDays(1));
             eligibleCards.Add(card);
@@ -34,7 +34,7 @@ public class LearningModeTests
         stores.Decks[unlocked.Id] = unlocked;
 
         Deck locked = Deck.Create("Locked");
-        for (int i = 0; i < MatchingService.PairsPerSession; i++)
+        for (int i = 0; i < MatchingService.VisiblePairsPerSession; i++)
         {
             Card card = MakeCard($"LFront{i}", $"LBack{i}", ProgressState.BACKLOG, Now.AddDays(1));
             stores.Cards[card.Id] = card;
@@ -48,9 +48,9 @@ public class LearningModeTests
         Assert.That(runner, Is.Not.Null);
         HashSet<Guid> eligibleIds = eligibleCards.Select(card => card.Id).ToHashSet();
         HashSet<Guid> lockedIds = locked.Cards.Select(card => card.Id).ToHashSet();
-        Assert.That(runner!.FrontOptions.Count, Is.EqualTo(MatchingService.PairsPerSession));
-        Assert.That(runner.FrontOptions.All(option => eligibleIds.Contains(option.CardId)), Is.True);
-        Assert.That(runner.BackOptions.All(option => !lockedIds.Contains(option.CardId)), Is.True);
+        Assert.That(runner!.FrontSlots.Count, Is.EqualTo(MatchingService.VisiblePairsPerSession));
+        Assert.That(runner.FrontSlots.Where(option => option is not null).All(option => eligibleIds.Contains(option!.CardId)), Is.True);
+        Assert.That(runner.BackSlots.Where(option => option is not null).All(option => !lockedIds.Contains(option!.CardId)), Is.True);
         Assert.That(stores.Cards.Values.All(card => card.DueUtc == Now.AddDays(1)), Is.True);
         Assert.That(stores.Cards.Values.All(card => card.Progress == new Progress(ProgressState.BACKLOG, 2)), Is.True);
     }
@@ -66,7 +66,7 @@ public class LearningModeTests
 
         Deck deck = Deck.Create("Unlocked");
         deck.Unlock();
-        for (int i = 0; i < MatchingService.PairsPerSession; i++)
+        for (int i = 0; i < MatchingService.VisiblePairsPerSession; i++)
         {
             Card eligible = MakeCard($"Front{i}", $"Back{i}", ProgressState.BACKLOG, Now.AddDays(1));
             stores.Cards[eligible.Id] = eligible;
@@ -108,7 +108,7 @@ public class LearningModeTests
 
         Deck deck = Deck.Create("Unlocked");
         deck.Unlock();
-        for (int i = 0; i < MatchingService.PairsPerSession; i++)
+        for (int i = 0; i < MatchingService.VisiblePairsPerSession; i++)
         {
             Card eligible = MakeCard($"Front{i}", $"Back{i}", ProgressState.BACKLOG, Now.AddDays(1));
             stores.Cards[eligible.Id] = eligible;
@@ -172,7 +172,8 @@ public class LearningModeTests
         var collectionService = new CollectionService(stores, stores);
         Deck deck = Deck.Create("Unlocked");
         deck.Unlock();
-        for (int i = 0; i < MatchingService.PairsPerSession; i++)
+        const int pairCount = 7;
+        for (int i = 0; i < pairCount; i++)
         {
             Card eligible = MakeCard($"Front{i}", $"Back{i}", ProgressState.BACKLOG, Now.AddDays(1));
             stores.Cards[eligible.Id] = eligible;
@@ -186,19 +187,51 @@ public class LearningModeTests
         bool returned = false;
         var viewModel = new MatchingGameViewModel(runner, () => returned = true);
 
-        for (int i = 0; i < MatchingService.PairsPerSession; i++)
+        Assert.That(viewModel.FrontSlots.Count, Is.EqualTo(MatchingService.VisiblePairsPerSession));
+        Assert.That(viewModel.FrontSlots.All(slot => slot.HasCard), Is.True);
+
+        for (int i = 0; i < pairCount; i++)
         {
-            MatchingOptionViewModel front = viewModel.FrontOptions[0];
-            MatchingOptionViewModel back = viewModel.BackOptions
-                .Single(option => option.CardId == front.CardId);
-            front.SelectCommand.Execute(front.CardId);
-            back.SelectCommand.Execute(back.CardId);
-            Assert.That(viewModel.MatchedCount, Is.EqualTo(i + 1));
+            MatchingSlotViewModel front = viewModel.FrontSlots.First(slot => slot.HasCard);
+            MatchingSlotViewModel back = viewModel.BackSlots.Single(slot => slot.CardId == front.CardId);
+
+            front.SelectCommand.Execute(null);
+            Assert.That(front.IsSelected, Is.True);
+            back.SelectCommand.Execute(null);
+
+            Assert.That(runner.MatchedCount, Is.EqualTo(i + 1));
+
+            // Grid stays steady: slots remain in place.
+            Assert.That(viewModel.FrontSlots.Count, Is.EqualTo(MatchingService.VisiblePairsPerSession));
+            Assert.That(viewModel.BackSlots.Count, Is.EqualTo(MatchingService.VisiblePairsPerSession));
+
+            int openFrontSlots = viewModel.FrontSlots.Count(slot => !slot.HasCard);
+            int openBackSlots = viewModel.BackSlots.Count(slot => !slot.HasCard);
+
+            // After 1st match one slot-pair is open; after 2nd they refill in one go.
+            if (i == 0)
+            {
+                Assert.That(openFrontSlots, Is.EqualTo(1));
+                Assert.That(openBackSlots, Is.EqualTo(1));
+            }
+            else if (i == 1)
+            {
+                Assert.That(openFrontSlots, Is.EqualTo(0));
+                Assert.That(openBackSlots, Is.EqualTo(0));
+            }
         }
 
         Assert.That(returned, Is.True);
-        Assert.That(viewModel.FrontOptions, Is.Empty);
-        Assert.That(viewModel.BackOptions, Is.Empty);
+        Assert.That(viewModel.FrontSlots.All(slot => !slot.HasCard), Is.True);
+        Assert.That(viewModel.BackSlots.All(slot => !slot.HasCard), Is.True);
+    }
+
+    [Test]
+    public void MatchingGameViewModel_ShowsOnlyFirstLine()
+    {
+        Assert.That(MatchingSlotViewModel.FirstLine("line one\nline two"), Is.EqualTo("line one"));
+        Assert.That(MatchingSlotViewModel.FirstLine("\n  second  \nthird"), Is.EqualTo("second"));
+        Assert.That(MatchingSlotViewModel.FirstLine("single"), Is.EqualTo("single"));
     }
 
     private static Card MakeCard(string front, string back, ProgressState state, DateTimeOffset dueUtc) =>
