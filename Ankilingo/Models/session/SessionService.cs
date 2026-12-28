@@ -6,11 +6,13 @@ using Ankilingo.Models.backlog;
 using Ankilingo.Models.cards;
 using Ankilingo.Models.collection;
 using Ankilingo.Models.progress;
+using NLog;
 
 namespace Ankilingo.Models.session;
 
 public class SessionService
 {
+    private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
     public const int DayStartHour = LocalDay.StartHour;
     private readonly AccountService? _accountService;
     private readonly CardService _cardService;
@@ -61,6 +63,11 @@ public class SessionService
         _currentSession = session;
         Action? onFinish = _accountService is null ? null : () => AwardCompletionCoins(_accountService);
         _currentRunner = new SessionRunner(session, _progressService, _cardService, _timeProvider, onFinish);
+        Logger.Info(
+            "Learning session started for {0}: {1} review cards and {2} untouched cards.",
+            session.CreatedDate,
+            session.InitialReviewCount,
+            session.InitialUntouchedCount);
         return _currentRunner;
     }
 

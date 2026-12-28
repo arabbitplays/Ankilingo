@@ -3,11 +3,13 @@ using System.Collections.Generic;
 using Ankilingo.Models.backlog;
 using Ankilingo.Models.cards;
 using Ankilingo.Models.progress;
+using NLog;
 
 namespace Ankilingo.Models.session;
 
 public class SessionRunner
 {
+    private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
     public const int DailyGoalCardCount = 30;
     public const int CompletionCoinReward = 100;
 
@@ -88,6 +90,11 @@ public class SessionRunner
         if (_session.IsComplete && !_onFinishInvoked)
         {
             _onFinishInvoked = true;
+            Logger.Info(
+                "Learning session finished: {0} of {1} cards completed after {2} answers.",
+                CompletedCards,
+                TotalCards,
+                CardsAnswered);
             _onFinish?.Invoke();
         }
     }

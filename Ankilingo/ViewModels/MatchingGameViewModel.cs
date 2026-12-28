@@ -4,6 +4,7 @@ using System.Linq;
 using Ankilingo.Models.matching;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using NLog;
 
 namespace Ankilingo.ViewModels;
 
@@ -87,6 +88,7 @@ public sealed partial class MatchingSlotViewModel : ObservableObject
 
 public partial class MatchingGameViewModel : ViewModelBase
 {
+    private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
     private readonly MatchingRunner? _runner;
     private readonly Action? _onFinished;
     private readonly Action? _onCancelled;
@@ -136,6 +138,11 @@ public partial class MatchingGameViewModel : ViewModelBase
         }
 
         _finished = true;
+        Logger.Info(
+            "Matching session canceled: {0}/{1} pairs matched, {2} mistakes.",
+            _runner?.MatchedCount ?? 0,
+            _runner?.TotalPairs ?? 0,
+            _runner?.Mistakes ?? 0);
         Finished?.Invoke();
     }
 

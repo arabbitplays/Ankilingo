@@ -4,6 +4,7 @@ using System.Linq;
 using Ankilingo.Models.cards;
 using Ankilingo.Models.collection;
 using Ankilingo.Models.progress;
+using NLog;
 
 namespace Ankilingo.Models.matching;
 
@@ -13,6 +14,7 @@ namespace Ankilingo.Models.matching;
 /// </summary>
 public class MatchingService
 {
+    private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
     public const int VisiblePairsPerSession = 5;
     public const int MinPairsPerSession = 5;
     public static readonly TimeSpan DefaultTimeLimit = TimeSpan.FromSeconds(60);
@@ -38,7 +40,14 @@ public class MatchingService
     public MatchingRunner? CreateMatchingRunner()
     {
         var session = CreateMatchingSession();
-        return session is null ? null : new MatchingRunner(session);
+        if (session is null)
+        {
+            Logger.Info("Matching session could not start: fewer than {0} eligible pairs.", MinPairsPerSession);
+            return null;
+        }
+
+        Logger.Info("Matching session started with {0} pairs.", session.TotalPairs);
+        return new MatchingRunner(session);
     }
 
     /// <summary>

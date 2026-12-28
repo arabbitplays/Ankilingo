@@ -1,11 +1,13 @@
 using System.Linq;
 using Ankilingo.Models.backlog;
 using Ankilingo.Models.cards;
+using NLog;
 
 namespace Ankilingo.Models.collection;
 
 public class CollectionService
 {
+    private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
     private readonly ICardStore _cardStore;
     private readonly Collection _collection = new();
     private readonly IDeckStore _deckStore;
@@ -36,6 +38,7 @@ public class CollectionService
 
         deck.Unlock();
         _deckStore.Upsert(deck);
+        Logger.Info("Deck unlocked: {0} ({1}).", deck.Name, deck.Id);
         return deck;
     }
 }

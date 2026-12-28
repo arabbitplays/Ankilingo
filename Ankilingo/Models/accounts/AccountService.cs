@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using NLog;
 
 namespace Ankilingo.Models.accounts;
 
 public class AccountService
 {
+    private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
     private readonly IAccountStore _accountStore;
     private readonly TimeProvider _timeProvider;
 
@@ -26,6 +28,7 @@ public class AccountService
     {
         Account account = Account.Create(name.Trim());
         _accountStore.Upsert(account);
+        Logger.Info("Account created.");
         return account;
     }
 
@@ -68,6 +71,7 @@ public class AccountService
 
         account.SetStreak(updatedStreak);
         _accountStore.Upsert(account);
+        Logger.Info("Streak renewed for {0}: length {1}.", Today, account.Streak.Length);
         return true;
     }
 
@@ -97,6 +101,15 @@ public class AccountService
         {
             var freezesUsed = reconciledStreak.FreezeDays.Count - account.Streak.FreezeDays.Count;
             if (freezesUsed > 0) account.AddStreakFreezes(-freezesUsed);
+
+            if (reconciledStreak.Length == 0)
+            {
+                Logger.Warn("Streak reset on {0} after missed days; no available freeze covered the gap.", Today);
+            }
+            else if (freezesUsed > 0)
+            {
+                Logger.Info("Streak preserved on {0} by applying {1} freeze(s).", Today, freezesUsed);
+            }
 
             account.SetStreak(reconciledStreak);
             _accountStore.Upsert(account);

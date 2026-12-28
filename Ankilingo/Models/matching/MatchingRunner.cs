@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using NLog;
 
 namespace Ankilingo.Models.matching;
 
@@ -17,7 +18,9 @@ public enum MatchingResult
 /// </summary>
 public class MatchingRunner
 {
+    private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
     private readonly MatchingSession _session;
+    private bool _finishLogged;
 
     public MatchingRunner(MatchingSession session)
     {
@@ -52,11 +55,31 @@ public class MatchingRunner
         }
 
         _session.MarkMatched(frontCardId);
-        return _session.IsFinished ? MatchingResult.Finished : MatchingResult.Correct;
+        if (_session.IsFinished)
+        {
+            LogFinished();
+            return MatchingResult.Finished;
+        }
+
+        return MatchingResult.Correct;
     }
 
     public bool IsFinished()
     {
+        if (_session.IsFinished) LogFinished();
         return _session.IsFinished;
+    }
+
+    private void LogFinished()
+    {
+        if (_finishLogged) return;
+
+        _finishLogged = true;
+        Logger.Info(
+            "Matching session finished: {0}/{1} pairs matched, {2} mistakes, timed out={3}.",
+            MatchedCount,
+            TotalPairs,
+            Mistakes,
+            MatchedCount < TotalPairs);
     }
 }

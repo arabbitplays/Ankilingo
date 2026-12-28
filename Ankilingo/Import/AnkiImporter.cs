@@ -13,6 +13,7 @@ using Ankilingo.Models.notes;
 using Ankilingo.Models.progress;
 using Ankilingo.Util;
 using Microsoft.Data.Sqlite;
+using NLog;
 using ZstdSharp;
 
 namespace Ankilingo.Import;
@@ -28,6 +29,7 @@ static partial class ClozeParser
 
 public class AnkiImporter
 {
+    private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
     private static readonly string TmpZipName = "import.zip";
     
     private static readonly string ExpectedAnkiDbName = "collection.anki21b";
@@ -57,48 +59,61 @@ public class AnkiImporter
 
     public void CommitToCollection(Collection mainCollection, ImportResult importResult)
     {
-        foreach (Note note in importResult.noteMap.Values)
+        string fileSummary = Summarize(importResult);
+        Logger.Info("Committing Anki import: {0}", fileSummary);
+        try
         {
-            _noteStore.Upsert(note);
-        }
+            foreach (Note note in importResult.noteMap.Values)
+            {
+                _noteStore.Upsert(note);
+            }
 
-        foreach (Deck importedDeck in importResult.deckMap.Values)
+            foreach (Deck importedDeck in importResult.deckMap.Values)
+            {
+                var mergedCards = new List<Card>(importedDeck.Cards.Count);
+                foreach (Card importedCard in importedDeck.Cards)
+                {
+                    Card? existingCard = _cardStore.Read(importedCard.Id);
+                    Card card = existingCard is null
+                        ? importedCard
+                        : MergeWithStoredCard(importedCard, existingCard);
+                    mergedCards.Add(card);
+                    _cardStore.Upsert(card);
+                }
+
+                importedDeck.SetCards(mergedCards);
+
+                Deck? existingDeck = mainCollection.Decks.FirstOrDefault(deck => deck.Id == importedDeck.Id);
+                Deck targetDeck;
+                if (existingDeck is null)
+                {
+                    mainCollection.AddDeck(importedDeck);
+                    targetDeck = importedDeck;
+                }
+                else
+                {
+                    existingDeck.SetName(importedDeck.Name);
+                    existingDeck.SetCards(importedDeck.Cards);
+                    targetDeck = existingDeck;
+                }
+
+                _deckStore.Upsert(targetDeck);
+            }
+
+            _idMapper.Commit();
+            Logger.Info("Anki import committed: {0}", fileSummary);
+        }
+        catch (Exception ex)
         {
-            var mergedCards = new List<Card>(importedDeck.Cards.Count);
-            foreach (Card importedCard in importedDeck.Cards)
-            {
-                Card? existingCard = _cardStore.Read(importedCard.Id);
-                Card card = existingCard is null
-                    ? importedCard
-                    : MergeWithStoredCard(importedCard, existingCard);
-                mergedCards.Add(card);
-                _cardStore.Upsert(card);
-            }
-
-            importedDeck.SetCards(mergedCards);
-
-            Deck? existingDeck = mainCollection.Decks.FirstOrDefault(deck => deck.Id == importedDeck.Id);
-            Deck targetDeck;
-            if (existingDeck is null)
-            {
-                mainCollection.AddDeck(importedDeck);
-                targetDeck = importedDeck;
-            }
-            else
-            {
-                existingDeck.SetName(importedDeck.Name);
-                existingDeck.SetCards(importedDeck.Cards);
-                targetDeck = existingDeck;
-            }
-
-            _deckStore.Upsert(targetDeck);
+            Logger.Error(ex, "Anki import commit failed: {0}", fileSummary);
+            throw;
         }
-
-        _idMapper.Commit();
     }
 
     public ImportResult Import(string path)
     {
+        string fileName = Path.GetFileName(path);
+        Logger.Info("Anki import preview started for {0}.", fileName);
         _idMapper.DiscardPending();
 
         string tmpDir = PathUtil.GetNewTmpFolderPath();
@@ -108,13 +123,19 @@ public class AnkiImporter
 
             try
             {
-                return ReadAnkiDb(dbPath);
+                ImportResult result = ReadAnkiDb(dbPath);
+                Logger.Info("Anki import preview ready for {0}: {1}", fileName, Summarize(result));
+                return result;
             }
             catch (SqliteException ex)
             {
                 throw new ImportException($"Could not read the Anki database from '{path}'.", ex);
             }
-
+        }
+        catch (Exception ex)
+        {
+            Logger.Error(ex, "Anki import preview failed for {0}.", fileName);
+            throw;
         }
         finally
         {
@@ -124,6 +145,12 @@ public class AnkiImporter
             }
         }
     }
+
+    private static string Summarize(ImportResult result) =>
+        $"{result.foundCardCount} cards and {result.foundNoteCount} notes found, " +
+        $"{result.addedCardCount} new cards, {result.addedNoteCount} new notes, " +
+        $"{result.SkippedCardCount} skipped cards, {result.SkippedNoteCount} skipped notes, " +
+        $"{result.deckMap.Count} decks";
 
     private ImportResult ReadAnkiDb(string dbPath)
     {
