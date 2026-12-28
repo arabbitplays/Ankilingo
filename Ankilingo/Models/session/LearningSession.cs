@@ -16,13 +16,13 @@ public class LearningSession
         _untouchedQueue = new Queue<Card>(untouchedCards);
         InitialReviewCount = _reviewQueue.Count;
         InitialUntouchedCount = _untouchedQueue.Count;
-        CreatedAt = createdAt ?? DateTimeOffset.UtcNow;
+        CreatedAt = createdAt ?? DateTimeOffset.Now;
     }
 
     public DateTimeOffset CreatedAt { get; }
 
     public DateOnly CreatedDate =>
-        DateOnly.FromDateTime((CreatedAt - TimeSpan.FromHours(SessionService.DayStartHour)).DateTime);
+        LocalDay.GetDate(CreatedAt);
 
     public int InitialReviewCount { get; }
     public int InitialUntouchedCount { get; }

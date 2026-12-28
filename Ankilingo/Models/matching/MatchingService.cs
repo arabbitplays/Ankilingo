@@ -67,7 +67,10 @@ public class MatchingService
             // Ambiguous words would make a pair impossible to identify unambiguously.
             if (string.Equals(card.Frontside, card.Backside, StringComparison.OrdinalIgnoreCase)) continue;
 
-            if (!seenFronts.Add(card.Frontside) || !seenBacks.Add(card.Backside)) continue;
+            if (seenFronts.Contains(card.Frontside) || seenBacks.Contains(card.Backside)) continue;
+
+            seenFronts.Add(card.Frontside);
+            seenBacks.Add(card.Backside);
 
             pairs.Add(MatchingPair.FromCard(card));
         }

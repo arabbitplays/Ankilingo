@@ -15,7 +15,7 @@ public class AccountService
         _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
-    public DateOnly Today => DateOnly.FromDateTime(_timeProvider.GetLocalNow().DateTime);
+    public DateOnly Today => LocalDay.GetDate(_timeProvider.GetLocalNow());
 
     public Account? GetAccount()
     {

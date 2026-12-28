@@ -11,7 +11,7 @@ namespace Ankilingo.Models.session;
 
 public class SessionService
 {
-    public const int DayStartHour = 3;
+    public const int DayStartHour = LocalDay.StartHour;
     private readonly AccountService? _accountService;
     private readonly CardService _cardService;
 
@@ -46,13 +46,13 @@ public class SessionService
     {
         if (_currentRunner is null || _currentSession is null) return false;
 
-        var now = _timeProvider.GetUtcNow();
+        var now = _timeProvider.GetLocalNow();
         return _currentSession.CreatedDate == GetSessionDate(now) && _currentRunner.IsFinished();
     }
 
     public SessionRunner CreateSessionRunner()
     {
-        var now = _timeProvider.GetUtcNow();
+        var now = _timeProvider.GetLocalNow();
         var currentDate = GetSessionDate(now);
 
         if (_currentRunner is not null && _currentSession?.CreatedDate == currentDate) return _currentRunner;
@@ -72,38 +72,43 @@ public class SessionService
 
     private static DateOnly GetSessionDate(DateTimeOffset timestamp)
     {
-        return DateOnly.FromDateTime((timestamp - TimeSpan.FromHours(DayStartHour)).DateTime);
+        return LocalDay.GetDate(timestamp);
     }
 
     private LearningSession CreateLearningSession(DateTimeOffset createdAt)
     {
         var collection = _collectionService.LoadCollection();
         var unlockedDecks = FindUnlockedDecks(collection);
+        DateTimeOffset sessionDayEndUtc = LocalDay.GetEndUtc(createdAt, _timeProvider.LocalTimeZone);
 
         var pickedReviewCards = new List<Card>();
         var pickedUntouchedCards = new List<Card>();
 
-        PickCards(pickedReviewCards, pickedUntouchedCards, unlockedDecks);
+        PickCards(pickedReviewCards, pickedUntouchedCards, unlockedDecks, sessionDayEndUtc);
         while (pickedUntouchedCards.Count < _maxUntouchedCardsPerSession
                && pickedReviewCards.Count + pickedUntouchedCards.Count < _maxCardsPerSession)
         {
             var deck = _collectionService.UnlockNextDeck(collection);
             if (deck is null) break;
 
-            PickCards(pickedReviewCards, pickedUntouchedCards, [deck]);
+            PickCards(pickedReviewCards, pickedUntouchedCards, [deck], sessionDayEndUtc);
         }
 
         return new LearningSession(pickedReviewCards, pickedUntouchedCards, createdAt);
     }
 
-    private void PickCards(List<Card> pickedReviewCards, List<Card> pickedUntouchedCards, Deck[] decks)
+    private void PickCards(
+        List<Card> pickedReviewCards,
+        List<Card> pickedUntouchedCards,
+        Deck[] decks,
+        DateTimeOffset sessionDayEndUtc)
     {
         if (decks.Length == 0) return;
 
         var pickedIds = new HashSet<Guid>(pickedReviewCards.Select(card => card.Id));
         foreach (var card in pickedUntouchedCards) pickedIds.Add(card.Id);
 
-        var reviewCards = FindReviewCards(decks)
+        var reviewCards = FindReviewCards(decks, sessionDayEndUtc)
             .Where(card => pickedIds.Add(card.Id))
             .ToArray();
         var untouchedCards = FindUntouchedCards(decks)
@@ -136,12 +141,11 @@ public class SessionService
             .ToArray();
     }
 
-    private Card[] FindReviewCards(Deck[] decks)
+    private Card[] FindReviewCards(Deck[] decks, DateTimeOffset sessionDayEndUtc)
     {
-        var now = _timeProvider.GetUtcNow();
         return decks
             .SelectMany(deck => deck.Cards)
-            .Where(card => card.Progress.State != ProgressState.UNTOUCHED && card.DueUtc <= now)
+            .Where(card => card.Progress.State != ProgressState.UNTOUCHED && card.DueUtc < sessionDayEndUtc)
             .OrderBy(card => card.DueUtc)
             .ToArray();
     }
