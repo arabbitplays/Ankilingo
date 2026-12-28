@@ -97,6 +97,10 @@ public class ProgressService
 
     public DateTimeOffset GetDueUtc(Progress progress)
     {
+        if (progress.State == ProgressState.UNTOUCHED)
+        {
+            return _timeProvider.GetUtcNow();
+        }
         return _timeProvider.GetUtcNow() + GetRepetitionInterval(progress);
     }
 
