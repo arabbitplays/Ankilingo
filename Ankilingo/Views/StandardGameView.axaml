@@ -23,10 +23,20 @@
         <StackPanel Spacing="16"
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center">
-            <TextBlock Text="{Binding StatusText}"
-                       IsVisible="{Binding ShowQueueStatus}"
-                       HorizontalAlignment="Center"
-                       Opacity="0.7" />
+            <StackPanel Orientation="Horizontal"
+                        Spacing="10"
+                        IsVisible="{Binding ShowQueueStatus}"
+                        HorizontalAlignment="Center">
+                <TextBlock Text="{Binding ReviewCount}"
+                           Foreground="#FF4CAF50"
+                           FontWeight="SemiBold" />
+                <TextBlock Text="{Binding UntouchedCount}"
+                           Foreground="#FF3498DB"
+                           FontWeight="SemiBold" />
+                <TextBlock Text="{Binding LearningCount}"
+                           Foreground="#FFE74C3C"
+                           FontWeight="SemiBold" />
+            </StackPanel>
 
             <Grid ColumnDefinitions="*,Auto"
                   Width="560">

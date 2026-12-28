@@ -27,6 +27,34 @@ public class DeckViewModelsTests
     }
 
     [Test]
+    public void DeckMainViewModel_DebugMode_ShowsDueAndUntouchedCountsPerDeck()
+    {
+        var now = new DateTimeOffset(2026, 12, 25, 12, 0, 0, TimeSpan.Zero);
+        var stores = new InMemoryStores();
+        var collection = new Collection();
+        var deck = Deck.Create("Languages");
+        deck.AddCard(new Card(Guid.NewGuid(), Guid.NewGuid(), new Progress(ProgressState.BACKLOG, 2), now.AddMinutes(-1), "Due", "Back"));
+        deck.AddCard(new Card(Guid.NewGuid(), Guid.NewGuid(), new Progress(ProgressState.NEW, 2), now.AddDays(1), "Future", "Back"));
+        deck.AddCard(new Card(Guid.NewGuid(), Guid.NewGuid(), Progress.Create(), now, "Untouched", "Back"));
+        stores.Upsert(deck);
+        collection.AddDeck(deck);
+
+        var viewModel = new DeckMainViewModel(
+            new CollectionService(stores, stores),
+            _ => { },
+            programOptions: new ProgramOptions { Debug = true },
+            timeProvider: new FixedTimeProvider(now));
+
+        Assert.That(viewModel.Decks[0].ShowQueueCounts, Is.True);
+        Assert.That(viewModel.Decks[0].DueReviewCount, Is.EqualTo(1));
+        Assert.That(viewModel.Decks[0].UntouchedCount, Is.EqualTo(1));
+        Assert.That(viewModel.Decks[0].QueueStatusText, Is.EqualTo("Review: 1 | Untouched: 1"));
+
+        var normalViewModel = new DeckMainViewModel(new CollectionService(stores, stores), _ => { });
+        Assert.That(normalViewModel.Decks[0].ShowQueueCounts, Is.False);
+    }
+
+    [Test]
     public void DeckViewModel_ShowsFrontBackAndInterval()
     {
         var deck = Deck.Create("Deck");
@@ -104,5 +132,14 @@ public class DeckViewModelsTests
     private static Card CreateCard(Progress progress, string frontside, string backside)
     {
         return new Card(Guid.NewGuid(), Guid.NewGuid(), progress, DateTimeOffset.UtcNow, frontside, backside);
+    }
+
+    private sealed class FixedTimeProvider : TimeProvider
+    {
+        private readonly DateTimeOffset _now;
+
+        public FixedTimeProvider(DateTimeOffset now) => _now = now;
+
+        public override DateTimeOffset GetUtcNow() => _now;
     }
 }

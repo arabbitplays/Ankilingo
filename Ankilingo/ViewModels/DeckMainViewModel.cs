@@ -14,16 +14,25 @@ public partial class DeckMainViewModel : ViewModelBase
     private readonly CollectionService? _collectionService;
     private readonly Action<Deck> _openDeck;
     private readonly Action _goBack;
+    private readonly ProgramOptions _programOptions;
+    private readonly TimeProvider _timeProvider;
 
     public DeckMainViewModel() : this(CreateDesignTimeCollection(), _ => { }, () => { })
     {
     }
 
-    public DeckMainViewModel(CollectionService collectionService, Action<Deck> openDeck, Action? goBack = null)
+    public DeckMainViewModel(
+        CollectionService collectionService,
+        Action<Deck> openDeck,
+        Action? goBack = null,
+        ProgramOptions? programOptions = null,
+        TimeProvider? timeProvider = null)
     {
         _collectionService = collectionService;
         _openDeck = openDeck;
         _goBack = goBack ?? (() => { });
+        _programOptions = programOptions ?? new ProgramOptions();
+        _timeProvider = timeProvider ?? TimeProvider.System;
         Reload();
     }
 
@@ -31,12 +40,19 @@ public partial class DeckMainViewModel : ViewModelBase
     {
         _openDeck = openDeck;
         _goBack = goBack;
+        _programOptions = new ProgramOptions();
+        _timeProvider = TimeProvider.System;
         Decks = collection.Decks
-            .Select(deck => new DeckListItemViewModel(deck, _openDeck))
+            .Select(CreateDeckItem)
             .ToArray();
     }
 
     public void Refresh() => Reload();
+
+    private DeckListItemViewModel CreateDeckItem(Deck deck)
+    {
+        return new DeckListItemViewModel(deck, _openDeck, _programOptions, _timeProvider);
+    }
 
     private void Reload()
     {
@@ -46,7 +62,7 @@ public partial class DeckMainViewModel : ViewModelBase
         }
 
         Decks = _collectionService.LoadCollection().Decks
-            .Select(deck => new DeckListItemViewModel(deck, _openDeck))
+            .Select(CreateDeckItem)
             .ToArray();
     }
 

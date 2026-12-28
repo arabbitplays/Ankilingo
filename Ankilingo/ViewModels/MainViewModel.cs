@@ -1,3 +1,4 @@
+using System;
 using Ankilingo.Animations;
 using Ankilingo.Import;
 using Ankilingo.Models.accounts;
@@ -24,11 +25,13 @@ public partial class MainViewModel : ViewModelBase
     private readonly AccountService? _accountService;
     private readonly ShoppingService? _shoppingService;
     private readonly ProgramOptions _programOptions;
+    private readonly TimeProvider _timeProvider;
     private LearningViewModel? _learningViewModel;
 
     public MainViewModel()
     {
         _programOptions = new ProgramOptions();
+        _timeProvider = TimeProvider.System;
         _progressService = new ProgressService();
         _deckMainViewModel = new DeckMainViewModel();
         CurrentViewModel = _deckMainViewModel;
@@ -49,17 +52,24 @@ public partial class MainViewModel : ViewModelBase
         AccountService? accountService = null,
         MatchingService? matchingService = null,
         ShoppingService? shoppingService = null,
-        ProgramOptions? programOptions = null)
+        ProgramOptions? programOptions = null,
+        TimeProvider? timeProvider = null)
     {
         _collectionService = collectionService;
         _progressService = progressService;
         _programOptions = programOptions ?? new ProgramOptions();
+        _timeProvider = timeProvider ?? TimeProvider.System;
         _importer = importer;
         _sessionService = sessionService;
         _matchingService = matchingService;
         _accountService = accountService;
         _shoppingService = shoppingService;
-        _deckMainViewModel = new DeckMainViewModel(collectionService, OpenDeck, OpenLearning);
+        _deckMainViewModel = new DeckMainViewModel(
+            collectionService,
+            OpenDeck,
+            OpenLearning,
+            _programOptions,
+            _timeProvider);
         CurrentViewModel = _deckMainViewModel;
         ImportDialogViewModel = new ImportViewModel();
 
