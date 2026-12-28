@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Ankilingo.Models.accounts;
 using Ankilingo.Models.collection;
@@ -21,6 +22,8 @@ public partial class LearningViewModel : ViewModelBase
     private readonly Action<SessionRunner>? _startStandardGame;
     private readonly Action<MatchingRunner>? _startMatchingGame;
     private readonly Action<string, string, string>? _showPopup;
+    private readonly Queue<string> _pendingUnlockedDeckNames = new();
+    private SessionRunner? _pendingSessionRunner;
 
     public event Action? DeckUnlocked;
 
@@ -105,18 +108,24 @@ public partial class LearningViewModel : ViewModelBase
 
         SessionRunner runner = _sessionService.CreateSessionRunner();
 
-        Deck? unlockedDeck = _collectionService.LoadCollection().Decks
-            .FirstOrDefault(deck => deck.State == DeckState.UNLOCKED && !unlockedBefore.Contains(deck.Id));
+        string[] unlockedDeckNames = _collectionService.LoadCollection().Decks
+            .Where(deck => deck.State == DeckState.UNLOCKED && !unlockedBefore.Contains(deck.Id))
+            .Select(deck => deck.Name)
+            .ToArray();
 
-        if (unlockedDeck is not null)
+        if (unlockedDeckNames.Length == 0)
         {
-            UnlockedDeckName = unlockedDeck.Name;
-            StatusText = $"New deck unlocked: {unlockedDeck.Name}.";
-            IsUnlockPopupOpen = true;
-            DeckUnlocked?.Invoke();
+            _startStandardGame?.Invoke(runner);
+            return;
         }
 
-        _startStandardGame?.Invoke(runner);
+        _pendingSessionRunner = runner;
+        foreach (string deckName in unlockedDeckNames)
+        {
+            _pendingUnlockedDeckNames.Enqueue(deckName);
+        }
+
+        ShowNextUnlockPopup();
     }
 
     private void StartMatchingGame()
@@ -137,5 +146,27 @@ public partial class LearningViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private void CloseUnlockPopup() => IsUnlockPopupOpen = false;
+    private void CloseUnlockPopup()
+    {
+        IsUnlockPopupOpen = false;
+        ShowNextUnlockPopup();
+    }
+
+    private void ShowNextUnlockPopup()
+    {
+        if (_pendingUnlockedDeckNames.TryDequeue(out string? deckName))
+        {
+            UnlockedDeckName = deckName;
+            IsUnlockPopupOpen = true;
+            DeckUnlocked?.Invoke();
+            return;
+        }
+
+        SessionRunner? runner = _pendingSessionRunner;
+        _pendingSessionRunner = null;
+        if (runner is not null)
+        {
+            _startStandardGame?.Invoke(runner);
+        }
+    }
 }

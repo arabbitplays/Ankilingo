@@ -49,6 +49,13 @@ public partial class DeckMainViewModel : ViewModelBase
 
     public void Refresh() => Reload();
 
+    public void Refresh(Collection collection)
+    {
+        Decks = collection.Decks
+            .Select(CreateDeckItem)
+            .ToArray();
+    }
+
     private DeckListItemViewModel CreateDeckItem(Deck deck)
     {
         return new DeckListItemViewModel(deck, _openDeck, _programOptions, _timeProvider);
@@ -61,9 +68,7 @@ public partial class DeckMainViewModel : ViewModelBase
             return;
         }
 
-        Decks = _collectionService.LoadCollection().Decks
-            .Select(CreateDeckItem)
-            .ToArray();
+        Refresh(_collectionService.LoadCollection());
     }
 
     [ObservableProperty]

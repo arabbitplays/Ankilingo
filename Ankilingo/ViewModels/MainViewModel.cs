@@ -134,7 +134,7 @@ public partial class MainViewModel : ViewModelBase
         ImportDialogViewModel = new ImportViewModel(
             _importer,
             _collectionService.LoadCollection(),
-            RefreshDecks,
+            OnImportCommitted,
             CloseImport);
         IsImportPopupOpen = false;
         CurrentViewModel = ImportDialogViewModel;
@@ -285,9 +285,14 @@ public partial class MainViewModel : ViewModelBase
         OpenLearning();
     }
 
-    private void RefreshDecks()
+    private void OnImportCommitted()
     {
-        _deckMainViewModel.Refresh();
+        Collection? refreshedCollection = _collectionService?.LoadCollection();
+        _sessionService?.InvalidateCurrentSession();
+        if (refreshedCollection is not null)
+        {
+            _deckMainViewModel.Refresh(refreshedCollection);
+        }
         OpenLearning();
         ShowCelebration(
             LottieAnimations.LessonComplete,
@@ -308,6 +313,7 @@ public partial class MainViewModel : ViewModelBase
             return;
         }
 
+        _deckMainViewModel.Refresh();
         CurrentViewModel = _deckMainViewModel;
     }
 }

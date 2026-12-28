@@ -52,6 +52,14 @@ public class SessionService
         return _currentSession.CreatedDate == GetSessionDate(now) && _currentRunner.IsFinished();
     }
 
+    /// <summary>Discards the cached session so the next one reflects collection changes.</summary>
+    public void InvalidateCurrentSession()
+    {
+        _currentRunner = null;
+        _currentSession = null;
+        Logger.Info("Current learning session invalidated after a collection change.");
+    }
+
     public SessionRunner CreateSessionRunner()
     {
         var now = _timeProvider.GetLocalNow();

@@ -159,8 +159,10 @@ public class AnkiImporter
 
         Dictionary<string, string> modelMap = ReadModels(conn);
         Dictionary<string, Deck> deckMap = ReadDecks(conn); 
+        DateTimeOffset collectionCreatedAt = ReadCollectionCreatedAt(conn);
         var (noteMap, skippedNoteCount, addedNoteCount) = ReadNotes(conn, modelMap);
-        var (cardMap, skippedCardCount, addedCardCount) = ReadCards(conn, noteMap, deckMap);
+        var (cardMap, skippedCardCount, addedCardCount) =
+            ReadCards(conn, noteMap, deckMap, collectionCreatedAt);
 
         foreach (var deckId in deckMap
                      .Where(kvp => kvp.Value.GetCardCount() == 0)
@@ -176,6 +178,19 @@ public class AnkiImporter
             skippedNoteCount, skippedCardCount, 
             addedNoteCount, addedCardCount
         );
+    }
+
+    private static DateTimeOffset ReadCollectionCreatedAt(SqliteConnection conn)
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT crt FROM col LIMIT 1;";
+        object? value = cmd.ExecuteScalar();
+        if (value is null || value is DBNull)
+        {
+            throw new ImportException("The Anki collection does not contain a creation timestamp.");
+        }
+
+        return DateTimeOffset.FromUnixTimeSeconds(Convert.ToInt64(value, System.Globalization.CultureInfo.InvariantCulture));
     }
 
     private Dictionary<string, string> ReadModels(SqliteConnection conn)
@@ -300,13 +315,17 @@ public class AnkiImporter
         return fields;
     }
 
-    private (Dictionary<string, Card> cardMap, int skipped, int added) ReadCards(SqliteConnection conn, Dictionary<string, Note> noteMap, Dictionary<string, Deck> deckMap)
+    private (Dictionary<string, Card> cardMap, int skipped, int added) ReadCards(
+        SqliteConnection conn,
+        Dictionary<string, Note> noteMap,
+        Dictionary<string, Deck> deckMap,
+        DateTimeOffset collectionCreatedAt)
     {
         var cardMap = new Dictionary<string, Card>();
         
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
-                          SELECT id, nid, did, type, ivl, reps, lapses 
+                          SELECT id, nid, did, type, queue, due, ivl, reps, lapses
                           FROM cards 
                           """;
 
@@ -320,9 +339,11 @@ public class AnkiImporter
             var noteId = reader.GetString(1);
             var deckId = reader.GetString(2);
             var type = reader.GetInt32(3);
-            var interval = reader.GetInt32(4);
-            var repetitions = reader.GetInt32(5);
-            var lapses = reader.GetInt32(6);
+            var queue = reader.GetInt32(4);
+            var ankiDue = reader.GetInt64(5);
+            var interval = reader.GetInt32(6);
+            var repetitions = reader.GetInt32(7);
+            var lapses = reader.GetInt32(8);
             if (!noteMap.ContainsKey(noteId) || !deckMap.ContainsKey(deckId) || cardMap.ContainsKey(id))
             {
                 skipped++;
@@ -344,7 +365,11 @@ public class AnkiImporter
                 progress = new Progress(ProgressState.BACKLOG, level);
             }
 
-            DateTimeOffset due = _progressService.GetDueUtc(progress);
+            DateTimeOffset due = progress.State == ProgressState.UNTOUCHED
+                ? _progressService.GetDueUtc(progress)
+                : queue == 2
+                    ? GetImportedReviewDueUtc(ankiDue, collectionCreatedAt, progress)
+                    : _progressService.GetDueUtc(progress);
 
             Note note = noteMap[noteId];
             
@@ -366,6 +391,28 @@ public class AnkiImporter
         }
 
         return (cardMap, skipped, added);
+    }
+
+    private DateTimeOffset GetImportedReviewDueUtc(
+        long ankiDue,
+        DateTimeOffset collectionCreatedAt,
+        Progress progress)
+    {
+        // Anki review cards store a scheduler day number relative to the
+        // collection's creation date. Map that day to Ankilingo's local 03:00
+        // boundary. Other queues use Ankilingo's interval-based due time.
+        try
+        {
+            DateOnly collectionCreatedDate = DateOnly.FromDateTime(
+                TimeZoneInfo.ConvertTime(collectionCreatedAt, TimeZoneInfo.Local).DateTime);
+            DateOnly dueDate = collectionCreatedDate.AddDays(checked((int)ankiDue));
+            return LocalDay.GetStartUtc(dueDate, TimeZoneInfo.Local);
+        }
+        catch (Exception ex) when (ex is ArgumentOutOfRangeException or OverflowException)
+        {
+            Logger.Warn(ex, "Anki review due day {0} is outside the supported range; using an interval-based due time.", ankiDue);
+            return _progressService.GetDueUtc(progress);
+        }
     }
 
     private static Card MergeWithStoredCard(Card importedCard, Card storedCard)

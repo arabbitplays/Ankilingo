@@ -19,7 +19,14 @@ public static class LocalDay
         ArgumentNullException.ThrowIfNull(timeZone);
 
         DateOnly nextDay = GetDate(localTimestamp).AddDays(1);
-        DateTime localEnd = nextDay.ToDateTime(new TimeOnly(StartHour, 0), DateTimeKind.Unspecified);
-        return new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(localEnd, timeZone), TimeSpan.Zero);
+        return GetStartUtc(nextDay, timeZone);
+    }
+
+    public static DateTimeOffset GetStartUtc(DateOnly localDay, TimeZoneInfo timeZone)
+    {
+        ArgumentNullException.ThrowIfNull(timeZone);
+
+        DateTime localStart = localDay.ToDateTime(new TimeOnly(StartHour, 0), DateTimeKind.Unspecified);
+        return new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(localStart, timeZone), TimeSpan.Zero);
     }
 }
