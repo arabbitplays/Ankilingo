@@ -63,6 +63,8 @@ public partial class StandardGameView : UserControl
                 break;
             case Key.D4:
             case Key.NumPad4:
+            case Key.Enter:
+            case Key.Return:
                 Answer(viewModel, ProgressUpdate.STRONG_INCREASE, e);
                 break;
         }
