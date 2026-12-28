@@ -8,43 +8,91 @@
         <vm:ImportViewModel />
     </Design.DataContext>
 
-    <Grid HorizontalAlignment="Center" VerticalAlignment="Top" Margin="24" MaxWidth="620">
-        <StackPanel Spacing="18">
-            <StackPanel Orientation="Horizontal" Spacing="14">
-                <Button Content="← Learning" Command="{Binding CancelCommand}" VerticalAlignment="Center" />
-                <TextBlock Text="Import Anki package"
-                           FontSize="24"
-                           FontWeight="Bold"
-                           VerticalAlignment="Center" />
-            </StackPanel>
-
-            <Border Background="#FF282C34"
-                    BorderBrush="#FF3A404B"
-                    BorderThickness="1"
-                    CornerRadius="10"
-                    Padding="20">
-                <StackPanel Spacing="14">
-                    <TextBlock Text="Choose an .apkg file to preview its contents, then commit the import."
-                               TextWrapping="Wrap"
-                               Opacity="0.78" />
-                    <Button Content="Choose .apkg file..."
-                            Click="PickFile_Click"
-                            HorizontalAlignment="Left"
-                            IsEnabled="{Binding !IsBusy}" />
-                    <TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap" />
-                    <Border IsVisible="{Binding HasResult}"
-                            Background="#FF22262D"
-                            BorderBrush="#FF3A404B"
-                            BorderThickness="1"
-                            CornerRadius="8"
-                            Padding="14">
-                        <TextBlock Text="{Binding ResultSummary}" TextWrapping="Wrap" />
-                    </Border>
-                    <Button Content="Commit import"
-                            Command="{Binding CommitCommand}"
-                            HorizontalAlignment="Right" />
-                </StackPanel>
-            </Border>
+    <Grid HorizontalAlignment="Center" VerticalAlignment="Stretch" Margin="24" MaxWidth="760"
+          RowDefinitions="Auto,*">
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="14" Margin="0,0,0,18">
+            <Button Content="← Learning" Command="{Binding CancelCommand}" VerticalAlignment="Center" />
+            <TextBlock Text="Import Anki package" FontSize="24" FontWeight="Bold" VerticalAlignment="Center" />
         </StackPanel>
+
+        <Border Grid.Row="1" Background="#FF282C34" BorderBrush="#FF3A404B" BorderThickness="1"
+                CornerRadius="10" Padding="20">
+            <Grid RowDefinitions="Auto,*,Auto" RowSpacing="16">
+                <StackPanel Grid.Row="0" Spacing="6">
+                    <TextBlock Text="{Binding StepHeading}" FontSize="19" FontWeight="Bold" />
+                    <TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap" Opacity="0.78" />
+                </StackPanel>
+
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="14">
+                        <StackPanel IsVisible="{Binding IsFileStep}" Spacing="14">
+                            <TextBlock Text="Choose an .apkg package. The next step lets you map fields for each Anki model."
+                                       TextWrapping="Wrap" />
+                            <Button Content="Choose .apkg file..." Click="PickFile_Click"
+                                    HorizontalAlignment="Left" IsEnabled="{Binding !IsBusy}" />
+                            <Border IsVisible="{Binding HasLoadedFile}"
+                                    Background="#FF22262D" BorderBrush="#FF3A404B" BorderThickness="1"
+                                    CornerRadius="8" Padding="14">
+                                <StackPanel Spacing="5">
+                                    <TextBlock Text="{Binding LoadedFileName}" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding SourceSummary}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <StackPanel IsVisible="{Binding IsMappingStep}" Spacing="12">
+                            <TextBlock Text="Choose which fields become the Ankilingo front and back, and whether each note has one or two directions."
+                                       TextWrapping="Wrap" Opacity="0.78" />
+                            <ItemsControl ItemsSource="{Binding Models}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border BorderBrush="#FF3A404B" BorderThickness="0,0,0,1" Padding="0,10">
+                                            <StackPanel Spacing="8">
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                                <TextBlock IsVisible="{Binding IsClozeModel}"
+                                                           Text="Lückentext is mapped automatically: first line to front, remaining lines to back."
+                                                           TextWrapping="Wrap" Opacity="0.78" />
+                                                <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto"
+                                                      ColumnSpacing="10" RowSpacing="8">
+                                                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Front" VerticalAlignment="Center" />
+                                                    <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding FieldNames}"
+                                                              SelectedItem="{Binding FrontField, Mode=TwoWay}"
+                                                              IsEnabled="{Binding !IsClozeModel}" />
+                                                    <TextBlock Grid.Row="0" Grid.Column="2" Text="Back" VerticalAlignment="Center" />
+                                                    <ComboBox Grid.Row="0" Grid.Column="3" ItemsSource="{Binding FieldNames}"
+                                                              SelectedItem="{Binding BackField, Mode=TwoWay}"
+                                                              IsEnabled="{Binding !IsClozeModel}" />
+                                                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Note type" VerticalAlignment="Center" />
+                                                    <ComboBox Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3"
+                                                              ItemsSource="{Binding AvailableNoteTypes}"
+                                                              SelectedItem="{Binding Type, Mode=TwoWay}" />
+                                                </Grid>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+
+                        <StackPanel IsVisible="{Binding IsSummaryStep}" Spacing="12">
+                            <TextBlock Text="{Binding ResultSummary}" TextWrapping="Wrap" />
+                            <Border IsVisible="{Binding HasDeletions}" Background="#FF3A2B1F"
+                                    BorderBrush="#FF9A6638" BorderThickness="1" CornerRadius="8" Padding="14">
+                                <TextBlock Text="{Binding DeletionWarning}" TextWrapping="Wrap" />
+                            </Border>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+                    <Button Content="Back" Command="{Binding BackCommand}"
+                            IsVisible="{Binding CanNavigateBack}" />
+                    <Button Content="Next" Command="{Binding NextCommand}"
+                            IsVisible="{Binding !IsSummaryStep}" />
+                    <Button Content="Commit import" Command="{Binding CommitCommand}"
+                            IsVisible="{Binding IsSummaryStep}" />
+                </StackPanel>
+            </Grid>
+        </Border>
     </Grid>
 </UserControl>
