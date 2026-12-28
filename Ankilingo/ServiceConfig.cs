@@ -73,7 +73,14 @@ public static class ServiceConfig
         services.AddSingleton<CollectionService>();
         services.AddSingleton<SessionService>();
         services.AddSingleton<MatchingService>();
-        services.AddSingleton<AnkiImporter>();
+        services.AddSingleton<AnkiImportLoader>();
+        services.AddSingleton<AnkiImportMapper>();
+        services.AddSingleton<ImportCommitter>();
+        services.AddSingleton<AnkiImporter>(provider => new AnkiImporter(
+            provider.GetRequiredService<AnkiImportLoader>(),
+            provider.GetRequiredService<AnkiImportMapper>(),
+            provider.GetRequiredService<ImportCommitter>(),
+            provider.GetRequiredService<AnkiIdMapper>()));
         services.AddTransient<MainViewModel>();
 
         return services.BuildServiceProvider();

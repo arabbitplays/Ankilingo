@@ -1,0 +1,133 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Ankilingo.Models.backlog;
+using Ankilingo.Models.cards;
+using Ankilingo.Models.collection;
+using Ankilingo.Models.notes;
+using NLog;
+
+namespace Ankilingo.Import;
+
+public sealed record ImportDeletionPlan(IReadOnlyList<Guid> CardIds, IReadOnlyList<Guid> NoteIds)
+{
+    public int CardCount => CardIds.Count;
+    public int NoteCount => NoteIds.Count;
+}
+
+public sealed class ImportCommitter
+{
+    private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
+    private readonly AnkiIdMapper _idMapper;
+    private readonly IDeckStore _deckStore;
+    private readonly INoteStore _noteStore;
+    private readonly ICardStore _cardStore;
+
+    public ImportCommitter(AnkiIdMapper idMapper, IDeckStore deckStore, INoteStore noteStore, ICardStore cardStore)
+    {
+        _idMapper = idMapper;
+        _deckStore = deckStore;
+        _noteStore = noteStore;
+        _cardStore = cardStore;
+    }
+
+    public ImportDeletionPlan PlanDeletions(Collection collection, ImportResult result)
+    {
+        var replacedDeckIds = result.Decks
+            .Where(imported => collection.Decks.Any(existing => existing.Id == imported.Id))
+            .Select(deck => deck.Id)
+            .ToHashSet();
+        if (replacedDeckIds.Count == 0)
+            return new ImportDeletionPlan([], []);
+
+        var importedCardIds = result.Cards.Select(card => card.Id).ToHashSet();
+        var retainedCardIds = collection.Decks
+            .Where(deck => !replacedDeckIds.Contains(deck.Id))
+            .SelectMany(deck => deck.Cards)
+            .Select(card => card.Id)
+            .ToHashSet();
+
+        Guid[] cardsToDelete = collection.Decks
+            .Where(deck => replacedDeckIds.Contains(deck.Id))
+            .SelectMany(deck => deck.Cards)
+            .Where(card => !importedCardIds.Contains(card.Id) && !retainedCardIds.Contains(card.Id))
+            .Select(card => card.Id)
+            .Distinct()
+            .ToArray();
+
+        var cardsRemainingAfterImport = collection.Decks
+            .Where(deck => !replacedDeckIds.Contains(deck.Id))
+            .SelectMany(deck => deck.Cards)
+            .Select(card => card.NoteId)
+            .Concat(result.Cards.Select(card => card.NoteId))
+            .ToHashSet();
+        Guid[] notesToDelete = collection.Decks
+            .Where(deck => replacedDeckIds.Contains(deck.Id))
+            .SelectMany(deck => deck.Cards)
+            .Where(card => cardsToDelete.Contains(card.Id))
+            .Select(card => card.NoteId)
+            .Where(noteId => !cardsRemainingAfterImport.Contains(noteId))
+            .Distinct()
+            .ToArray();
+
+        return new ImportDeletionPlan(cardsToDelete, notesToDelete);
+    }
+
+    public void Commit(Collection collection, ImportResult result) =>
+        Commit(collection, result, PlanDeletions(collection, result));
+
+    public void Commit(Collection collection, ImportResult result, ImportDeletionPlan deletionPlan)
+    {
+        string summary = $"{result.foundCardCount} cards and {result.foundNoteCount} notes found, " +
+                         $"{result.addedCardCount} new cards, {result.addedNoteCount} new notes, " +
+                         $"{result.SkippedCardCount} skipped cards, {result.SkippedNoteCount} skipped notes, " +
+                         $"{result.Decks.Count} decks; deleting {deletionPlan.CardCount} cards and {deletionPlan.NoteCount} notes";
+        Logger.Info("Committing Anki import: {0}", summary);
+        try
+        {
+            foreach (Guid cardId in deletionPlan.CardIds)
+                _cardStore.Delete(cardId);
+
+            foreach (Note note in result.Notes)
+                _noteStore.Upsert(note);
+
+            foreach (Card importedCard in result.Cards)
+            {
+                Card? existingCard = _cardStore.Read(importedCard.Id);
+                if (existingCard is not null)
+                    importedCard.PreserveProgressFrom(existingCard);
+                _cardStore.Upsert(importedCard);
+            }
+
+            foreach (Guid noteId in deletionPlan.NoteIds)
+                _noteStore.Delete(noteId);
+
+            foreach (Deck importedDeck in result.Decks)
+            {
+                Deck? existingDeck = collection.Decks.FirstOrDefault(deck => deck.Id == importedDeck.Id);
+                Deck targetDeck;
+                if (existingDeck is null)
+                {
+                    collection.AddDeck(importedDeck);
+                    targetDeck = importedDeck;
+                }
+                else
+                {
+                    existingDeck.SetName(importedDeck.Name);
+                    existingDeck.SetCards(importedDeck.Cards);
+                    targetDeck = existingDeck;
+                }
+                _deckStore.Upsert(targetDeck);
+            }
+
+            _idMapper.Commit();
+            Logger.Info("Anki import committed: {0}", summary);
+        }
+        catch (Exception ex)
+        {
+            Logger.Error(ex, "Anki import commit failed: {0}", summary);
+            throw;
+        }
+    }
+
+}
