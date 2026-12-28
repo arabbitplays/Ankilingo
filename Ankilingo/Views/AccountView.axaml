@@ -67,7 +67,7 @@
                     Orientation="Horizontal"
                     Spacing="14"
                     Margin="0,0,0,20">
-            <Button Content="← Decks" Command="{Binding GoBackCommand}" VerticalAlignment="Center" />
+            <Button Content="← Learning" Command="{Binding GoBackCommand}" VerticalAlignment="Center" />
             <Border Width="40"
                     Height="40"
                     CornerRadius="20"
@@ -117,7 +117,9 @@
             <Border Grid.Column="1" Classes="statCard">
                 <StackPanel Spacing="4">
                     <StackPanel Orientation="Horizontal" Spacing="6">
-                        <TextBlock Text="{Binding CoinsIcon}" FontSize="18" />
+                        <Border Width="26" Height="26" CornerRadius="13" Background="White" ClipToBounds="True">
+                            <Image Source="avares://Ankilingo/Assets/marx.jpeg" Stretch="UniformToFill" />
+                        </Border>
                         <TextBlock Classes="statLabel" Text="Marx" VerticalAlignment="Center" />
                     </StackPanel>
                     <TextBlock Classes="statValue" Text="{Binding Coins}" />

@@ -10,7 +10,7 @@
 
     <DockPanel Margin="16">
         <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,12">
-            <Button Content="← Decks" Command="{Binding GoBackCommand}" />
+            <Button Content="← Learning" Command="{Binding GoBackCommand}" />
             <TextBlock Text="{Binding DeckName}"
                        FontSize="20"
                        FontWeight="Bold" />

@@ -8,40 +8,43 @@
         <vm:ImportViewModel />
     </Design.DataContext>
 
-    <DockPanel Margin="20" Width="440">
-        <TextBlock DockPanel.Dock="Top"
-                   Text="Import Anki package"
-                   FontSize="18"
-                   FontWeight="Bold"
-                   Margin="0,0,0,10" />
+    <Grid HorizontalAlignment="Center" VerticalAlignment="Top" Margin="24" MaxWidth="620">
+        <StackPanel Spacing="18">
+            <StackPanel Orientation="Horizontal" Spacing="14">
+                <Button Content="← Learning" Command="{Binding CancelCommand}" VerticalAlignment="Center" />
+                <TextBlock Text="Import Anki package"
+                           FontSize="24"
+                           FontWeight="Bold"
+                           VerticalAlignment="Center" />
+            </StackPanel>
 
-        <TextBlock DockPanel.Dock="Top"
-                   Text="{Binding StatusMessage}"
-                   TextWrapping="Wrap"
-                   Margin="0,0,0,12" />
-
-        <Border DockPanel.Dock="Top"
-                IsVisible="{Binding HasResult}"
-                BorderBrush="LightGray"
-                BorderThickness="1"
-                CornerRadius="3"
-                Padding="8"
-                Margin="0,0,0,12">
-            <TextBlock Text="{Binding ResultSummary}" TextWrapping="Wrap" />
-        </Border>
-
-        <StackPanel DockPanel.Dock="Bottom"
-                    Orientation="Horizontal"
-                    HorizontalAlignment="Right"
-                    Spacing="8"
-                    Margin="0,12,0,0">
-            <Button Content="Cancel" Command="{Binding CancelCommand}" />
-            <Button Content="Commit" Command="{Binding CommitCommand}" />
+            <Border Background="#FF282C34"
+                    BorderBrush="#FF3A404B"
+                    BorderThickness="1"
+                    CornerRadius="10"
+                    Padding="20">
+                <StackPanel Spacing="14">
+                    <TextBlock Text="Choose an .apkg file to preview its contents, then commit the import."
+                               TextWrapping="Wrap"
+                               Opacity="0.78" />
+                    <Button Content="Choose .apkg file..."
+                            Click="PickFile_Click"
+                            HorizontalAlignment="Left"
+                            IsEnabled="{Binding !IsBusy}" />
+                    <TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap" />
+                    <Border IsVisible="{Binding HasResult}"
+                            Background="#FF22262D"
+                            BorderBrush="#FF3A404B"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="14">
+                        <TextBlock Text="{Binding ResultSummary}" TextWrapping="Wrap" />
+                    </Border>
+                    <Button Content="Commit import"
+                            Command="{Binding CommitCommand}"
+                            HorizontalAlignment="Right" />
+                </StackPanel>
+            </Border>
         </StackPanel>
-
-        <Button Content="Choose .apkg file..."
-                Click="PickFile_Click"
-                HorizontalAlignment="Left"
-                IsEnabled="{Binding !IsBusy}" />
-    </DockPanel>
+    </Grid>
 </UserControl>

@@ -13,21 +13,24 @@ public partial class DeckMainViewModel : ViewModelBase
 {
     private readonly CollectionService? _collectionService;
     private readonly Action<Deck> _openDeck;
+    private readonly Action _goBack;
 
-    public DeckMainViewModel() : this(CreateDesignTimeCollection(), _ => { })
+    public DeckMainViewModel() : this(CreateDesignTimeCollection(), _ => { }, () => { })
     {
     }
 
-    public DeckMainViewModel(CollectionService collectionService, Action<Deck> openDeck)
+    public DeckMainViewModel(CollectionService collectionService, Action<Deck> openDeck, Action? goBack = null)
     {
         _collectionService = collectionService;
         _openDeck = openDeck;
+        _goBack = goBack ?? (() => { });
         Reload();
     }
 
-    private DeckMainViewModel(Collection collection, Action<Deck> openDeck)
+    private DeckMainViewModel(Collection collection, Action<Deck> openDeck, Action goBack)
     {
         _openDeck = openDeck;
+        _goBack = goBack;
         Decks = collection.Decks
             .Select(deck => new DeckListItemViewModel(deck, _openDeck))
             .ToArray();
@@ -50,6 +53,9 @@ public partial class DeckMainViewModel : ViewModelBase
     [ObservableProperty]
     public partial IReadOnlyList<DeckListItemViewModel> Decks { get; private set; } =
         Array.Empty<DeckListItemViewModel>();
+
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    private void GoBack() => _goBack();
 
     private static Collection CreateDesignTimeCollection()
     {

@@ -46,7 +46,6 @@ public partial class AccountViewModel : ViewModelBase
     private CalendarDayViewModel[] _days = [];
 
     public string StreakIcon => "🔥";
-    public string CoinsIcon => "🪙";
     public string FreezeIcon => "❄️";
     public string StreakAnimationPath => LottieAnimations.StreakFlame;
     public bool HasStreak => StreakLength > 0;

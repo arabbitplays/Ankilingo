@@ -18,7 +18,11 @@ public partial class MatchingGameView : UserControl
         _clockTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
         _clockTimer.Tick += OnClockTick;
         DataContextChanged += OnDataContextChanged;
-        Unloaded += (_, _) => StopTimer();
+        Unloaded += (_, _) =>
+        {
+            StopTimer();
+            _viewModel?.Cancel();
+        };
         AttachedToVisualTree += (_, _) => Focus();
         KeyDown += OnKeyDown;
         Focusable = true;

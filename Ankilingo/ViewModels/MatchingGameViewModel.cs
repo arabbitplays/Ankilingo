@@ -89,6 +89,7 @@ public partial class MatchingGameViewModel : ViewModelBase
 {
     private readonly MatchingRunner? _runner;
     private readonly Action? _onFinished;
+    private readonly Action? _onCancelled;
     private MatchingSlotViewModel? _selectedFront;
     private MatchingSlotViewModel? _selectedBack;
     private bool _finished;
@@ -100,10 +101,11 @@ public partial class MatchingGameViewModel : ViewModelBase
         RemainingTimeText = "00:00";
     }
 
-    public MatchingGameViewModel(MatchingRunner runner, Action onFinished)
+    public MatchingGameViewModel(MatchingRunner runner, Action onFinished, Action? onCancelled = null)
     {
         _runner = runner;
         _onFinished = onFinished;
+        _onCancelled = onCancelled;
 
         FrontSlots = CreateSlots(runner.FrontSlots.Count, isFront: true);
         BackSlots = CreateSlots(runner.BackSlots.Count, isFront: false);
@@ -120,7 +122,22 @@ public partial class MatchingGameViewModel : ViewModelBase
     private string _remainingTimeText = string.Empty;
 
     [RelayCommand]
-    private void GoBack() => Finish();
+    private void GoBack()
+    {
+        Cancel();
+        _onCancelled?.Invoke();
+    }
+
+    public void Cancel()
+    {
+        if (_finished)
+        {
+            return;
+        }
+
+        _finished = true;
+        Finished?.Invoke();
+    }
 
     public void SelectFrontSlot(int index)
     {

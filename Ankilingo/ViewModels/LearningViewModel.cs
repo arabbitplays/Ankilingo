@@ -26,7 +26,6 @@ public partial class LearningViewModel : ViewModelBase
 
     public LearningViewModel()
     {
-        StatusText = "Choose a mode to start.";
     }
 
     public LearningViewModel(
@@ -45,7 +44,6 @@ public partial class LearningViewModel : ViewModelBase
         _startStandardGame = startStandardGame;
         _startMatchingGame = startMatchingGame;
         _showPopup = showPopup;
-        StatusText = "Choose a mode to start.";
         RefreshSessionState();
     }
 
@@ -135,7 +133,6 @@ public partial class LearningViewModel : ViewModelBase
             return;
         }
 
-        StatusText = "Matching game started.";
         _startMatchingGame?.Invoke(runner);
     }
 

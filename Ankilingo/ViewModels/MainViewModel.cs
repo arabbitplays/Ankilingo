@@ -7,6 +7,8 @@ using Ankilingo.Models.progress;
 using Ankilingo.Models.session;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Avalonia;
+using Avalonia.Styling;
 
 namespace Ankilingo.ViewModels;
 
@@ -52,7 +54,7 @@ public partial class MainViewModel : ViewModelBase
         _matchingService = matchingService;
         _accountService = accountService;
         _shoppingService = shoppingService;
-        _deckMainViewModel = new DeckMainViewModel(collectionService, OpenDeck);
+        _deckMainViewModel = new DeckMainViewModel(collectionService, OpenDeck, OpenLearning);
         CurrentViewModel = _deckMainViewModel;
         ImportDialogViewModel = new ImportViewModel();
 
@@ -91,6 +93,19 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty]
     public partial string CurrentAccountName { get; private set; } = string.Empty;
 
+    public string CurrentAccountInitial => string.IsNullOrWhiteSpace(CurrentAccountName)
+        ? "?"
+        : System.Globalization.StringInfo.GetNextTextElement(CurrentAccountName).ToUpperInvariant();
+
+    public bool IsDarkMode => Application.Current?.RequestedThemeVariant != ThemeVariant.Light;
+
+    partial void OnIsLoggedInChanged(bool value)
+    {
+        OnPropertyChanged(nameof(CurrentAccountInitial));
+    }
+
+    partial void OnCurrentAccountNameChanged(string value) => OnPropertyChanged(nameof(CurrentAccountInitial));
+
     [RelayCommand]
     private void OpenImport()
     {
@@ -104,7 +119,8 @@ public partial class MainViewModel : ViewModelBase
             _collectionService.LoadCollection(),
             RefreshDecks,
             CloseImport);
-        IsImportPopupOpen = true;
+        IsImportPopupOpen = false;
+        CurrentViewModel = ImportDialogViewModel;
     }
 
     [RelayCommand]
@@ -128,6 +144,18 @@ public partial class MainViewModel : ViewModelBase
         CurrentViewModel = _learningViewModel;
     }
 
+    [RelayCommand]
+    private void ToggleDarkMode()
+    {
+        if (Application.Current is not { } app)
+        {
+            return;
+        }
+
+        app.RequestedThemeVariant = IsDarkMode ? ThemeVariant.Light : ThemeVariant.Dark;
+        OnPropertyChanged(nameof(IsDarkMode));
+    }
+
     private void StartStandardGame(SessionRunner runner)
     {
         var game = new StandardGameViewModel(runner, () =>
@@ -142,7 +170,7 @@ public partial class MainViewModel : ViewModelBase
                 string message = "You finished all cards in this session. Great work!";
                 if (rewardGranted)
                 {
-                    message += $"\n+{SessionRunner.CompletionCoinReward} 🪙";
+                    message += $"\n+{SessionRunner.CompletionCoinReward} Marx";
                 }
 
                 ShowCelebration(
@@ -176,7 +204,7 @@ public partial class MainViewModel : ViewModelBase
         string message = "You reached your daily goal. Your streak is safe!";
         if (sessionRewardGranted)
         {
-            message += $"\n+{SessionRunner.CompletionCoinReward} 🪙";
+            message += $"\n+{SessionRunner.CompletionCoinReward} Marx";
         }
 
         ShowCelebration(
@@ -200,7 +228,7 @@ public partial class MainViewModel : ViewModelBase
                     "All pairs matched!",
                     $"You matched all {runner.TotalPairs} pairs. Awesome!");
             }
-        });
+        }, OpenLearning);
     }
 
     private void ShowCelebration(string animationPath, string title, string message)
@@ -224,22 +252,26 @@ public partial class MainViewModel : ViewModelBase
             return;
         }
 
-        CurrentViewModel = new AccountViewModel(_accountService, info, ShowDecks, _shoppingService);
+        CurrentViewModel = new AccountViewModel(_accountService, info, OpenLearning, _shoppingService);
     }
 
     private void LogIn(AccountInfo info)
     {
         CurrentAccountName = info.Name;
         IsLoggedIn = true;
-        CurrentViewModel = _deckMainViewModel;
+        OpenLearning();
     }
 
-    private void CloseImport() => IsImportPopupOpen = false;
+    private void CloseImport()
+    {
+        IsImportPopupOpen = false;
+        OpenLearning();
+    }
 
     private void RefreshDecks()
     {
         _deckMainViewModel.Refresh();
-        CurrentViewModel = _deckMainViewModel;
+        OpenLearning();
         ShowCelebration(
             LottieAnimations.LessonComplete,
             "Import complete!",
@@ -248,7 +280,7 @@ public partial class MainViewModel : ViewModelBase
 
     private void OpenDeck(Deck deck)
     {
-        CurrentViewModel = new DeckViewModel(deck, _progressService, ShowDecks);
+        CurrentViewModel = new DeckViewModel(deck, _progressService, OpenLearning);
     }
 
     [RelayCommand]
