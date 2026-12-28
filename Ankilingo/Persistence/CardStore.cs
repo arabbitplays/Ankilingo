@@ -40,10 +40,19 @@ public sealed class CardStore : ICardStore
                               Back TEXT NOT NULL,
                               ProgressState INTEGER NOT NULL,
                               ProgressLevel INTEGER NOT NULL,
-                              DueUtc TEXT NOT NULL
+                              DueUtc TEXT NOT NULL,
+                              TemplateIdx INTEGER NOT NULL DEFAULT 0
                           );
                           """;
         cmd.ExecuteNonQuery();
+        using var check = conn.CreateCommand();
+        check.CommandText = "SELECT COUNT(*) FROM pragma_table_info('Cards') WHERE name = 'TemplateIdx';";
+        if (Convert.ToInt32(check.ExecuteScalar(), CultureInfo.InvariantCulture) == 0)
+        {
+            using var alter = conn.CreateCommand();
+            alter.CommandText = "ALTER TABLE Cards ADD COLUMN TemplateIdx INTEGER NOT NULL DEFAULT 0;";
+            alter.ExecuteNonQuery();
+        }
     }
 
     public Card? Read(Guid id)
@@ -53,7 +62,7 @@ public sealed class CardStore : ICardStore
 
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
-                          SELECT Id, NoteId, Front, Back, ProgressState, ProgressLevel, DueUtc
+                          SELECT Id, NoteId, Front, Back, ProgressState, ProgressLevel, DueUtc, TemplateIdx
                           FROM Cards
                           WHERE Id = $id;
                           """;
@@ -70,7 +79,7 @@ public sealed class CardStore : ICardStore
 
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
-                          SELECT Id, NoteId, Front, Back, ProgressState, ProgressLevel, DueUtc
+                          SELECT Id, NoteId, Front, Back, ProgressState, ProgressLevel, DueUtc, TemplateIdx
                           FROM Cards
                           WHERE DueUtc <= $time;
                           """;
@@ -86,7 +95,7 @@ public sealed class CardStore : ICardStore
 
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
-                          SELECT c.Id, c.NoteId, c.Front, c.Back, c.ProgressState, c.ProgressLevel, c.DueUtc
+                          SELECT c.Id, c.NoteId, c.Front, c.Back, c.ProgressState, c.ProgressLevel, c.DueUtc, c.TemplateIdx
                           FROM Cards c
                           INNER JOIN DeckCards dc ON dc.CardId = c.Id
                           WHERE dc.DeckId = $deckId;
@@ -103,15 +112,16 @@ public sealed class CardStore : ICardStore
 
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
-                          INSERT INTO Cards (Id, NoteId, Front, Back, ProgressState, ProgressLevel, DueUtc)
-                          VALUES ($id, $noteId, $front, $back, $progressState, $progressLevel, $dueUtc)
+                          INSERT INTO Cards (Id, NoteId, Front, Back, ProgressState, ProgressLevel, DueUtc, TemplateIdx)
+                          VALUES ($id, $noteId, $front, $back, $progressState, $progressLevel, $dueUtc, $templateIdx)
                           ON CONFLICT(Id) DO UPDATE SET
                               NoteId = excluded.NoteId,
                               Front = excluded.Front,
                               Back = excluded.Back,
                               ProgressState = excluded.ProgressState,
                               ProgressLevel = excluded.ProgressLevel,
-                              DueUtc = excluded.DueUtc;
+                              DueUtc = excluded.DueUtc,
+                              TemplateIdx = excluded.TemplateIdx;
                           """;
         cmd.Parameters.AddWithValue("$id", card.Id.ToString());
         cmd.Parameters.AddWithValue("$noteId", card.NoteId.ToString());
@@ -120,6 +130,7 @@ public sealed class CardStore : ICardStore
         cmd.Parameters.AddWithValue("$progressState", (int)card.Progress.State);
         cmd.Parameters.AddWithValue("$progressLevel", card.Progress.ProgressLevel);
         cmd.Parameters.AddWithValue("$dueUtc", FormatUtc(card.DueUtc));
+        cmd.Parameters.AddWithValue("$templateIdx", card.TemplateIdx);
 
         cmd.ExecuteNonQuery();
     }
@@ -156,7 +167,7 @@ public sealed class CardStore : ICardStore
         var progress = new Progress((ProgressState)reader.GetInt32(4), reader.GetInt32(5));
         var dueUtc = DateTimeOffset.Parse(reader.GetString(6), CultureInfo.InvariantCulture);
 
-        return new Card(cardId, noteId, progress, dueUtc, front, back);
+        return new Card(cardId, noteId, progress, dueUtc, front, back, reader.GetInt32(7));
     }
 
     private static string FormatUtc(DateTimeOffset time) =>
