@@ -5,6 +5,7 @@ using Ankilingo.Models.collection;
 using Ankilingo.Models.matching;
 using Ankilingo.Models.progress;
 using Ankilingo.Models.session;
+using Ankilingo.Util;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Avalonia;
@@ -77,6 +78,8 @@ public partial class MainViewModel : ViewModelBase
     }
 
     public CelebrationViewModel Celebration { get; } = new();
+
+    public string Version => VersionManager.DisplayVersion;
 
     [ObservableProperty]
     public partial ViewModelBase CurrentViewModel { get; private set; } = null!;
