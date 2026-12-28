@@ -24,7 +24,7 @@ public class ShoppingServiceTests
         var clock = new FixedLocalTimeProvider(Now);
         var accountService = new AccountService(stores, clock);
         Account account = accountService.CreateAccount("Alice");
-        accountService.AddCoins(account, 100);
+        accountService.AddCoins(account, ShoppingService.StreakFreezePrice);
         account.AddStreakFreezes(-account.StreakFreezes);
         accountService.SaveAccount(account);
         var shopping = new ShoppingService();
@@ -32,7 +32,7 @@ public class ShoppingServiceTests
         bool bought = shopping.BuyStreakFreezes(account, 1);
 
         Assert.That(bought, Is.True);
-        Assert.That(account.Coins, Is.EqualTo(220 - ShoppingService.StreakFreezePrice));
+        Assert.That(account.Coins, Is.Zero);
         Assert.That(account.StreakFreezes, Is.EqualTo(1));
     }
 

@@ -31,7 +31,7 @@ public class Account
 
     public static Account Create(string name)
     {
-        return new Account(Guid.NewGuid(), name, Streak.Empty, 0, 0);
+        return new Account(Guid.NewGuid(), name, Streak.Empty, 0, MaxStreakFreezes);
     }
 
     public void SetName(string name)

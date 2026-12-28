@@ -114,33 +114,30 @@ public class AccountServiceTests
         Account account = service.CreateAccount("Alice");
         Assert.That(service.CheckOffStreakForToday(), Is.True);
         Assert.That(service.CheckOffStreakForToday(), Is.False);
-        Assert.That(service.GetAccount()!.Streak, Is.EqualTo(
-            new Streak(new DateOnly(2026, 12, 19), 7, [new DateOnly(2026, 12, 21)])));
+        Assert.That(service.GetAccount()!.Streak, Is.EqualTo(Streak.StartOn(new DateOnly(2026, 12, 25))));
     }
 
     [Test]
-    public void CreateAccount_SeedsSampleStreakFreezesAndCoins()
+    public void CreateAccount_StartsWithTwoFreezesAndNothingElse()
     {
         var stores = new InMemoryStores();
         var service = new AccountService(stores, new FixedLocalTimeProvider(InitialNow));
 
         Account account = service.CreateAccount("Alice");
 
-        var start = new DateOnly(2026, 12, 19);
         Assert.That(account.Name, Is.EqualTo("Alice"));
-        Assert.That(account.Streak, Is.EqualTo(
-            new Streak(start, 6, [new DateOnly(2026, 12, 21)])));
-        Assert.That(account.Coins, Is.EqualTo(120));
-        Assert.That(account.StreakFreezes, Is.EqualTo(3));
+        Assert.That(account.Streak, Is.EqualTo(Streak.Empty));
+        Assert.That(account.Coins, Is.Zero);
+        Assert.That(account.StreakFreezes, Is.EqualTo(2));
         Assert.That(((IAccountStore)stores).Read(account.Id), Is.EqualTo(account));
 
-        // The seeded streak ends yesterday, so overview does not spend freezes or check off today.
         AccountInfo info = service.GetAccountInfo(account);
-        Assert.That(info.StreakLength, Is.EqualTo(6));
-        Assert.That(info.StreakFreezes, Is.EqualTo(3));
+        Assert.That(info.StreakLength, Is.Zero);
+        Assert.That(info.StreakFreezes, Is.EqualTo(2));
+        Assert.That(info.Coins, Is.Zero);
         Assert.That(info.Streak.Covers(info.Today), Is.False);
         Assert.That(service.CheckOffStreakForToday(account), Is.True);
-        Assert.That(account.Streak.Length, Is.EqualTo(7));
+        Assert.That(account.Streak.Length, Is.EqualTo(1));
     }
 
     [Test]

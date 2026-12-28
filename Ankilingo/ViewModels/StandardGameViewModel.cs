@@ -17,6 +17,7 @@ public partial class StandardGameViewModel : ViewModelBase
 {
     private readonly SessionRunner? _runner;
     private readonly Action? _onFinished;
+    private readonly bool _debugMode;
     private Card? _currentCard;
 
     public StandardGameViewModel()
@@ -25,12 +26,15 @@ public partial class StandardGameViewModel : ViewModelBase
         StatusText = "No card available.";
     }
 
-    public StandardGameViewModel(SessionRunner runner, Action onFinished)
+    public StandardGameViewModel(SessionRunner runner, Action onFinished, ProgramOptions? options = null)
     {
         _runner = runner;
         _onFinished = onFinished;
+        _debugMode = options?.Debug ?? false;
         LoadNextCard();
     }
+
+    public bool ShowQueueStatus => _debugMode;
 
     [ObservableProperty]
     public partial IReadOnlyList<AnswerOption> AnswerOptions { get; private set; }
@@ -143,7 +147,9 @@ public partial class StandardGameViewModel : ViewModelBase
         ReviewCount = _runner!.ReviewCount;
         UntouchedCount = _runner.UntouchedCount;
         LearningCount = _runner.LearningCount;
-        StatusText = $"Review: {ReviewCount} | Untouched: {UntouchedCount} | Learning: {LearningCount}";
+        StatusText = _debugMode
+            ? $"Review: {ReviewCount} | Untouched: {UntouchedCount} | Learning: {LearningCount}"
+            : string.Empty;
     }
 
     private void Finish() => _onFinished?.Invoke();

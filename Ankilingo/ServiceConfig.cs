@@ -18,9 +18,11 @@ namespace Ankilingo;
 
 public static class ServiceConfig
 {
-    public static ServiceProvider BuildServices()
+    public static ServiceProvider BuildServices(ProgramOptions? options = null)
     {
         var services = new ServiceCollection();
+
+        services.AddSingleton(options ?? new ProgramOptions());
 
         string dbPath = GetDatabasePath();
 

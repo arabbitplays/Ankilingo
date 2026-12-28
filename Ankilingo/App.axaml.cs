@@ -16,10 +16,10 @@ public partial class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
-        var services = ServiceConfig.BuildServices();
-
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            var options = ProgramOptions.Parse(desktop.Args ?? []);
+            var services = ServiceConfig.BuildServices(options);
             var mainViewModel = services.GetRequiredService<MainViewModel>();
             desktop.MainWindow = new MainWindow(mainViewModel);
 

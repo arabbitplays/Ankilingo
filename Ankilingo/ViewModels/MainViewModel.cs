@@ -23,10 +23,12 @@ public partial class MainViewModel : ViewModelBase
     private readonly MatchingService? _matchingService;
     private readonly AccountService? _accountService;
     private readonly ShoppingService? _shoppingService;
+    private readonly ProgramOptions _programOptions;
     private LearningViewModel? _learningViewModel;
 
     public MainViewModel()
     {
+        _programOptions = new ProgramOptions();
         _progressService = new ProgressService();
         _deckMainViewModel = new DeckMainViewModel();
         CurrentViewModel = _deckMainViewModel;
@@ -46,10 +48,12 @@ public partial class MainViewModel : ViewModelBase
         SessionService? sessionService = null,
         AccountService? accountService = null,
         MatchingService? matchingService = null,
-        ShoppingService? shoppingService = null)
+        ShoppingService? shoppingService = null,
+        ProgramOptions? programOptions = null)
     {
         _collectionService = collectionService;
         _progressService = progressService;
+        _programOptions = programOptions ?? new ProgramOptions();
         _importer = importer;
         _sessionService = sessionService;
         _matchingService = matchingService;
@@ -181,7 +185,7 @@ public partial class MainViewModel : ViewModelBase
                     "Learning session complete!",
                     message);
             }
-        });
+        }, _programOptions);
 
         game.CardsAnswered += () => TryCheckStreak(runner);
         CurrentViewModel = game;

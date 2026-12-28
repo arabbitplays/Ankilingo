@@ -42,9 +42,9 @@ public class AccountViewModelsTests
         Assert.That(viewModel.CurrentAccountName, Is.EqualTo("Alice"));
         Assert.That(viewModel.CurrentViewModel, Is.TypeOf<DeckMainViewModel>());
         Assert.That(accountService.GetAccount()!.Name, Is.EqualTo("Alice"));
-        Assert.That(accountService.GetAccount()!.Streak.Length, Is.EqualTo(6));
-        Assert.That(accountService.GetAccount()!.StreakFreezes, Is.EqualTo(3));
-        Assert.That(accountService.GetAccount()!.Coins, Is.EqualTo(120));
+        Assert.That(accountService.GetAccount()!.Streak, Is.EqualTo(Streak.Empty));
+        Assert.That(accountService.GetAccount()!.StreakFreezes, Is.EqualTo(2));
+        Assert.That(accountService.GetAccount()!.Coins, Is.Zero);
     }
 
     [Test]
@@ -84,7 +84,6 @@ public class AccountViewModelsTests
         Assert.That(accountView.Coins, Is.EqualTo(42));
         Assert.That(accountView.StreakFreezes, Is.EqualTo(1));
         Assert.That(accountView.StreakIcon, Is.EqualTo("🔥"));
-        Assert.That(accountView.CoinsIcon, Is.EqualTo("🪙"));
         Assert.That(accountView.FreezeIcon, Is.EqualTo("❄️"));
         Assert.That(accountView.MonthTitle, Does.Contain("December"));
         Assert.That(accountView.Days, Has.Length.EqualTo(42));

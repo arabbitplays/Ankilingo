@@ -24,12 +24,7 @@ public class AccountService
 
     public Account CreateAccount(string name)
     {
-        var account = new Account(
-            Guid.NewGuid(),
-            name.Trim(),
-            new Streak(Today, 0, new List<DateOnly>()),
-            120,
-            Account.MaxStreakFreezes);
+        Account account = Account.Create(name.Trim());
         _accountStore.Upsert(account);
         return account;
     }
