@@ -22,6 +22,7 @@ public class SessionRunner
 
     private int _completedSinceNewCard;
     private bool _onFinishInvoked;
+    private Card? _currentCard;
 
     public SessionRunner(
         LearningSession session,
@@ -59,6 +60,11 @@ public class SessionRunner
     public void AnswerCard(Card card, ProgressUpdate update)
     {
         ArgumentNullException.ThrowIfNull(card);
+        if (_currentCard?.Id == card.Id)
+        {
+            _currentCard = null;
+        }
+
         CardsAnswered++;
 
         var newProgress = _progressService.UpdateProgress(card.Progress, update);
@@ -93,12 +99,14 @@ public class SessionRunner
 
     public Card PickNewCard()
     {
+        if (_currentCard is not null) return _currentCard;
+
         var now = _timeProvider.GetUtcNow();
 
         var nextLearningCard = _session.PeekLearningCard();
         if (nextLearningCard is not null && nextLearningCard.DueUtc <= now)
             // when the due time of the learning queue front card is in the past, return this one
-            return _session.DequeueLearningCard()!;
+            return HoldCurrentCard(_session.DequeueLearningCard()!);
 
         if (_completedSinceNewCard >= _newCardInterval)
         {
@@ -106,23 +114,29 @@ public class SessionRunner
             if (untouchedCard is not null)
             {
                 _completedSinceNewCard = 0;
-                return untouchedCard;
+                return HoldCurrentCard(untouchedCard);
             }
         }
 
         var reviewCard = _session.DequeueReviewCard();
-        if (reviewCard is not null) return reviewCard;
+        if (reviewCard is not null) return HoldCurrentCard(reviewCard);
 
         var remainingUntouchedCard = _session.DequeueUntouchedCard();
         if (remainingUntouchedCard is not null)
         {
             _completedSinceNewCard = 0;
-            return remainingUntouchedCard;
+            return HoldCurrentCard(remainingUntouchedCard);
         }
 
         var remainingLearningCard = _session.DequeueLearningCard();
-        if (remainingLearningCard is not null) return remainingLearningCard;
+        if (remainingLearningCard is not null) return HoldCurrentCard(remainingLearningCard);
 
         throw new InvalidOperationException("No card available although the learning session is not finished.");
+    }
+
+    private Card HoldCurrentCard(Card card)
+    {
+        _currentCard = card;
+        return card;
     }
 }
