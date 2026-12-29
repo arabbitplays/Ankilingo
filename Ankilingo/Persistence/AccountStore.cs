@@ -40,13 +40,24 @@ public sealed class AccountStore : IAccountStore
                               StreakLength INTEGER NOT NULL,
                               Coins INTEGER NOT NULL,
                               StreakFreezes INTEGER NOT NULL,
-                              FreezeDays TEXT NOT NULL DEFAULT ''
+                              FreezeDays TEXT NOT NULL DEFAULT '',
+                              OwnedAssets TEXT NOT NULL DEFAULT 'WhiteCat',
+                              SelectedHelperSkin TEXT NOT NULL DEFAULT 'WhiteCat',
+                              SelectedHelperAccessory TEXT NOT NULL DEFAULT ''
                           );
                           """;
         cmd.ExecuteNonQuery();
 
+        AddColumnIfMissing(conn, "FreezeDays", "TEXT NOT NULL DEFAULT ''");
+        AddColumnIfMissing(conn, "OwnedAssets", $"TEXT NOT NULL DEFAULT '{Account.StandardHelperSkin}'");
+        AddColumnIfMissing(conn, "SelectedHelperSkin", $"TEXT NOT NULL DEFAULT '{Account.StandardHelperSkin}'");
+        AddColumnIfMissing(conn, "SelectedHelperAccessory", "TEXT NOT NULL DEFAULT ''");
+    }
+
+    private static void AddColumnIfMissing(SqliteConnection conn, string columnName, string columnDefinition)
+    {
         using var alter = conn.CreateCommand();
-        alter.CommandText = "ALTER TABLE Accounts ADD COLUMN FreezeDays TEXT NOT NULL DEFAULT '';";
+        alter.CommandText = $"ALTER TABLE Accounts ADD COLUMN {columnName} {columnDefinition};";
         try
         {
             alter.ExecuteNonQuery();
@@ -64,7 +75,8 @@ public sealed class AccountStore : IAccountStore
 
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
-                          SELECT Id, Name, StreakStart, StreakLength, Coins, StreakFreezes, FreezeDays
+                          SELECT Id, Name, StreakStart, StreakLength, Coins, StreakFreezes, FreezeDays,
+                                 OwnedAssets, SelectedHelperSkin, SelectedHelperAccessory
                           FROM Accounts
                           WHERE Id = $id;
                           """;
@@ -80,7 +92,12 @@ public sealed class AccountStore : IAccountStore
         conn.Open();
 
         using var cmd = conn.CreateCommand();
-        cmd.CommandText = "SELECT Id, Name, StreakStart, StreakLength, Coins, StreakFreezes, FreezeDays FROM Accounts;";
+        cmd.CommandText =
+            """
+            SELECT Id, Name, StreakStart, StreakLength, Coins, StreakFreezes, FreezeDays,
+                   OwnedAssets, SelectedHelperSkin, SelectedHelperAccessory
+            FROM Accounts;
+            """;
 
         var accounts = new List<Account>();
         using var reader = cmd.ExecuteReader();
@@ -99,15 +116,20 @@ public sealed class AccountStore : IAccountStore
 
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
-                          INSERT INTO Accounts (Id, Name, StreakStart, StreakLength, Coins, StreakFreezes, FreezeDays)
-                          VALUES ($id, $name, $streakStart, $streakLength, $coins, $streakFreezes, $freezeDays)
+                          INSERT INTO Accounts (Id, Name, StreakStart, StreakLength, Coins, StreakFreezes, FreezeDays,
+                                                OwnedAssets, SelectedHelperSkin, SelectedHelperAccessory)
+                          VALUES ($id, $name, $streakStart, $streakLength, $coins, $streakFreezes, $freezeDays,
+                                  $ownedAssets, $selectedHelperSkin, $selectedHelperAccessory)
                           ON CONFLICT(Id) DO UPDATE SET
                               Name = excluded.Name,
                               StreakStart = excluded.StreakStart,
                               StreakLength = excluded.StreakLength,
                               Coins = excluded.Coins,
                               StreakFreezes = excluded.StreakFreezes,
-                              FreezeDays = excluded.FreezeDays;
+                              FreezeDays = excluded.FreezeDays,
+                              OwnedAssets = excluded.OwnedAssets,
+                              SelectedHelperSkin = excluded.SelectedHelperSkin,
+                              SelectedHelperAccessory = excluded.SelectedHelperAccessory;
                           """;
         cmd.Parameters.AddWithValue("$id", account.Id.ToString());
         cmd.Parameters.AddWithValue("$name", account.Name);
@@ -116,6 +138,9 @@ public sealed class AccountStore : IAccountStore
         cmd.Parameters.AddWithValue("$coins", account.Coins);
         cmd.Parameters.AddWithValue("$streakFreezes", account.StreakFreezes);
         cmd.Parameters.AddWithValue("$freezeDays", FormatFreezeDays(account.Streak.FreezeDays));
+        cmd.Parameters.AddWithValue("$ownedAssets", FormatOwnedAssets(account.OwnedAssets));
+        cmd.Parameters.AddWithValue("$selectedHelperSkin", account.SelectedHelperSkin);
+        cmd.Parameters.AddWithValue("$selectedHelperAccessory", account.SelectedHelperAccessory ?? string.Empty);
         cmd.ExecuteNonQuery();
     }
 
@@ -140,8 +165,19 @@ public sealed class AccountStore : IAccountStore
             ParseFreezeDays(reader.GetString(6)));
         int coins = reader.GetInt32(4);
         int streakFreezes = reader.GetInt32(5);
+        string[] ownedAssets = ParseOwnedAssets(reader.GetString(7));
+        string selectedHelperSkin = reader.GetString(8);
+        string selectedHelperAccessory = reader.GetString(9);
 
-        return new Account(id, name, streak, coins, streakFreezes);
+        return new Account(
+            id,
+            name,
+            streak,
+            coins,
+            streakFreezes,
+            ownedAssets,
+            selectedHelperSkin,
+            selectedHelperAccessory);
     }
 
     private static string FormatDate(DateOnly date) =>
@@ -149,6 +185,16 @@ public sealed class AccountStore : IAccountStore
 
     private static string FormatFreezeDays(IEnumerable<DateOnly> days) =>
         string.Join(",", days.Select(FormatDate));
+
+    private static string FormatOwnedAssets(IEnumerable<string> assets) =>
+        string.Join(",", assets);
+
+    private static string[] ParseOwnedAssets(string value) =>
+        string.IsNullOrEmpty(value)
+            ? []
+            : value
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .ToArray();
 
     private static DateOnly[] ParseFreezeDays(string value) =>
         string.IsNullOrEmpty(value)

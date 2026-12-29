@@ -248,7 +248,9 @@ public class PersistenceStoreTests
                 6,
                 [new DateOnly(2026, 12, 23), new DateOnly(2026, 12, 24)]),
             42,
-            3);
+            3,
+            ["WhiteCat", "Midnight"],
+            "Midnight");
 
         _accountStore.Upsert(account);
 
@@ -258,6 +260,9 @@ public class PersistenceStoreTests
         Assert.That(loaded.Streak, Is.EqualTo(account.Streak));
         Assert.That(loaded.Coins, Is.EqualTo(42));
         Assert.That(loaded.StreakFreezes, Is.EqualTo(3));
+        Assert.That(loaded.OwnedAssets, Is.EqualTo(new[] { "WhiteCat", "Midnight" }));
+        Assert.That(loaded.SelectedHelperSkin, Is.EqualTo("Midnight"));
+        Assert.That(loaded.SelectedHelperAccessory, Is.Null);
         Assert.That(_accountStore.ReadAll(), Has.Length.EqualTo(1));
 
         account.AddCoins(8);

@@ -56,6 +56,81 @@ public class AccountService
         AddCoins(account, amount);
     }
 
+    public int GetOwnedAssetCount(Account account, string assetName)
+    {
+        ArgumentNullException.ThrowIfNull(account);
+        if (string.IsNullOrWhiteSpace(assetName))
+            throw new ArgumentException("Asset name cannot be empty.", nameof(assetName));
+
+        return account.OwnedAssets.Contains(assetName.Trim(), StringComparer.Ordinal) ? 1 : 0;
+    }
+
+    public void AddOwnedAsset(Account account, string assetName)
+    {
+        ArgumentNullException.ThrowIfNull(account);
+        if (string.IsNullOrWhiteSpace(assetName))
+            throw new ArgumentException("Asset name cannot be empty.", nameof(assetName));
+
+        if (account.AddOwnedAsset(assetName))
+        {
+            _accountStore.Upsert(account);
+            Logger.Info("Asset '{0}' added to account.", assetName.Trim());
+        }
+    }
+
+    public string GetSelectedHelperSkin(Account account)
+    {
+        ArgumentNullException.ThrowIfNull(account);
+        return account.SelectedHelperSkin;
+    }
+
+    public string? GetSelectedHelperAccessory(Account account)
+    {
+        ArgumentNullException.ThrowIfNull(account);
+        return account.SelectedHelperAccessory;
+    }
+
+    public void SetHelperSkin(Account account, string skinName)
+    {
+        ArgumentNullException.ThrowIfNull(account);
+        if (string.IsNullOrWhiteSpace(skinName))
+            throw new ArgumentException("Skin name cannot be empty.", nameof(skinName));
+
+        string trimmedName = skinName.Trim();
+        account.AddOwnedAsset(trimmedName);
+        account.SelectHelperSkin(trimmedName);
+        _accountStore.Upsert(account);
+        Logger.Info("Helper skin '{0}' selected.", trimmedName);
+    }
+
+    public void SetHelperAccessory(Account account, string accessoryName)
+    {
+        ArgumentNullException.ThrowIfNull(account);
+        if (string.IsNullOrWhiteSpace(accessoryName))
+            throw new ArgumentException("Accessory name cannot be empty.", nameof(accessoryName));
+
+        string trimmedName = accessoryName.Trim();
+        account.AddOwnedAsset(trimmedName);
+        account.SelectHelperAccessory(trimmedName);
+        _accountStore.Upsert(account);
+        Logger.Info("Helper accessory '{0}' selected.", trimmedName);
+    }
+
+    public int GetStreakFreezeCount(Account account)
+    {
+        ArgumentNullException.ThrowIfNull(account);
+        return account.StreakFreezes;
+    }
+
+    public void AddStreakFreezes(Account account, int count)
+    {
+        ArgumentNullException.ThrowIfNull(account);
+        if (count <= 0) throw new ArgumentOutOfRangeException(nameof(count), count, "Count must be positive.");
+
+        account.AddStreakFreezes(count);
+        _accountStore.Upsert(account);
+    }
+
     public bool IsStreakCheckedForToday()
     {
         var info = GetAccountInfo();

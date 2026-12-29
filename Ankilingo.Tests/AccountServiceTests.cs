@@ -9,6 +9,18 @@ public class AccountServiceTests
         new(2026, 12, 25, 12, 0, 0, TimeSpan.Zero);
 
     [Test]
+    public void CreateAccount_GrantsOnlyStandardWhiteHelperSkin()
+    {
+        var stores = new InMemoryStores();
+        var service = new AccountService(stores);
+
+        Account account = service.CreateAccount("Alice");
+
+        Assert.That(account.OwnedAssets, Is.EqualTo(new[] { "WhiteCat" }));
+        Assert.That(((IAccountStore)stores).Read(account.Id)!.OwnedAssets, Is.EqualTo(new[] { "WhiteCat" }));
+    }
+
+    [Test]
     public void CheckOffStreakForToday_StartsStreakOnFirstDay()
     {
         var stores = new InMemoryStores();
