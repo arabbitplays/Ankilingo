@@ -1,17 +1,13 @@
 using System;
 using System.ComponentModel;
-using Ankilingo.Animations;
 using Ankilingo.ViewModels;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Labs.Lottie;
-using Avalonia.Media;
 
 namespace Ankilingo.Views;
 
 public partial class CelebrationOverlay : UserControl
 {
-    private static readonly Uri BaseUri = new("avares://Ankilingo/");
     private CelebrationViewModel? _viewModel;
 
     public CelebrationOverlay()
@@ -39,7 +35,7 @@ public partial class CelebrationOverlay : UserControl
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(CelebrationViewModel.IsVisible)
-            or nameof(CelebrationViewModel.AnimationPath))
+            or nameof(CelebrationViewModel.UseFlameAnimation))
         {
             UpdateAnimation();
         }
@@ -49,9 +45,7 @@ public partial class CelebrationOverlay : UserControl
     {
         AnimationHost.Children.Clear();
 
-        if (_viewModel is null
-            || !_viewModel.IsVisible
-            || string.IsNullOrWhiteSpace(_viewModel.AnimationPath))
+        if (_viewModel is null || !_viewModel.IsVisible)
         {
             AnimationHost.IsVisible = false;
             return;
@@ -59,10 +53,7 @@ public partial class CelebrationOverlay : UserControl
 
         AnimationHost.IsVisible = true;
 
-        if (string.Equals(
-                _viewModel.AnimationPath,
-                LottieAnimations.StreakFlame,
-                StringComparison.Ordinal))
+        if (_viewModel.UseFlameAnimation)
         {
             AnimationHost.Children.Add(new FlameAnimationControl
             {
@@ -74,12 +65,8 @@ public partial class CelebrationOverlay : UserControl
             return;
         }
 
-        var animation = new Lottie(BaseUri)
+        var animation = new CelebrationAnimationControl
         {
-            Path = _viewModel.AnimationPath,
-            AutoPlay = true,
-            RepeatCount = 1,
-            Stretch = Stretch.Uniform,
             HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
             VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
             Width = 240,

@@ -24,7 +24,7 @@ public partial class LearningViewModel : ViewModelBase
     private readonly Action<SessionRunner>? _startStandardGame;
     private readonly Action<MatchingRunner>? _startMatchingGame;
     private readonly Action<HardModeRunner>? _startHardModeGame;
-    private readonly Action<string, string, string>? _showPopup;
+    private readonly Action<string, string>? _showPopup;
     private readonly Queue<string> _pendingUnlockedDeckNames = new();
     private SessionRunner? _pendingSessionRunner;
 
@@ -41,7 +41,7 @@ public partial class LearningViewModel : ViewModelBase
         Action<SessionRunner> startStandardGame,
         Action<MatchingRunner> startMatchingGame,
         AccountService? accountService = null,
-        Action<string, string, string>? showPopup = null,
+        Action<string, string>? showPopup = null,
         HardModeService? hardModeService = null,
         Action<HardModeRunner>? startHardModeGame = null)
     {
@@ -86,7 +86,7 @@ public partial class LearningViewModel : ViewModelBase
             return;
         }
 
-        _showPopup?.Invoke(string.Empty, "Tagesziel erreicht", SessionFinishedMessage);
+        _showPopup?.Invoke("Tagesziel erreicht", SessionFinishedMessage);
     }
 
     [RelayCommand]

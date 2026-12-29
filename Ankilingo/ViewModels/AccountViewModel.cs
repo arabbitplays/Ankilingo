@@ -1,7 +1,6 @@
 using System;
 using System.Collections.ObjectModel;
 using System.Globalization;
-using Ankilingo.Animations;
 using Ankilingo.Models.accounts;
 using Ankilingo.Models.quests;
 using Ankilingo.Services.Helper;
@@ -80,7 +79,6 @@ public partial class AccountViewModel : ViewModelBase
 
     public string StreakIcon => "🔥";
     public string FreezeIcon => "❄️";
-    public string StreakAnimationPath => LottieAnimations.StreakFlame;
     public bool HasStreak => StreakLength > 0;
 
     public string Name => _accountInfo.Name;

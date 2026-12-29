@@ -1,6 +1,5 @@
 using System;
 using System.Linq;
-using Ankilingo.Animations;
 using Ankilingo.Import;
 using Ankilingo.Models.accounts;
 using Ankilingo.Models.cards;
@@ -222,7 +221,6 @@ public partial class MainViewModel : ViewModelBase
                 }
 
                 ShowCelebration(
-                    LottieAnimations.LessonComplete,
                     "Learning session complete!",
                     message);
             }
@@ -257,8 +255,7 @@ public partial class MainViewModel : ViewModelBase
             message += $"\n+{sessionRewardCoins} Marx";
         }
 
-        ShowCelebration(
-            LottieAnimations.StreakFlame,
+        ShowStreakCelebration(
             "Streak checked!",
             message);
         return true;
@@ -282,7 +279,6 @@ public partial class MainViewModel : ViewModelBase
                 }
 
                 ShowCelebration(
-                    LottieAnimations.LessonComplete,
                     completed ? "All pairs matched!" : "Matching session finished",
                     summary);
             }
@@ -311,7 +307,6 @@ public partial class MainViewModel : ViewModelBase
                 }
 
                 ShowCelebration(
-                    LottieAnimations.LessonComplete,
                     "Hard mode complete!",
                     message);
             }
@@ -367,9 +362,14 @@ public partial class MainViewModel : ViewModelBase
             () => CurrentViewModel = getReturnAfterSave?.Invoke() ?? returnView);
     }
 
-    private void ShowCelebration(string animationPath, string title, string message)
+    private void ShowCelebration(string title, string message)
     {
-        Celebration.Show(animationPath, title, message);
+        Celebration.Show(title, message);
+    }
+
+    private void ShowStreakCelebration(string title, string message)
+    {
+        Celebration.Show(title, message, useFlameAnimation: true);
     }
 
     [RelayCommand]
@@ -448,7 +448,6 @@ public partial class MainViewModel : ViewModelBase
         }
         OpenLearning();
         ShowCelebration(
-            LottieAnimations.LessonComplete,
             "Import complete!",
             "Your imported cards are ready to learn.");
     }

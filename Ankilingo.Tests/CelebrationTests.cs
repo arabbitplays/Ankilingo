@@ -1,8 +1,7 @@
 using System;
+using System.Buffers.Binary;
 using System.IO;
 using System.Linq;
-using System.Text.Json;
-using Ankilingo.Animations;
 using Ankilingo.Models;
 using Ankilingo.Models.backlog;
 using Ankilingo.Models.cards;
@@ -23,10 +22,10 @@ public class CelebrationTests
     {
         var viewModel = new CelebrationViewModel();
 
-        viewModel.Show(LottieAnimations.LessonComplete, "Done", "All finished");
+        viewModel.Show("Done", "All finished");
 
         Assert.That(viewModel.IsVisible, Is.True);
-        Assert.That(viewModel.AnimationPath, Is.EqualTo(LottieAnimations.LessonComplete));
+        Assert.That(viewModel.UseFlameAnimation, Is.False);
         Assert.That(viewModel.Title, Is.EqualTo("Done"));
         Assert.That(viewModel.Message, Is.EqualTo("All finished"));
 
@@ -36,10 +35,10 @@ public class CelebrationTests
     }
 
     [Test]
-    public void LottieAnimations_PointToBundledValidLottieFiles()
+    public void SpriteAnimations_HaveEight48PixelFrames()
     {
-        AssertValidAnimation(LottieAnimations.LessonComplete, "lesson-complete.json");
-        AssertValidAnimation(LottieAnimations.StreakFlame, "streak-flame.json");
+        AssertSpriteFrames("celebration/frames", "celebration_");
+        AssertSpriteFrames("flame/frames", "flame_");
     }
 
     [Test]
@@ -71,7 +70,7 @@ public class CelebrationTests
 
         Assert.That(main.CurrentViewModel, Is.TypeOf<LearningViewModel>());
         Assert.That(main.Celebration.IsVisible, Is.True);
-        Assert.That(main.Celebration.AnimationPath, Is.EqualTo(LottieAnimations.LessonComplete));
+        Assert.That(main.Celebration.UseFlameAnimation, Is.False);
         Assert.That(main.Celebration.Title, Is.Not.Empty);
 
         main.Celebration.DismissCommand.Execute(null);
@@ -148,21 +147,21 @@ public class CelebrationTests
 
         Assert.That(main.CurrentViewModel, Is.TypeOf<LearningViewModel>());
         Assert.That(main.Celebration.IsVisible, Is.True);
-        Assert.That(main.Celebration.AnimationPath, Is.EqualTo(LottieAnimations.LessonComplete));
+        Assert.That(main.Celebration.UseFlameAnimation, Is.False);
     }
 
-    private static void AssertValidAnimation(string uri, string fileName)
+    private static void AssertSpriteFrames(string folder, string prefix)
     {
-        Assert.That(uri, Is.EqualTo($"avares://Ankilingo/Assets/Animations/{fileName}"));
-
         string assetsDir = Path.GetFullPath(
             Path.Combine(TestContext.CurrentContext.TestDirectory, "..", "..", "..", "..", "Ankilingo", "Assets", "Animations"));
-        string path = Path.Combine(assetsDir, fileName);
-        Assert.That(File.Exists(path), Is.True, $"Missing Lottie asset: {path}");
-
-        using JsonDocument document = JsonDocument.Parse(File.ReadAllText(path));
-        Assert.That(document.RootElement.TryGetProperty("layers", out JsonElement layers), Is.True);
-        Assert.That(layers.GetArrayLength(), Is.GreaterThan(0));
+        for (var frame = 0; frame < 8; frame++)
+        {
+            string path = Path.Combine(assetsDir, folder, $"{prefix}{frame:00}.png");
+            Assert.That(File.Exists(path), Is.True, $"Missing sprite frame: {path}");
+            byte[] header = File.ReadAllBytes(path);
+            Assert.That(BinaryPrimitives.ReadInt32BigEndian(header.AsSpan(16, 4)), Is.EqualTo(48));
+            Assert.That(BinaryPrimitives.ReadInt32BigEndian(header.AsSpan(20, 4)), Is.EqualTo(48));
+        }
     }
 
     private static Card MakeCard(string front, string back, ProgressState state, DateTimeOffset dueUtc) =>

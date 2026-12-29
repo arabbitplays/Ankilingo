@@ -4,7 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 namespace Ankilingo.ViewModels;
 
 /// <summary>
-/// State for the full-window Lottie celebration overlay.
+/// State for the full-window celebration overlay.
 /// </summary>
 public partial class CelebrationViewModel : ViewModelBase
 {
@@ -12,7 +12,7 @@ public partial class CelebrationViewModel : ViewModelBase
     public partial bool IsVisible { get; private set; }
 
     [ObservableProperty]
-    public partial string AnimationPath { get; private set; } = string.Empty;
+    public partial bool UseFlameAnimation { get; private set; }
 
     [ObservableProperty]
     public partial string Title { get; private set; } = string.Empty;
@@ -20,7 +20,7 @@ public partial class CelebrationViewModel : ViewModelBase
     [ObservableProperty]
     public partial string Message { get; private set; } = string.Empty;
 
-    public void Show(string animationPath, string title, string message)
+    public void Show(string title, string message, bool useFlameAnimation = false)
     {
         // Reset first so a repeated celebration with the same animation restarts playback.
         if (IsVisible)
@@ -28,7 +28,7 @@ public partial class CelebrationViewModel : ViewModelBase
             IsVisible = false;
         }
 
-        AnimationPath = animationPath;
+        UseFlameAnimation = useFlameAnimation;
         Title = title;
         Message = message;
         IsVisible = true;

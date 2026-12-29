@@ -1,7 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Ankilingo.ViewModels"
-             xmlns:lottie="using:Avalonia.Labs.Lottie"
+             xmlns:views="using:Ankilingo.Views"
              x:Class="Ankilingo.Views.AccountView"
              x:DataType="vm:AccountViewModel">
 
@@ -156,11 +156,9 @@
                                        HorizontalAlignment="Center"
                                        VerticalAlignment="Center"
                                        IsVisible="{Binding !HasStreak}" />
-                            <lottie:Lottie Path="{Binding StreakAnimationPath}"
-                                           IsVisible="{Binding HasStreak}"
-                                           Stretch="Uniform"
-                                           RepeatCount="-1"
-                                           AutoPlay="True" />
+                            <views:FlameAnimationControl Width="28"
+                                                         Height="28"
+                                                         IsVisible="{Binding HasStreak}" />
                         </Panel>
                         <TextBlock Classes="statLabel" Text="Streak" VerticalAlignment="Center" />
                     </StackPanel>
