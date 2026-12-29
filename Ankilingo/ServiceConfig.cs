@@ -12,6 +12,7 @@ using Ankilingo.Models.matching;
 using Ankilingo.Models.notes;
 using Ankilingo.Models.progress;
 using Ankilingo.Models.session;
+using Ankilingo.Models.shop;
 using Ankilingo.Persistence;
 using Ankilingo.Services.Config;
 using Ankilingo.Services.Helper;
@@ -80,6 +81,7 @@ public static class ServiceConfig
         services.AddSingleton<NoteService>();
         services.AddSingleton<AccountService>();
         services.AddSingleton<ShoppingService>();
+        services.AddSingleton<ShopFactory>();
         services.AddSingleton<ProgressService>();
         services.AddSingleton<Collection>();
         services.AddSingleton<CollectionService>();
