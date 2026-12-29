@@ -73,6 +73,28 @@ public class AnkiImporterTests
     }
 
     [Test]
+    public void Map_ReadsLapsesFromAnkiCard()
+    {
+        var stores = new InMemoryStores();
+        var mapper = new AnkiImportMapper(new ProgressService(), new AnkiIdMapper(stores));
+        var source = new AnkiImportData(
+            [new AnkiModel("m1", "Basic", ["Front", "Back"])],
+            [new AnkiSourceNote("n1", "m1", ["Front", "Back"])],
+            [
+                new AnkiSourceCard(
+                    "c1", "n1", "d1", Type: 2, Queue: 2, Due: 0, Interval: 10,
+                    Repetitions: 3, Lapses: 7, Ord: 0),
+            ],
+            [new AnkiSourceDeck("d1", "Languages")],
+            new DateTimeOffset(2026, 12, 22, 0, 0, 0, TimeSpan.Zero));
+
+        ImportResult result = mapper.Map(source);
+
+        Assert.That(result.Cards, Has.Count.EqualTo(1));
+        Assert.That(result.Cards[0].Lapses, Is.EqualTo(7));
+    }
+
+    [Test]
     public void CommitToCollection_KeepsStoredProgressForOverwrittenCard()
     {
         var stores = new InMemoryStores();
@@ -80,7 +102,8 @@ public class AnkiImporterTests
         var storedDue = new DateTimeOffset(2030, 1, 1, 0, 0, 0, TimeSpan.Zero);
         var cardId = Guid.NewGuid();
         var noteId = Guid.NewGuid();
-        ((ICardStore)stores).Upsert(new Card(cardId, noteId, storedProgress, storedDue, "Old front", "Old back"));
+        ((ICardStore)stores).Upsert(new Card(
+            cardId, noteId, storedProgress, storedDue, "Old front", "Old back", lapses: 4));
 
         var deck = Deck.Create("Languages");
         var importedCard = new Card(
@@ -89,7 +112,8 @@ public class AnkiImporterTests
             new Progress(ProgressState.NEW, 0),
             new DateTimeOffset(2026, 12, 22, 0, 0, 0, TimeSpan.Zero),
             "New front",
-            "New back");
+            "New back",
+            lapses: 9);
         deck.AddCard(importedCard);
 
         var result = new ImportResult(
@@ -103,6 +127,7 @@ public class AnkiImporterTests
         Card saved = stores.Cards[cardId];
         Assert.That(saved.Progress, Is.EqualTo(storedProgress));
         Assert.That(saved.DueUtc, Is.EqualTo(storedDue));
+        Assert.That(saved.Lapses, Is.EqualTo(4));
         Assert.That(saved.Frontside, Is.EqualTo("New front"));
         Assert.That(saved.Backside, Is.EqualTo("New back"));
         Assert.That(deck.Cards[0].Progress, Is.EqualTo(storedProgress));

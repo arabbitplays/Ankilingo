@@ -76,6 +76,25 @@ public class QuestTests
     }
 
     [Test]
+    public void Factory_ProvidesHardModeQuestsForHardModeEvents()
+    {
+        IReadOnlyList<Quest> quests = new QuestFactory().CreateQuests();
+        Quest[] hardModeQuests = quests.Where(quest => quest.Category == QuestCategory.HardMode).ToArray();
+
+        Assert.That(hardModeQuests, Has.Length.EqualTo(3));
+        Assert.That(hardModeQuests.All(quest => quest.HandleEvent(new StandardSessionFinished(5, 0), 0) == 0), Is.True);
+
+        Quest sessions = hardModeQuests.Single(quest => quest.Id == Guid.Parse("a1a6c9f0-0000-4000-8000-000000000007"));
+        Quest cards = hardModeQuests.Single(quest => quest.Id == Guid.Parse("a1a6c9f0-0000-4000-8000-000000000008"));
+        Quest flawless = hardModeQuests.Single(quest => quest.Id == Guid.Parse("a1a6c9f0-0000-4000-8000-000000000009"));
+
+        Assert.That(sessions.HandleEvent(new HardModeSessionFinished(10, 1), 0), Is.EqualTo(1));
+        Assert.That(cards.HandleEvent(new HardModeSessionFinished(10, 1), 0), Is.EqualTo(10));
+        Assert.That(flawless.HandleEvent(new HardModeSessionFinished(10, 1), 0), Is.Zero);
+        Assert.That(flawless.HandleEvent(new HardModeSessionFinished(10, 0), 0), Is.EqualTo(1));
+    }
+
+    [Test]
     public void Repository_PickRandom_RejectsInvalidCounts()
     {
         IReadOnlyList<Quest> allQuests = new QuestFactory().CreateQuests();

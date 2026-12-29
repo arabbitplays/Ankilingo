@@ -29,6 +29,7 @@ public sealed class QuestItemViewModel : ViewModelBase
     public string ProgressDisplay => $"{ProgressForDisplay} / {Goal}";
     public bool IsStandardSession => Instance.Quest.Category == QuestCategory.StandardSession;
     public bool IsMatchingSession => Instance.Quest.Category == QuestCategory.MatchingSession;
+    public bool IsHardMode => Instance.Quest.Category == QuestCategory.HardMode;
     public bool IsFinished => Instance.Finished();
     public bool RewardClaimed => Instance.RewardClaimed;
     public bool CanClaimReward => Instance.CanClaimReward;

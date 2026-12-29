@@ -9,6 +9,7 @@ using Ankilingo.Models.cards;
 using Ankilingo.Models.collection;
 using Ankilingo.Models.events;
 using Ankilingo.Models.helper;
+using Ankilingo.Models.hard;
 using Ankilingo.Models.matching;
 using Ankilingo.Models.notes;
 using Ankilingo.Models.progress;
@@ -99,6 +100,7 @@ public static class ServiceConfig
         services.AddSingleton<CollectionService>();
         services.AddSingleton<SessionService>();
         services.AddSingleton<MatchingService>();
+        services.AddSingleton<HardModeService>();
         services.AddSingleton<QuestFactory>();
         services.AddSingleton(provider =>
             provider.GetRequiredService<QuestFactory>().CreateRepository());

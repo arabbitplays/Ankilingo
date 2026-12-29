@@ -71,14 +71,16 @@ public class SessionRunner
         }
 
         CardsAnswered++;
-        if (update == ProgressUpdate.RESET)
-        {
-            Lapses++;
-        }
 
         var newProgress = _progressService.UpdateProgress(card.Progress, update);
         var dueUtc = _progressService.GetDueUtc(newProgress);
         var updatedCard = card.WithProgress(newProgress, dueUtc);
+        
+        if (update == ProgressUpdate.RESET)
+        {
+            updatedCard = updatedCard.WithLapses(updatedCard.Lapses + 1);
+            Lapses++;
+        }
 
         _cardService.UpsertCard(updatedCard);
         _session.RemoveFromLearningQueue(card);

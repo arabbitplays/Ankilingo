@@ -285,6 +285,9 @@
                                                 <Image Source="avares://Ankilingo/Assets/Icons/matching_game.jpeg"
                                                        Stretch="Uniform"
                                                        IsVisible="{Binding IsMatchingSession}" />
+                                                <Image Source="avares://Ankilingo/Assets/Icons/hard_game.jpeg"
+                                                       Stretch="Uniform"
+                                                       IsVisible="{Binding IsHardMode}" />
                                             </Panel>
                                         </Border>
 

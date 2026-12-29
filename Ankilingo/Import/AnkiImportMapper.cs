@@ -167,7 +167,7 @@ public sealed class AnkiImportMapper
         Progress progress = ReadProgress(sourceCard.Type, sourceCard.Interval);
         DateTimeOffset dueUtc = GetDueUtc(sourceCard, collectionCreatedAt, progress);
         Guid cardId = GetOrCreateId(sourceCard.Id, out isNew);
-        card = CreateCard(cardId, note, progress, dueUtc, sourceCard.Ord);
+        card = CreateCard(cardId, note, progress, dueUtc, sourceCard.Ord, sourceCard.Lapses);
         deck.AddCard(card);
         return true;
     }
@@ -176,13 +176,20 @@ public sealed class AnkiImportMapper
         templateIdx is >= 0 and <= 1 &&
         (templateIdx == 0 || noteType == NoteType.BothDirections);
 
-    private static Card CreateCard(Guid cardId, Note note, Progress progress, DateTimeOffset dueUtc, int templateIdx)
+    private static Card CreateCard(
+        Guid cardId,
+        Note note,
+        Progress progress,
+        DateTimeOffset dueUtc,
+        int templateIdx,
+        int lapses)
     {
         bool reversed = templateIdx == 1;
         return new Card(cardId, note.Id, progress, dueUtc,
             reversed ? note.Backside : note.Frontside,
             reversed ? note.Frontside : note.Backside,
-            templateIdx);
+            templateIdx,
+            lapses);
     }
 
     private void AddMissingReverseCards(
@@ -202,7 +209,7 @@ public sealed class AnkiImportMapper
                 mapping.AddedCount++;
 
             var reverseCard = new Card(cardId, note.Id, forward.Card.Progress, forward.Card.DueUtc,
-                note.Backside, note.Frontside, 1);
+                note.Backside, note.Frontside, 1, forward.Card.Lapses);
             decksByAnkiId[forward.Source.DeckId].AddCard(reverseCard);
             mapping.CardsByAnkiId[generatedAnkiCardId] = reverseCard;
         }

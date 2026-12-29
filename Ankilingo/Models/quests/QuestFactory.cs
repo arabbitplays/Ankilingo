@@ -13,6 +13,9 @@ public sealed class QuestFactory
     private static readonly Guid MatchingPairsId = Guid.Parse("a1a6c9f0-0000-4000-8000-000000000004");
     private static readonly Guid MatchingSessionsId = Guid.Parse("a1a6c9f0-0000-4000-8000-000000000005");
     private static readonly Guid PerfectMatchingId = Guid.Parse("a1a6c9f0-0000-4000-8000-000000000006");
+    private static readonly Guid HardModeSessionsId = Guid.Parse("a1a6c9f0-0000-4000-8000-000000000007");
+    private static readonly Guid HardModeCardsId = Guid.Parse("a1a6c9f0-0000-4000-8000-000000000008");
+    private static readonly Guid FlawlessHardModeId = Guid.Parse("a1a6c9f0-0000-4000-8000-000000000009");
 
     public QuestRepository CreateRepository(Random? random = null)
     {
@@ -79,6 +82,34 @@ public sealed class QuestFactory
                     ? progress + 1
                     : progress,
                 QuestCategory.MatchingSession),
+            new Quest(
+                HardModeSessionsId,
+                "Hard Mode Habit",
+                "Finish 2 hard mode sessions this week.",
+                new QuestReward(90),
+                2,
+                (message, progress) => message is HardModeSessionFinished ? progress + 1 : progress,
+                QuestCategory.HardMode),
+            new Quest(
+                HardModeCardsId,
+                "Toughest Cards",
+                "Complete 15 hard mode cards this week.",
+                new QuestReward(130),
+                15,
+                (message, progress) => message is HardModeSessionFinished hardMode ? progress + hardMode.CompletedCards : progress,
+                QuestCategory.HardMode),
+            new Quest(
+                FlawlessHardModeId,
+                "Perfect Recall",
+                "Finish a hard mode session without any false answers.",
+                new QuestReward(110),
+                1,
+                (message, progress) => message is HardModeSessionFinished hardMode
+                                      && hardMode.CompletedCards > 0
+                                      && hardMode.FalseAnswers == 0
+                    ? progress + 1
+                    : progress,
+                QuestCategory.HardMode),
         ];
     }
 }

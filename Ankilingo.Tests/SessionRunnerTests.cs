@@ -94,6 +94,38 @@ public class SessionRunnerTests
     }
 
     [Test]
+    public void AnswerCard_ResetIncrementsPersistedCardLapsesOnlyForReset()
+    {
+        var clock = new TestTimeProvider(Start);
+        var stores = new InMemoryStores();
+        var progressService = new ProgressService(clock);
+        var cardService = new CardService(clock, stores);
+        var review = MakeCard(ProgressState.BACKLOG, 0, Start, lapses: 2);
+        var session = new LearningSession([review], []);
+        var runner = new SessionRunner(session, progressService, cardService, clock);
+
+        Card picked = runner.PickNewCard()!;
+        runner.AnswerCard(picked, ProgressUpdate.KEEP);
+
+        Assert.That(stores.Cards[review.Id].Lapses, Is.EqualTo(2));
+        Assert.That(runner.Lapses, Is.Zero);
+
+        Card pickedAgain = runner.PickNewCard()!;
+        Assert.That(pickedAgain.Lapses, Is.EqualTo(2));
+        runner.AnswerCard(pickedAgain, ProgressUpdate.RESET);
+
+        Assert.That(stores.Cards[review.Id].Lapses, Is.EqualTo(3));
+        Assert.That(runner.Lapses, Is.EqualTo(1));
+
+        Card pickedThirdTime = runner.PickNewCard()!;
+        Assert.That(pickedThirdTime.Lapses, Is.EqualTo(3));
+        runner.AnswerCard(pickedThirdTime, ProgressUpdate.RESET);
+
+        Assert.That(stores.Cards[review.Id].Lapses, Is.EqualTo(4));
+        Assert.That(runner.Lapses, Is.EqualTo(2));
+    }
+
+    [Test]
     public void PickNewCard_DueLearningCardHasPriority()
     {
         var clock = new TestTimeProvider(Start);
@@ -159,9 +191,9 @@ public class SessionRunnerTests
         Assert.That(runner.PickNewCard().Id, Is.EqualTo(untouched[0].Id));
     }
 
-    private static Card MakeCard(ProgressState state, int level, DateTimeOffset dueUtc)
+    private static Card MakeCard(ProgressState state, int level, DateTimeOffset dueUtc, int lapses = 0)
     {
-        return new Card(Guid.NewGuid(), Guid.NewGuid(), new Progress(state, level), dueUtc, "front", "back");
+        return new Card(Guid.NewGuid(), Guid.NewGuid(), new Progress(state, level), dueUtc, "front", "back", lapses: lapses);
     }
 
     private sealed class TestTimeProvider : TimeProvider

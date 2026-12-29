@@ -32,6 +32,12 @@ public sealed class EventLogger
                     matchingSession.Mistakes,
                     matchingSession.CurrentStreak);
                 break;
+            case HardModeSessionFinished hardModeSession:
+                Logger.Info(
+                    "Hard mode session finished: {0} cards completed, {1} false answers.",
+                    hardModeSession.CompletedCards,
+                    hardModeSession.FalseAnswers);
+                break;
             default:
                 Logger.Info("Event message: {0}", message);
                 break;

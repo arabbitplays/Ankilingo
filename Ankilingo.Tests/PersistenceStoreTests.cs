@@ -140,6 +140,74 @@ public class PersistenceStoreTests
     }
 
     [Test]
+    public void CardStore_UpsertAndRead_RoundTripsLapses()
+    {
+        var card = new Card(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            new Progress(ProgressState.BACKLOG, 2),
+            new DateTimeOffset(2026, 12, 22, 12, 0, 0, TimeSpan.Zero),
+            "Front",
+            "Back",
+            lapses: 7);
+
+        _cardStore.Upsert(card);
+
+        Card? loaded = _cardStore.Read(card.Id);
+        Assert.That(loaded, Is.Not.Null);
+        Assert.That(loaded!.Lapses, Is.EqualTo(7));
+
+        _cardStore.Upsert(loaded.WithLapses(9));
+        Assert.That(_cardStore.Read(card.Id)!.Lapses, Is.EqualTo(9));
+    }
+
+    [Test]
+    public void CardStore_Initialize_AddsLapsesColumnToExistingTable()
+    {
+        string legacyDbPath = Path.Combine(Path.GetTempPath(), $"ankilingo-legacy-{Guid.NewGuid():N}.db");
+        try
+        {
+            using (var conn = new SqliteConnection($"Data Source={legacyDbPath}"))
+            {
+                conn.Open();
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = """
+                                  CREATE TABLE Cards (
+                                      Id TEXT PRIMARY KEY,
+                                      NoteId TEXT NOT NULL,
+                                      Front TEXT NOT NULL,
+                                      Back TEXT NOT NULL,
+                                      ProgressState INTEGER NOT NULL,
+                                      ProgressLevel INTEGER NOT NULL,
+                                      DueUtc TEXT NOT NULL,
+                                      TemplateIdx INTEGER NOT NULL DEFAULT 0
+                                  );
+                                  """;
+                cmd.ExecuteNonQuery();
+            }
+
+            var store = new CardStore(legacyDbPath);
+            store.Initialize();
+            var card = CreateCard(DateTimeOffset.UtcNow).WithLapses(4);
+            store.Upsert(card);
+
+            Assert.That(store.Read(card.Id)!.Lapses, Is.EqualTo(4));
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            foreach (string suffix in new[] { "", "-wal", "-shm" })
+            {
+                string path = legacyDbPath + suffix;
+                if (File.Exists(path))
+                {
+                    File.Delete(path);
+                }
+            }
+        }
+    }
+
+    [Test]
     public void CardStore_ReadAllDueBefore_ReturnsOnlyCardsDueAtOrBeforeTime()
     {
         var now = new DateTimeOffset(2026, 12, 22, 12, 0, 0, TimeSpan.Zero);
