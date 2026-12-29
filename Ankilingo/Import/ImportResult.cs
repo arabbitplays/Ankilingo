@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Ankilingo.Models.cards;
@@ -17,6 +18,9 @@ public sealed record ImportResult(
     int addedNoteCount,
     int addedCardCount)
 {
+    /// <summary>Note IDs whose Notes value had no mapped Anki field.</summary>
+    public IReadOnlySet<Guid> NotesWithoutMappedField { get; init; } = new HashSet<Guid>();
+
     public ImportResult(Dictionary<string, Deck> deckMap, Dictionary<string, Note> noteMap,
         Dictionary<string, Card> cardMap, int foundNoteCount, int foundCardCount,
         int skippedNoteCount, int skippedCardCount, int addedNoteCount, int addedCardCount)

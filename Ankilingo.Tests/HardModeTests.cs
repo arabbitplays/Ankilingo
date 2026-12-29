@@ -329,6 +329,25 @@ public class HardModeTests
         }
     }
 
+    [Test]
+    public void GameViewModel_ExposesCardNotes()
+    {
+        Card card = new(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            new Progress(ProgressState.BACKLOG, 2),
+            Now.AddDays(1),
+            "Front",
+            "Back",
+            notes: "Card notes");
+        var runner = new HardModeRunner(new HardModeSession([card], new Random(1)));
+
+        var viewModel = new HardModeGameViewModel(runner, () => { });
+
+        Assert.That(viewModel.Notes, Is.EqualTo("Card notes"));
+        Assert.That(viewModel.HasNotes, Is.True);
+    }
+
     private static Card MakeCard(string front, string back, int lapses)
     {
         return new Card(

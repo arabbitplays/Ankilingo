@@ -57,6 +57,12 @@ public partial class StandardGameViewModel : ViewModelBase
     public partial string Backside { get; private set; } = string.Empty;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNotes))]
+    public partial string Notes { get; private set; } = string.Empty;
+
+    public bool HasNotes => !string.IsNullOrWhiteSpace(Notes);
+
+    [ObservableProperty]
     public partial bool IsAnswerVisible { get; private set; }
 
     [ObservableProperty]
@@ -142,6 +148,7 @@ public partial class StandardGameViewModel : ViewModelBase
 
         Frontside = _currentCard.Frontside;
         Backside = _currentCard.Backside;
+        Notes = _currentCard.Notes;
         IsAnswerVisible = false;
         UpdateAnswerOptions();
         UpdateProgress();

@@ -31,6 +31,12 @@ public partial class HardModeGameViewModel : ViewModelBase
     private string _backside = string.Empty;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNotes))]
+    private string _notes = string.Empty;
+
+    public bool HasNotes => !string.IsNullOrWhiteSpace(Notes);
+
+    [ObservableProperty]
     private string _jobDescription = string.Empty;
 
     [ObservableProperty]
@@ -101,6 +107,7 @@ public partial class HardModeGameViewModel : ViewModelBase
 
         Frontside = _currentPrompt.Card.Frontside;
         Backside = _currentPrompt.Card.Backside;
+        Notes = _currentPrompt.Card.Notes;
         JobDescription = _currentPrompt.JobDescription;
         IsAnswerVisible = false;
         UpdateProgress();

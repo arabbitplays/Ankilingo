@@ -388,6 +388,38 @@ public class PersistenceStoreTests
         Assert.That(_accountStore.ReadAll(), Is.Empty);
     }
 
+    [Test]
+    public void CardAndNoteStores_RoundTripNotes()
+    {
+        var note = new Note(Guid.NewGuid(), "Front", "Back", notes: "Additional note");
+        _noteStore.Upsert(note);
+        var card = new Card(
+            Guid.NewGuid(),
+            note.Id,
+            Progress.Create(),
+            DateTimeOffset.UtcNow,
+            note.Frontside,
+            note.Backside,
+            notes: note.Notes);
+        _cardStore.Upsert(card);
+
+        Assert.That(_noteStore.Read(note.Id)!.Notes, Is.EqualTo("Additional note"));
+        Assert.That(_cardStore.Read(card.Id)!.Notes, Is.EqualTo("Additional note"));
+    }
+
+    [Test]
+    public void NoteService_GenerateCards_PassesNotesToCards()
+    {
+        var stores = new InMemoryStores();
+        var service = new NoteService(stores, stores);
+        var note = Note.Create("Front", "Back", notes: "Additional note");
+
+        service.GenerateCards(note);
+
+        Assert.That(note.Cards, Has.Count.EqualTo(1));
+        Assert.That(note.Cards[0].Notes, Is.EqualTo("Additional note"));
+    }
+
     private static Card CreateCard(DateTimeOffset dueUtc) =>
         new(Guid.NewGuid(), Guid.NewGuid(), Progress.Create(), dueUtc, "Front", "Back");
 }

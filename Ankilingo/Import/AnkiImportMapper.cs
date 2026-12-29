@@ -23,7 +23,8 @@ public sealed class AnkiImportMapper
     public ImportResult Map(AnkiImportData source)
     {
         Dictionary<string, AnkiModel> modelsById = source.Models.ToDictionary(model => model.Id);
-        Dictionary<string, Note> notesByAnkiId = MapNotes(source.Notes, modelsById, out int addedNoteCount);
+        Dictionary<string, Note> notesByAnkiId = MapNotes(
+            source.Notes, modelsById, out int addedNoteCount, out HashSet<Guid> notesWithoutMappedField);
         Dictionary<string, Deck> decksByAnkiId = MapDecks(source.Decks);
 
         CardMapping cardMapping = MapCards(source, notesByAnkiId, decksByAnkiId);
@@ -31,15 +32,17 @@ public sealed class AnkiImportMapper
         RemoveEmptyDecks(decksByAnkiId);
 
         return CreateImportResult(source, notesByAnkiId, decksByAnkiId, cardMapping,
-            addedNoteCount);
+            addedNoteCount) with { NotesWithoutMappedField = notesWithoutMappedField };
     }
 
     private Dictionary<string, Note> MapNotes(
         IReadOnlyList<AnkiSourceNote> sourceNotes,
         IReadOnlyDictionary<string, AnkiModel> modelsById,
-        out int addedNoteCount)
+        out int addedNoteCount,
+        out HashSet<Guid> notesWithoutMappedField)
     {
         var notesByAnkiId = new Dictionary<string, Note>();
+        notesWithoutMappedField = new HashSet<Guid>();
         addedNoteCount = 0;
 
         foreach (AnkiSourceNote sourceNote in sourceNotes)
@@ -50,6 +53,7 @@ public sealed class AnkiImportMapper
                 continue;
             }
 
+            string notes = MapNotesField(model, sourceNote.Fields);
             Guid noteId = GetOrCreateId(sourceNote.Id, out bool isNew);
             if (isNew)
                 addedNoteCount++;
@@ -58,7 +62,10 @@ public sealed class AnkiImportMapper
                 noteId,
                 front,
                 back,
-                model.Type);
+                model.Type,
+                notes);
+            if (model.NotesField is null)
+                notesWithoutMappedField.Add(noteId);
         }
 
         return notesByAnkiId;
@@ -82,6 +89,17 @@ public sealed class AnkiImportMapper
         front = FormatField(sourceFields[frontIndex]);
         back = FormatField(sourceFields[backIndex]);
         return true;
+    }
+
+    private static string MapNotesField(AnkiModel model, string[] sourceFields)
+    {
+        if (model.NotesField is null)
+            return string.Empty;
+
+        int index = Array.IndexOf(model.Fields.ToArray(), model.NotesField);
+        return index >= 0 && index < sourceFields.Length
+            ? FormatField(sourceFields[index])
+            : string.Empty;
     }
 
     private static (string Front, string Back) MapClozeField(string[] sourceFields)
@@ -189,7 +207,8 @@ public sealed class AnkiImportMapper
             reversed ? note.Backside : note.Frontside,
             reversed ? note.Frontside : note.Backside,
             templateIdx,
-            lapses);
+            lapses,
+            note.Notes);
     }
 
     private void AddMissingReverseCards(
@@ -209,7 +228,7 @@ public sealed class AnkiImportMapper
                 mapping.AddedCount++;
 
             var reverseCard = new Card(cardId, note.Id, forward.Card.Progress, forward.Card.DueUtc,
-                note.Backside, note.Frontside, 1, forward.Card.Lapses);
+                note.Backside, note.Frontside, 1, forward.Card.Lapses, note.Notes);
             decksByAnkiId[forward.Source.DeckId].AddCard(reverseCard);
             mapping.CardsByAnkiId[generatedAnkiCardId] = reverseCard;
         }

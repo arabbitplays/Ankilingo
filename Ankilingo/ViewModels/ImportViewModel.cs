@@ -157,6 +157,7 @@ public partial class ImportViewModel : ViewModelBase
         {
             mapping.SourceModel.FrontField = mapping.FrontField;
             mapping.SourceModel.BackField = mapping.BackField;
+            mapping.SourceModel.NotesField = mapping.SelectedNotesField;
             mapping.SourceModel.Type = mapping.Type;
         }
 
@@ -225,16 +226,20 @@ public partial class ImportViewModel : ViewModelBase
     private bool CanApplyMappings() => _ankiImportData is not null && Models.Count > 0 &&
         Models.All(model => model.FieldNames.Count > 0 &&
             model.FrontField is not null && model.BackField is not null &&
-            model.FieldNames.Contains(model.FrontField) && model.FieldNames.Contains(model.BackField));
+            model.FieldNames.Contains(model.FrontField) && model.FieldNames.Contains(model.BackField) &&
+            model.NotesFieldOptions.Contains(model.NotesField ?? ImportModelMappingViewModel.NoFieldOption));
 }
 
 public partial class ImportModelMappingViewModel : ObservableObject
 {
+    public const string NoFieldOption = "(none)";
+
     public ImportModelMappingViewModel(AnkiModel sourceModel)
     {
         SourceModel = sourceModel;
         FrontField = sourceModel.FrontField;
         BackField = sourceModel.BackField;
+        NotesField = sourceModel.NotesField ?? NoFieldOption;
         Type = sourceModel.Type;
     }
 
@@ -242,6 +247,9 @@ public partial class ImportModelMappingViewModel : ObservableObject
     public string Name => SourceModel.Name;
     public bool IsClozeModel => SourceModel.Name.Equals("Lückentext", StringComparison.OrdinalIgnoreCase);
     public IReadOnlyList<string> FieldNames => SourceModel.Fields;
+    public IReadOnlyList<string> NotesFieldOptions => [NoFieldOption, .. SourceModel.Fields];
+    public string? SelectedNotesField =>
+        string.Equals(NotesField, NoFieldOption, StringComparison.Ordinal) ? null : NotesField;
     public NoteType[] AvailableNoteTypes { get; } = Enum.GetValues<NoteType>();
 
     [ObservableProperty]
@@ -249,6 +257,9 @@ public partial class ImportModelMappingViewModel : ObservableObject
 
     [ObservableProperty]
     public partial string? BackField { get; set; }
+
+    [ObservableProperty]
+    public partial string? NotesField { get; set; }
 
     [ObservableProperty]
     public partial NoteType Type { get; set; }

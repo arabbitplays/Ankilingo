@@ -33,18 +33,28 @@ public sealed class NoteStore : INoteStore
                               Id TEXT PRIMARY KEY,
                               Front TEXT NOT NULL,
                               Back TEXT NOT NULL,
-                              Type INTEGER NOT NULL DEFAULT 0
+                              Type INTEGER NOT NULL DEFAULT 0,
+                              Notes TEXT NOT NULL DEFAULT ''
                           );
                           """;
         cmd.ExecuteNonQuery();
+        EnsureColumn(conn, "Type", "INTEGER NOT NULL DEFAULT 0");
+        EnsureColumn(conn, "Notes", "TEXT NOT NULL DEFAULT ''");
+    }
+
+    private static void EnsureColumn(SqliteConnection conn, string name, string definition)
+    {
         using var check = conn.CreateCommand();
-        check.CommandText = "SELECT COUNT(*) FROM pragma_table_info('Notes') WHERE name = 'Type';";
-        if (Convert.ToInt32(check.ExecuteScalar()) == 0)
+        check.CommandText = "SELECT COUNT(*) FROM pragma_table_info('Notes') WHERE name = $name;";
+        check.Parameters.AddWithValue("$name", name);
+        if (Convert.ToInt32(check.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture) != 0)
         {
-            using var alter = conn.CreateCommand();
-            alter.CommandText = "ALTER TABLE Notes ADD COLUMN Type INTEGER NOT NULL DEFAULT 0;";
-            alter.ExecuteNonQuery();
+            return;
         }
+
+        using var alter = conn.CreateCommand();
+        alter.CommandText = $"ALTER TABLE Notes ADD COLUMN {name} {definition};";
+        alter.ExecuteNonQuery();
     }
 
     public Note? Read(Guid id)
@@ -53,7 +63,7 @@ public sealed class NoteStore : INoteStore
         conn.Open();
 
         using var cmd = conn.CreateCommand();
-        cmd.CommandText = "SELECT Id, Front, Back, Type FROM Notes WHERE Id = $id;";
+        cmd.CommandText = "SELECT Id, Front, Back, Type, Notes FROM Notes WHERE Id = $id;";
         cmd.Parameters.AddWithValue("$id", id.ToString());
 
         using var reader = cmd.ExecuteReader();
@@ -65,7 +75,7 @@ public sealed class NoteStore : INoteStore
         var noteId = Guid.Parse(reader.GetString(0));
         var front = reader.GetString(1);
         var back = reader.GetString(2);
-        return new Note(noteId, front, back, (NoteType)reader.GetInt32(3));
+        return new Note(noteId, front, back, (NoteType)reader.GetInt32(3), reader.GetString(4));
     }
 
     public void Upsert(Note note)
@@ -75,17 +85,19 @@ public sealed class NoteStore : INoteStore
 
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
-                          INSERT INTO Notes (Id, Front, Back, Type)
-                          VALUES ($id, $front, $back, $type)
+                          INSERT INTO Notes (Id, Front, Back, Type, Notes)
+                          VALUES ($id, $front, $back, $type, $notes)
                           ON CONFLICT(Id) DO UPDATE SET
                               Front = excluded.Front,
                               Back = excluded.Back,
-                              Type = excluded.Type;
+                              Type = excluded.Type,
+                              Notes = excluded.Notes;
                           """;
         cmd.Parameters.AddWithValue("$id", note.Id.ToString());
         cmd.Parameters.AddWithValue("$front", note.Frontside);
         cmd.Parameters.AddWithValue("$back", note.Backside);
         cmd.Parameters.AddWithValue("$type", (int)note.Type);
+        cmd.Parameters.AddWithValue("$notes", note.Notes);
         cmd.ExecuteNonQuery();
     }
 

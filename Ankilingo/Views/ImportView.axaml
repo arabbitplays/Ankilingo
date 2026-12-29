@@ -41,7 +41,7 @@
                         </StackPanel>
 
                         <StackPanel IsVisible="{Binding IsMappingStep}" Spacing="12">
-                            <TextBlock Text="Choose which fields become the Ankilingo front and back, and whether each note has one or two directions."
+                            <TextBlock Text="Choose which fields become the Ankilingo front, back and optional notes, and whether each note has one or two directions."
                                        TextWrapping="Wrap" Opacity="0.78" />
                             <ItemsControl ItemsSource="{Binding Models}">
                                 <ItemsControl.ItemTemplate>
@@ -52,7 +52,7 @@
                                                 <TextBlock IsVisible="{Binding IsClozeModel}"
                                                            Text="Lückentext is mapped automatically: first line to front, remaining lines to back."
                                                            TextWrapping="Wrap" Opacity="0.78" />
-                                                <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto"
+                                                <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto,Auto"
                                                       ColumnSpacing="10" RowSpacing="8">
                                                     <TextBlock Grid.Row="0" Grid.Column="0" Text="Front" VerticalAlignment="Center" />
                                                     <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding FieldNames}"
@@ -66,6 +66,10 @@
                                                     <ComboBox Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3"
                                                               ItemsSource="{Binding AvailableNoteTypes}"
                                                               SelectedItem="{Binding Type, Mode=TwoWay}" />
+                                                    <TextBlock Grid.Row="2" Grid.Column="0" Text="Notes" VerticalAlignment="Center" />
+                                                    <ComboBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3"
+                                                              ItemsSource="{Binding NotesFieldOptions}"
+                                                              SelectedItem="{Binding NotesField, Mode=TwoWay}" />
                                                 </Grid>
                                             </StackPanel>
                                         </Border>

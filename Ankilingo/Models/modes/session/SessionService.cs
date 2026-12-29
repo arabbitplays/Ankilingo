@@ -81,7 +81,9 @@ public class SessionService
             _cardService,
             _timeProvider,
             eventQueue: _eventQueue,
-            onFinish: _sessionRewardService?.AwardStandardSessionCompletion);
+            onFinish: _sessionRewardService is null
+                ? null
+                : () => _sessionRewardService.AwardStandardSessionCompletion());
         Logger.Info(
             "Learning session started for {0}: {1} review cards and {2} untouched cards.",
             session.CreatedDate,

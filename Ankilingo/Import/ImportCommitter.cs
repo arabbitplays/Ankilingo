@@ -88,11 +88,28 @@ public sealed class ImportCommitter
             foreach (Guid cardId in deletionPlan.CardIds)
                 _cardStore.Delete(cardId);
 
-            foreach (Note note in result.Notes)
+            var notesToCommit = result.Notes.ToDictionary(note => note.Id);
+            foreach (Guid noteId in result.NotesWithoutMappedField)
+            {
+                if (notesToCommit.TryGetValue(noteId, out Note? importedNote) &&
+                    _noteStore.Read(noteId) is { } existingNote)
+                {
+                    notesToCommit[noteId] = new Note(
+                        importedNote.Id,
+                        importedNote.Frontside,
+                        importedNote.Backside,
+                        importedNote.Type,
+                        existingNote.Notes);
+                }
+            }
+
+            foreach (Note note in notesToCommit.Values)
                 _noteStore.Upsert(note);
 
             foreach (Card importedCard in result.Cards)
             {
+                if (notesToCommit.TryGetValue(importedCard.NoteId, out Note? note))
+                    note.ApplyTo(importedCard);
                 Card? existingCard = _cardStore.Read(importedCard.Id);
                 if (existingCard is not null)
                     importedCard.PreserveProgressFrom(existingCard);

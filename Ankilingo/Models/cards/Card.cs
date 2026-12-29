@@ -14,7 +14,8 @@ public class Card
         string frontside,
         string backside,
         int templateIdx = 0,
-        int lapses = 0)
+        int lapses = 0,
+        string notes = "")
     {
         if (lapses < 0)
             throw new ArgumentOutOfRangeException(nameof(lapses), lapses, "Lapses cannot be negative.");
@@ -27,6 +28,7 @@ public class Card
         Backside = backside;
         TemplateIdx = templateIdx;
         Lapses = lapses;
+        Notes = notes ?? string.Empty;
     }
 
     public Guid Id { get; }
@@ -37,6 +39,7 @@ public class Card
 
     public string Frontside { get; }
     public string Backside { get; }
+    public string Notes { get; }
     public int TemplateIdx { get; }
 
     /// <summary>Number of lapses recorded while studying the card in standard mode.</summary>
@@ -44,17 +47,25 @@ public class Card
 
     public static Card Create(Note note, string frontside, string backside, int templateIdx = 0)
     {
-        return new Card(Guid.NewGuid(), note.Id, Progress.Create(), DateTimeOffset.UtcNow, frontside, backside, templateIdx);
+        return new Card(
+            Guid.NewGuid(),
+            note.Id,
+            Progress.Create(),
+            DateTimeOffset.UtcNow,
+            frontside,
+            backside,
+            templateIdx,
+            notes: note.Notes);
     }
 
     public Card WithProgress(Progress progress, DateTimeOffset dueUtc)
     {
-        return new Card(Id, NoteId, progress, dueUtc, Frontside, Backside, TemplateIdx, Lapses);
+        return new Card(Id, NoteId, progress, dueUtc, Frontside, Backside, TemplateIdx, Lapses, Notes);
     }
 
     public Card WithLapses(int lapses)
     {
-        return new Card(Id, NoteId, Progress, DueUtc, Frontside, Backside, TemplateIdx, lapses);
+        return new Card(Id, NoteId, Progress, DueUtc, Frontside, Backside, TemplateIdx, lapses, Notes);
     }
 
     internal void PreserveProgressFrom(Card storedCard)

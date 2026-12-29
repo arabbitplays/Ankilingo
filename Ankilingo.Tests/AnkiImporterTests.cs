@@ -134,6 +134,77 @@ public class AnkiImporterTests
     }
 
     [Test]
+    public void Map_UsesMappedNotesFieldForNotesAndCardsAndEmptyWhenUnmapped()
+    {
+        var stores = new InMemoryStores();
+        var mapper = new AnkiImportMapper(new ProgressService(), new AnkiIdMapper(stores));
+        AnkiModel mappedModel = new("m1", "Basic", ["Front", "Back", "Extra"])
+        {
+            NotesField = "Extra"
+        };
+        var source = new AnkiImportData(
+            [mappedModel],
+            [new AnkiSourceNote("n1", "m1", ["Front", "Back", "Additional info"])],
+            [
+                new AnkiSourceCard(
+                    "c1", "n1", "d1", Type: 0, Queue: 0, Due: 0, Interval: 0,
+                    Repetitions: 0, Lapses: 0, Ord: 0),
+            ],
+            [new AnkiSourceDeck("d1", "Languages")],
+            new DateTimeOffset(2026, 12, 22, 0, 0, 0, TimeSpan.Zero));
+
+        ImportResult result = mapper.Map(source);
+
+        Assert.That(result.Notes, Has.Count.EqualTo(1));
+        Assert.That(result.Notes[0].Notes, Is.EqualTo("Additional info"));
+        Assert.That(result.Cards[0].Notes, Is.EqualTo("Additional info"));
+
+        AnkiModel unmappedModel = new("m2", "Basic", ["Front", "Back", "Extra"]);
+        var unmappedSource = new AnkiImportData(
+            [unmappedModel],
+            [new AnkiSourceNote("n2", "m2", ["Front", "Back", "Additional info"])],
+            [
+                new AnkiSourceCard(
+                    "c2", "n2", "d2", Type: 0, Queue: 0, Due: 0, Interval: 0,
+                    Repetitions: 0, Lapses: 0, Ord: 0),
+            ],
+            [new AnkiSourceDeck("d2", "Languages")],
+            new DateTimeOffset(2026, 12, 22, 0, 0, 0, TimeSpan.Zero));
+
+        ImportResult unmappedResult = mapper.Map(unmappedSource);
+
+        Assert.That(unmappedResult.Notes[0].Notes, Is.Empty);
+        Assert.That(unmappedResult.Cards[0].Notes, Is.Empty);
+    }
+
+    [Test]
+    public void Map_CopiesMappedNotesToGeneratedReverseCard()
+    {
+        var stores = new InMemoryStores();
+        var mapper = new AnkiImportMapper(new ProgressService(), new AnkiIdMapper(stores));
+        AnkiModel model = new("m1", "Basic", ["Front", "Back", "Extra"])
+        {
+            Type = NoteType.BothDirections,
+            NotesField = "Extra"
+        };
+        var source = new AnkiImportData(
+            [model],
+            [new AnkiSourceNote("n1", "m1", ["Front", "Back", "Additional info"])],
+            [
+                new AnkiSourceCard(
+                    "c1", "n1", "d1", Type: 0, Queue: 0, Due: 0, Interval: 0,
+                    Repetitions: 0, Lapses: 0, Ord: 0),
+            ],
+            [new AnkiSourceDeck("d1", "Languages")],
+            new DateTimeOffset(2026, 12, 22, 0, 0, 0, TimeSpan.Zero));
+
+        ImportResult result = mapper.Map(source);
+
+        Assert.That(result.Cards, Has.Count.EqualTo(2));
+        Assert.That(result.Cards.All(card => card.Notes == "Additional info"), Is.True);
+    }
+
+    [Test]
     public void CommitToCollection_PersistsPendingAnkiIdMappings()
     {
         var stores = new InMemoryStores();

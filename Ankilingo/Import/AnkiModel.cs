@@ -12,6 +12,7 @@ public sealed class AnkiModel(string id, string name, IReadOnlyList<string> fiel
     public IReadOnlyList<string> Fields { get; } = fields;
     public string? FrontField { get; set; } = fields.ElementAtOrDefault(0);
     public string? BackField { get; set; } = fields.ElementAtOrDefault(1) ?? fields.ElementAtOrDefault(0);
+    public string? NotesField { get; set; }
     public NoteType Type { get; set; }
 }
 

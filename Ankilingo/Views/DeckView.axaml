@@ -35,6 +35,11 @@
                                 <TextBlock Text="{Binding Backside}"
                                            TextWrapping="Wrap"
                                            Opacity="0.75" />
+                                <TextBlock IsVisible="{Binding HasNotes}"
+                                           Text="{Binding Notes}"
+                                           TextWrapping="Wrap"
+                                           FontStyle="Italic"
+                                           Opacity="0.65" />
                                 <StackPanel Orientation="Horizontal" Spacing="4">
                                     <TextBlock Text="Interval:"
                                                FontSize="11"
