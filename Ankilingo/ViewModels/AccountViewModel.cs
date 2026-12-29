@@ -14,14 +14,15 @@ public partial class AccountViewModel : ViewModelBase
     private readonly AccountService? _accountService;
     private readonly ShoppingService? _shoppingService;
     private readonly Action? _goBack;
+    private readonly Action? _openShop;
     private AccountInfo _accountInfo;
 
-    public AccountViewModel() : this(null!, null!, null, null)
+    public AccountViewModel() : this(null!, null!, null, null, null)
     {
     }
 
     public AccountViewModel(AccountService accountService, AccountInfo accountInfo, Action? goBack = null)
-        : this(accountService, accountInfo, goBack, null)
+        : this(accountService, accountInfo, goBack, null, null)
     {
     }
 
@@ -30,11 +31,22 @@ public partial class AccountViewModel : ViewModelBase
         AccountInfo accountInfo,
         Action? goBack,
         ShoppingService? shoppingService)
+        : this(accountService, accountInfo, goBack, shoppingService, null)
+    {
+    }
+
+    public AccountViewModel(
+        AccountService accountService,
+        AccountInfo accountInfo,
+        Action? goBack,
+        ShoppingService? shoppingService,
+        Action? openShop)
     {
         _accountService = accountService;
         _accountInfo = accountInfo ?? throw new ArgumentNullException(nameof(accountInfo));
         _shoppingService = shoppingService ?? new ShoppingService();
         _goBack = goBack;
+        _openShop = openShop;
         DisplayedMonth = new DateOnly(accountInfo.Today.Year, accountInfo.Today.Month, 1);
         RebuildCalendar();
     }
@@ -123,6 +135,9 @@ public partial class AccountViewModel : ViewModelBase
 
     [RelayCommand]
     private void GoBack() => _goBack?.Invoke();
+
+    [RelayCommand]
+    private void OpenShop() => _openShop?.Invoke();
 
     [RelayCommand]
     private void BuyStreakFreeze()

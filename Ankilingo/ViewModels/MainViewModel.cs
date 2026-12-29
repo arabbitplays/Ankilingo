@@ -6,6 +6,7 @@ using Ankilingo.Models.collection;
 using Ankilingo.Models.matching;
 using Ankilingo.Models.progress;
 using Ankilingo.Models.session;
+using Ankilingo.Models.shop;
 using Ankilingo.Services.Helper;
 using Ankilingo.Util;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -25,6 +26,7 @@ public partial class MainViewModel : ViewModelBase
     private readonly MatchingService? _matchingService;
     private readonly AccountService? _accountService;
     private readonly ShoppingService? _shoppingService;
+    private readonly ShopFactory? _shopFactory;
     private readonly HelperService? _helperService;
     private readonly ProgramOptions _programOptions;
     private readonly TimeProvider _timeProvider;
@@ -56,7 +58,8 @@ public partial class MainViewModel : ViewModelBase
         ShoppingService? shoppingService = null,
         ProgramOptions? programOptions = null,
         TimeProvider? timeProvider = null,
-        HelperService? helperService = null)
+        HelperService? helperService = null,
+        ShopFactory? shopFactory = null)
     {
         _collectionService = collectionService;
         _progressService = progressService;
@@ -67,6 +70,7 @@ public partial class MainViewModel : ViewModelBase
         _matchingService = matchingService;
         _accountService = accountService;
         _shoppingService = shoppingService;
+        _shopFactory = shopFactory ?? (accountService is not null ? new ShopFactory(accountService) : null);
         _helperService = helperService;
         _deckMainViewModel = new DeckMainViewModel(
             collectionService,
@@ -273,13 +277,39 @@ public partial class MainViewModel : ViewModelBase
             return;
         }
 
-        CurrentViewModel = new AccountViewModel(_accountService, info, OpenLearning, _shoppingService);
+        CurrentViewModel = new AccountViewModel(_accountService, info, OpenLearning, _shoppingService, OpenShop);
+    }
+
+    private void OpenShop()
+    {
+        if (_accountService is null || _shopFactory is null || !IsLoggedIn)
+        {
+            return;
+        }
+
+        Account? account = _accountService.GetAccount();
+        if (account is null)
+        {
+            return;
+        }
+
+        CurrentViewModel = new ShopViewModel(
+            _shopFactory.CreateShop(account),
+            _accountService,
+            _helperService,
+            ShowAccount);
     }
 
     private void LogIn(AccountInfo info)
     {
         CurrentAccountName = info.Name;
         IsLoggedIn = true;
+        Account? account = _accountService?.GetAccount();
+        if (account is not null)
+        {
+            _helperService?.SetSpriteSet(account.SelectedHelperSkin);
+        }
+
         OpenLearning();
     }
 

@@ -1,0 +1,143 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Ankilingo.ViewModels"
+             x:Class="Ankilingo.Views.ShopView"
+             x:DataType="vm:ShopViewModel">
+
+    <Design.DataContext>
+        <vm:ShopViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="Border.itemCard">
+            <Setter Property="Background" Value="#FF282C34" />
+            <Setter Property="BorderBrush" Value="#FF3A404B" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="14,12" />
+        </Style>
+        <Style Selector="Border.itemCard.owned">
+            <Setter Property="BorderBrush" Value="#FF4CAF7A" />
+            <Setter Property="BorderThickness" Value="2" />
+        </Style>
+        <Style Selector="Border.itemCard.selected">
+            <Setter Property="BorderBrush" Value="#FF3F80ED" />
+            <Setter Property="BorderThickness" Value="2" />
+        </Style>
+        <Style Selector="Border.itemIcon">
+            <Setter Property="Width" Value="56" />
+            <Setter Property="Height" Value="56" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Background" Value="#FF22262D" />
+            <Setter Property="BorderBrush" Value="#FF3A404B" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="ClipToBounds" Value="True" />
+        </Style>
+        <Style Selector="Button.tab">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="#FF3A404B" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="14,7" />
+        </Style>
+        <Style Selector="Button.tab.active">
+            <Setter Property="Background" Value="#303F80ED" />
+            <Setter Property="BorderBrush" Value="#FF3F80ED" />
+        </Style>
+    </UserControl.Styles>
+
+    <DockPanel Margin="24" MaxWidth="640" HorizontalAlignment="Center">
+        <Grid DockPanel.Dock="Top"
+              ColumnDefinitions="Auto,*,Auto"
+              Margin="0,0,0,16">
+            <Button Grid.Column="0" Content="← Account" Command="{Binding GoBackCommand}" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1"
+                       Text="Shop"
+                       FontSize="24"
+                       FontWeight="Bold"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center" />
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <Border Width="26" Height="26" CornerRadius="13" Background="White" ClipToBounds="True">
+                    <Image Source="avares://Ankilingo/Assets/marx.jpeg" Stretch="UniformToFill" />
+                </Border>
+                <TextBlock Text="{Binding CoinsDisplay}" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </StackPanel>
+        </Grid>
+
+        <StackPanel DockPanel.Dock="Top"
+                    Orientation="Horizontal"
+                    Spacing="8"
+                    Margin="0,0,0,16">
+            <Button Classes="tab"
+                    Classes.active="{Binding IsSkinsTabSelected}"
+                    Content="Skins"
+                    Command="{Binding ShowSkinsCommand}" />
+            <Button Classes="tab"
+                    Classes.active="{Binding IsAccessoriesTabSelected}"
+                    Content="Accessories"
+                    Command="{Binding ShowAccessoriesCommand}" />
+            <Button Classes="tab"
+                    Classes.active="{Binding IsConsumablesTabSelected}"
+                    Content="Consumables"
+                    Command="{Binding ShowConsumablesCommand}" />
+        </StackPanel>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled">
+            <StackPanel>
+                <TextBlock Text="{Binding EmptyMessage}"
+                           Opacity="0.7"
+                           HorizontalAlignment="Center"
+                           Margin="0,24,0,0"
+                           IsVisible="{Binding !HasItems}" />
+                <ItemsControl ItemsSource="{Binding Items}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="10" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ShopItemViewModel">
+                            <Border Classes="itemCard"
+                                    Classes.owned="{Binding IsOwned}"
+                                    Classes.selected="{Binding IsSelected}"
+                                    Margin="0,0,0,10">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                                    <Border Grid.Column="0" Classes="itemIcon">
+                                        <Panel>
+                                            <TextBlock Text="{Binding Icon}"
+                                                       FontSize="22"
+                                                       HorizontalAlignment="Center"
+                                                       VerticalAlignment="Center"
+                                                       IsVisible="{Binding !HasPreview}" />
+                                            <Image Source="{Binding Preview}"
+                                                   Stretch="Uniform"
+                                                   Margin="4"
+                                                   IsVisible="{Binding HasPreview}"
+                                                   RenderOptions.BitmapInterpolationMode="None"
+                                                   RenderOptions.EdgeMode="Aliased" />
+                                        </Panel>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding DisplayName}"
+                                                   FontSize="16"
+                                                   FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding PrizeDisplay}"
+                                                   Opacity="0.85"
+                                                   Margin="0,4,0,0" />
+                                    </StackPanel>
+                                    <Button Grid.Column="2"
+                                            Content="{Binding ActionLabel}"
+                                            Command="{Binding BuyCommand}"
+                                            IsEnabled="{Binding IsActionEnabled}"
+                                            VerticalAlignment="Center"
+                                            MinWidth="86" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>
