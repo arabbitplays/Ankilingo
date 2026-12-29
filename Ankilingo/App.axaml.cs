@@ -1,3 +1,4 @@
+using System;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
@@ -12,6 +13,8 @@ public partial class App : Application
 {
     private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
 
+    public static IServiceProvider Services { get; private set; } = null!;
+
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
@@ -23,6 +26,7 @@ public partial class App : Application
         {
             var options = ProgramOptions.Parse(desktop.Args ?? []);
             var services = ServiceConfig.BuildServices(options);
+            Services = services;
             var mainViewModel = services.GetRequiredService<MainViewModel>();
             desktop.MainWindow = new MainWindow(mainViewModel);
             Logger.Info("Application started.");

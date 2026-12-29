@@ -6,18 +6,20 @@ using Ankilingo.Models.accounts;
 using Ankilingo.Models.backlog;
 using Ankilingo.Models.cards;
 using Ankilingo.Models.collection;
+using Ankilingo.Models.helper;
 using Ankilingo.Models.notes;
 using Ankilingo.Models.progress;
 
 namespace Ankilingo.Tests;
 
-internal sealed class InMemoryStores : ICardStore, INoteStore, IDeckStore, IAnkiIdStore, IAccountStore
+internal sealed class InMemoryStores : ICardStore, INoteStore, IDeckStore, IAnkiIdStore, IAccountStore, IMutedHelperStore
 {
     public Dictionary<Guid, Card> Cards { get; } = new();
     public Dictionary<Guid, Note> Notes { get; } = new();
     public Dictionary<Guid, Deck> Decks { get; } = new();
     public Dictionary<string, Guid> AnkiIds { get; } = new();
     public Dictionary<Guid, Account> Accounts { get; } = new();
+    public Dictionary<Guid, HashSet<string>> MutedHelpers { get; } = new();
 
     Card? ICardStore.Read(Guid id) => Cards.GetValueOrDefault(id);
 
@@ -61,6 +63,25 @@ internal sealed class InMemoryStores : ICardStore, INoteStore, IDeckStore, IAnki
     void IAccountStore.Upsert(Account account) => Accounts[account.Id] = account;
 
     void IAccountStore.Delete(Guid id) => Accounts.Remove(id);
+
+    IReadOnlySet<string> IMutedHelperStore.ReadMutedHelpers(Guid accountId) =>
+        MutedHelpers.TryGetValue(accountId, out HashSet<string>? helpers)
+            ? helpers
+            : new HashSet<string>();
+
+    bool IMutedHelperStore.IsMuted(Guid accountId, string helperId) =>
+        MutedHelpers.TryGetValue(accountId, out HashSet<string>? helpers) && helpers.Contains(helperId);
+
+    void IMutedHelperStore.AddMutedHelper(Guid accountId, string helperId)
+    {
+        if (!MutedHelpers.TryGetValue(accountId, out HashSet<string>? helpers))
+        {
+            helpers = new HashSet<string>();
+            MutedHelpers[accountId] = helpers;
+        }
+
+        helpers.Add(helperId);
+    }
 
     public AnkiImporter CreateImporter() => new(
         new ProgressService(),

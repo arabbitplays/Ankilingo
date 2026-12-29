@@ -119,6 +119,8 @@
         <Grid>
             <ContentControl Content="{Binding CurrentViewModel}" />
 
+            <views:HelperOverlay />
+
             <views:CelebrationOverlay DataContext="{Binding Celebration}" />
         </Grid>
     </DockPanel>

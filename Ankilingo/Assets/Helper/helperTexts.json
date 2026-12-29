@@ -1,0 +1,16 @@
+[
+  {
+    "Id": "lesson_halfway",
+    "CanBeMuted": true,
+    "ShowOnce": false,
+    "States": [
+      {
+        "Sprite": "SMILE",
+        "Text": "You're halfway through this lesson — keep going, you're doing great!",
+        "Buttons": [
+          { "Text": "Thanks", "Type": "CLOSE" }
+        ]
+      }
+    ]
+  }
+]

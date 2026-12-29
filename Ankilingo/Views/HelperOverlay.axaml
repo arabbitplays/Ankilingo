@@ -1,0 +1,47 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Ankilingo.Views.HelperOverlay"
+             HorizontalAlignment="Left"
+             VerticalAlignment="Bottom"
+             IsVisible="False">
+
+    <Border x:Name="Root"
+            Background="#EE202020"
+            BorderBrush="#FF6CEDED"
+            BorderThickness="1"
+            CornerRadius="12"
+            Margin="0,12,12,12"
+            Padding="12">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+            <Image x:Name="SpriteImage"
+                   Grid.Column="0"
+                   Width="96" Height="96"
+                   Stretch="Uniform"
+                   VerticalAlignment="Center"
+                   RenderOptions.BitmapInterpolationMode="None"
+                   RenderOptions.EdgeMode="Aliased" />
+
+            <Grid Grid.Column="1"
+                  RowDefinitions="*,Auto,Auto">
+                <TextBlock x:Name="TextBlock"
+                           Grid.Row="0"
+                           VerticalAlignment="Top"
+                           Foreground="White"
+                           TextWrapping="Wrap" />
+
+                <CheckBox x:Name="MuteCheckBox"
+                          Grid.Row="1"
+                          Content="Don't show again"
+                          Foreground="White"
+                          IsVisible="False"
+                          Margin="0,8,0,4" />
+
+                <WrapPanel x:Name="ButtonPanel"
+                           Grid.Row="2"
+                           Orientation="Horizontal"
+                           VerticalAlignment="Bottom"
+                           Margin="0,4,0,0" />
+            </Grid>
+        </Grid>
+    </Border>
+</UserControl>

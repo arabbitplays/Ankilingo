@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Ankilingo.Models.cards;
 using Ankilingo.Models.progress;
 using Ankilingo.Models.session;
+using Ankilingo.Services.Helper;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -15,10 +16,13 @@ public sealed record AnswerOption(string Label, TimeSpan Interval, IRelayCommand
 
 public partial class StandardGameViewModel : ViewModelBase
 {
+    private const string HalfwayHelperId = "lesson_halfway";
     private readonly SessionRunner? _runner;
     private readonly Action? _onFinished;
     private readonly bool _debugMode;
+    private readonly HelperService? _helperService;
     private Card? _currentCard;
+    private bool _halfwayHelperShown;
 
     public StandardGameViewModel()
     {
@@ -26,11 +30,16 @@ public partial class StandardGameViewModel : ViewModelBase
         StatusText = "No card available.";
     }
 
-    public StandardGameViewModel(SessionRunner runner, Action onFinished, ProgramOptions? options = null)
+    public StandardGameViewModel(
+        SessionRunner runner,
+        Action onFinished,
+        ProgramOptions? options = null,
+        HelperService? helperService = null)
     {
         _runner = runner;
         _onFinished = onFinished;
         _debugMode = options?.Debug ?? false;
+        _helperService = helperService;
         LoadNextCard();
     }
 
@@ -95,8 +104,25 @@ public partial class StandardGameViewModel : ViewModelBase
             return;
         }
 
+        TryShowHalfwayHelper();
         CardsAnswered?.Invoke();
         LoadNextCard();
+    }
+
+    private void TryShowHalfwayHelper()
+    {
+        if (_halfwayHelperShown || _helperService is null || _runner is null)
+        {
+            return;
+        }
+
+        if (ProgressPercent < 50)
+        {
+            return;
+        }
+
+        _halfwayHelperShown = true;
+        _helperService.Show(HalfwayHelperId);
     }
 
     [RelayCommand]

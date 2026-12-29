@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Ankilingo.Import;
 using Ankilingo.Models;
@@ -6,10 +7,14 @@ using Ankilingo.Models.accounts;
 using Ankilingo.Models.backlog;
 using Ankilingo.Models.cards;
 using Ankilingo.Models.collection;
+using Ankilingo.Models.helper;
 using Ankilingo.Models.matching;
 using Ankilingo.Models.notes;
 using Ankilingo.Models.progress;
 using Ankilingo.Models.session;
+using Ankilingo.Persistence;
+using Ankilingo.Services.Config;
+using Ankilingo.Services.Helper;
 using Ankilingo.Util;
 using Ankilingo.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
@@ -61,6 +66,13 @@ public static class ServiceConfig
             return store;
         });
 
+        services.AddSingleton<IMutedHelperStore>(_ =>
+        {
+            var store = new HelperStore(dbPath);
+            store.Initialize();
+            return store;
+        });
+
         services.AddSingleton<AnkiIdMapper>();
 
         services.AddSingleton(TimeProvider.System);
@@ -73,6 +85,16 @@ public static class ServiceConfig
         services.AddSingleton<CollectionService>();
         services.AddSingleton<SessionService>();
         services.AddSingleton<MatchingService>();
+
+        services.AddSingleton<IConfigLoader<List<HelperDto>>>(
+            _ => new JsonReadonlyConfigLoader<List<HelperDto>>(
+                Path.Combine("Assets", "Helper", "helperTexts.json")));
+        services.AddSingleton<HelperFactory>();
+        services.AddSingleton<HelperRepository>();
+        services.AddSingleton<GlobalHelperState>();
+        services.AddSingleton<HelperService>();
+        services.AddSingleton(provider => new Lazy<HelperService>(provider.GetRequiredService<HelperService>));
+
         services.AddSingleton<AnkiImportLoader>();
         services.AddSingleton<AnkiImportMapper>();
         services.AddSingleton<ImportCommitter>();

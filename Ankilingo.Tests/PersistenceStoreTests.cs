@@ -6,8 +6,10 @@ using Ankilingo.Models.accounts;
 using Ankilingo.Models.backlog;
 using Ankilingo.Models.cards;
 using Ankilingo.Models.collection;
+using Ankilingo.Models.helper;
 using Ankilingo.Models.notes;
 using Ankilingo.Models.progress;
+using Ankilingo.Persistence;
 using Microsoft.Data.Sqlite;
 using NUnit.Framework;
 
@@ -21,6 +23,7 @@ public class PersistenceStoreTests
     private DeckStore _deckStore = null!;
     private AnkiIdStore _ankiIdStore = null!;
     private AccountStore _accountStore = null!;
+    private HelperStore _helperStore = null!;
 
     [SetUp]
     public void SetUp()
@@ -31,12 +34,14 @@ public class PersistenceStoreTests
         _deckStore = new DeckStore(_dbPath);
         _ankiIdStore = new AnkiIdStore(_dbPath);
         _accountStore = new AccountStore(_dbPath);
+        _helperStore = new HelperStore(_dbPath);
 
         _cardStore.Initialize();
         _noteStore.Initialize();
         _deckStore.Initialize();
         _ankiIdStore.Initialize();
         _accountStore.Initialize();
+        _helperStore.Initialize();
     }
 
     [TearDown]
@@ -51,6 +56,35 @@ public class PersistenceStoreTests
                 File.Delete(path);
             }
         }
+    }
+
+    [Test]
+    public void MutedHelperStore_StoresMutedHelpersByAccountAndCascadesOnAccountDelete()
+    {
+        Account first = Account.Create("Alice");
+        Account second = Account.Create("Bob");
+        _accountStore.Upsert(first);
+        _accountStore.Upsert(second);
+
+        _helperStore.AddMutedHelper(first.Id, "lesson_halfway");
+        _helperStore.AddMutedHelper(first.Id, "lesson_halfway");
+        _helperStore.AddMutedHelper(second.Id, "other");
+
+        Assert.That(_helperStore.IsMuted(first.Id, "lesson_halfway"), Is.True);
+        Assert.That(_helperStore.IsMuted(first.Id, "other"), Is.False);
+        Assert.That(
+            _helperStore.ReadMutedHelpers(first.Id),
+            Is.EquivalentTo(new[] { "lesson_halfway" }));
+        Assert.That(
+            _helperStore.ReadMutedHelpers(second.Id),
+            Is.EquivalentTo(new[] { "other" }));
+
+        _accountStore.Delete(first.Id);
+
+        Assert.That(_helperStore.ReadMutedHelpers(first.Id), Is.Empty);
+        Assert.That(
+            _helperStore.ReadMutedHelpers(second.Id),
+            Is.EquivalentTo(new[] { "other" }));
     }
 
     [Test]

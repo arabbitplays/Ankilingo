@@ -6,6 +6,7 @@ using Ankilingo.Models.collection;
 using Ankilingo.Models.matching;
 using Ankilingo.Models.progress;
 using Ankilingo.Models.session;
+using Ankilingo.Services.Helper;
 using Ankilingo.Util;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -24,6 +25,7 @@ public partial class MainViewModel : ViewModelBase
     private readonly MatchingService? _matchingService;
     private readonly AccountService? _accountService;
     private readonly ShoppingService? _shoppingService;
+    private readonly HelperService? _helperService;
     private readonly ProgramOptions _programOptions;
     private readonly TimeProvider _timeProvider;
     private LearningViewModel? _learningViewModel;
@@ -53,7 +55,8 @@ public partial class MainViewModel : ViewModelBase
         MatchingService? matchingService = null,
         ShoppingService? shoppingService = null,
         ProgramOptions? programOptions = null,
-        TimeProvider? timeProvider = null)
+        TimeProvider? timeProvider = null,
+        HelperService? helperService = null)
     {
         _collectionService = collectionService;
         _progressService = progressService;
@@ -64,6 +67,7 @@ public partial class MainViewModel : ViewModelBase
         _matchingService = matchingService;
         _accountService = accountService;
         _shoppingService = shoppingService;
+        _helperService = helperService;
         _deckMainViewModel = new DeckMainViewModel(
             collectionService,
             OpenDeck,
@@ -195,7 +199,7 @@ public partial class MainViewModel : ViewModelBase
                     "Learning session complete!",
                     message);
             }
-        }, _programOptions);
+        }, _programOptions, _helperService);
 
         game.CardsAnswered += () => TryCheckStreak(runner);
         CurrentViewModel = game;
