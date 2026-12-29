@@ -16,6 +16,9 @@ public sealed class QuestFactory
     private static readonly Guid HardModeSessionsId = Guid.Parse("a1a6c9f0-0000-4000-8000-000000000007");
     private static readonly Guid HardModeCardsId = Guid.Parse("a1a6c9f0-0000-4000-8000-000000000008");
     private static readonly Guid FlawlessHardModeId = Guid.Parse("a1a6c9f0-0000-4000-8000-000000000009");
+    private static readonly Guid StandardCardsCompletedId = Guid.Parse("a1a6c9f0-0000-4000-8000-000000000010");
+    private static readonly Guid MatchingPairsMatchedId = Guid.Parse("a1a6c9f0-0000-4000-8000-000000000011");
+    private static readonly Guid HardModeCardsCompletedId = Guid.Parse("a1a6c9f0-0000-4000-8000-000000000012");
 
     public QuestRepository CreateRepository(Random? random = null)
     {
@@ -109,6 +112,30 @@ public sealed class QuestFactory
                                       && hardMode.FalseAnswers == 0
                     ? progress + 1
                     : progress,
+                QuestCategory.HardMode),
+            new Quest(
+                StandardCardsCompletedId,
+                "Steady Study",
+                "Complete 25 cards in standard learning sessions this week.",
+                new QuestReward(100),
+                25,
+                (message, progress) => message is StandardCardCompleted ? progress + 1 : progress,
+                QuestCategory.StandardSession),
+            new Quest(
+                MatchingPairsMatchedId,
+                "Matchmaker",
+                "Match 30 pairs this week.",
+                new QuestReward(120),
+                30,
+                (message, progress) => message is MatchingPairMatched ? progress + 1 : progress,
+                QuestCategory.MatchingSession),
+            new Quest(
+                HardModeCardsCompletedId,
+                "Hard Mode Grinder",
+                "Correctly complete 20 hard mode cards this week.",
+                new QuestReward(140),
+                20,
+                (message, progress) => message is HardModeCardCompleted ? progress + 1 : progress,
                 QuestCategory.HardMode),
         ];
     }

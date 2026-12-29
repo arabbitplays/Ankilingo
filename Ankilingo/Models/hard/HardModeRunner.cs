@@ -66,6 +66,7 @@ public class HardModeRunner
         }
 
         CompletedCards++;
+        _eventQueue?.Publish(new HardModeCardCompleted());
         if (IsFinished() && !_onFinishInvoked)
         {
             _onFinishInvoked = true;

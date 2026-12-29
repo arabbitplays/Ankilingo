@@ -81,7 +81,7 @@ public class QuestTests
         IReadOnlyList<Quest> quests = new QuestFactory().CreateQuests();
         Quest[] hardModeQuests = quests.Where(quest => quest.Category == QuestCategory.HardMode).ToArray();
 
-        Assert.That(hardModeQuests, Has.Length.EqualTo(3));
+        Assert.That(hardModeQuests, Has.Length.EqualTo(4));
         Assert.That(hardModeQuests.All(quest => quest.HandleEvent(new StandardSessionFinished(5, 0), 0) == 0), Is.True);
 
         Quest sessions = hardModeQuests.Single(quest => quest.Id == Guid.Parse("a1a6c9f0-0000-4000-8000-000000000007"));

@@ -94,6 +94,7 @@ public class SessionRunner
             // the card is completed and leaves the session
             CompletedCards++;
             _completedSinceNewCard++;
+            _eventQueue?.Publish(new StandardCardCompleted());
         }
 
         if (_session.IsComplete && !_onFinishInvoked)

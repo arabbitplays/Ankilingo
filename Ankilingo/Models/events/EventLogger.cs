@@ -19,6 +19,10 @@ public sealed class EventLogger
     {
         switch (message)
         {
+            case StandardCardCompleted:
+            case MatchingPairMatched:
+            case HardModeCardCompleted:
+                break;
             case StandardSessionFinished standardSession:
                 Logger.Info(
                     "Learning session finished: {0} cards learned, {1} lapses.",

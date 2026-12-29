@@ -60,6 +60,7 @@ public class MatchingRunner
 
         _session.MarkMatched(frontCardId);
         _currentStreak++;
+        _eventQueue?.Publish(new MatchingPairMatched());
         if (_session.IsFinished)
         {
             PublishFinished();
