@@ -14,6 +14,7 @@ namespace Ankilingo.Models.hard;
 public class HardModeService
 {
     private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
+    public const int CandidatePoolSize = 100;
     public const int MaxCardsPerSession = 10;
 
     private readonly CollectionService _collectionService;
@@ -48,7 +49,7 @@ public class HardModeService
     }
 
     /// <summary>
-    ///     Builds a session from up to ten cards with the highest lapse count from
+    ///     Randomly selects up to ten cards from the 100 highest-lapse cards in
     ///     unlocked decks, or returns null when there are no unlocked cards.
     /// </summary>
     public HardModeSession? CreateSession()
@@ -59,8 +60,18 @@ public class HardModeService
             .SelectMany(deck => deck.Cards)
             .DistinctBy(card => card.Id)
             .OrderByDescending(card => card.Lapses)
-            .Take(MaxCardsPerSession)
+            .Take(CandidatePoolSize)
             .ToArray();
+
+        // Shuffle the candidate pool so each session samples from the same
+        // highest-lapse group without always repeating the same cards.
+        for (int i = cards.Length - 1; i > 0; i--)
+        {
+            int j = _random.Next(i + 1);
+            (cards[i], cards[j]) = (cards[j], cards[i]);
+        }
+
+        cards = cards.Take(MaxCardsPerSession).ToArray();
 
         return cards.Length == 0 ? null : new HardModeSession(cards, _random);
     }

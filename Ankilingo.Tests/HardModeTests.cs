@@ -17,14 +17,14 @@ public class HardModeTests
     private static readonly DateTimeOffset Now = new(2026, 12, 25, 12, 0, 0, TimeSpan.Zero);
 
     [Test]
-    public void Service_SelectsTopTenLapsedCardsFromUnlockedDecksOnly()
+    public void Service_RandomlySelectsFromHundredMostLapsedUnlockedCards()
     {
         var stores = new InMemoryStores();
         var collectionService = new CollectionService(stores, stores);
         Deck unlocked = Deck.Create("Unlocked");
         unlocked.Unlock();
         var unlockedCards = new List<Card>();
-        for (int lapses = 0; lapses < 12; lapses++)
+        for (int lapses = 0; lapses < 112; lapses++)
         {
             Card card = MakeCard($"Front{lapses}", $"Back{lapses}", lapses);
             unlockedCards.Add(card);
@@ -41,11 +41,14 @@ public class HardModeTests
 
         var service = new HardModeService(collectionService, new Random(1));
         HardModeSession? session = service.CreateSession();
+        HardModeSession? nextSession = service.CreateSession();
 
         Assert.That(session, Is.Not.Null);
         Assert.That(session!.Cards, Has.Count.EqualTo(HardModeService.MaxCardsPerSession));
-        Assert.That(session.Cards.Select(card => card.Lapses).OrderByDescending(lapses => lapses),
-            Is.EqualTo(new[] { 11, 10, 9, 8, 7, 6, 5, 4, 3, 2 }));
+        Assert.That(session.Cards.All(card => card.Lapses >= 12), Is.True);
+        Assert.That(session.Cards.All(card => card.Lapses < 112), Is.True);
+        Assert.That(nextSession, Is.Not.Null);
+        Assert.That(nextSession!.Cards.Select(card => card.Id), Is.Not.EquivalentTo(session.Cards.Select(card => card.Id)));
         Assert.That(session.Cards.Any(card => card.Id == lockedHardest.Id), Is.False);
         Assert.That(session.Cards.All(card => unlockedCards.Contains(card)), Is.True);
     }
