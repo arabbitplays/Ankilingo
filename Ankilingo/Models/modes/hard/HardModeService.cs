@@ -19,20 +19,20 @@ public class HardModeService
     public const int MaxCardsPerSession = 10;
 
     private readonly CollectionService _collectionService;
-    private readonly EventMessageQueue? _eventQueue;
+    private readonly EventMessageQueue _eventQueue;
     private readonly Random _random;
-    private readonly SessionRewardService? _sessionRewardService;
+    private readonly SessionRewardService _sessionRewardService;
 
     public HardModeService(
         CollectionService collectionService,
-        Random? random = null,
-        EventMessageQueue? eventQueue = null,
-        SessionRewardService? sessionRewardService = null)
+        Random random,
+        EventMessageQueue eventQueue,
+        SessionRewardService sessionRewardService)
     {
         _collectionService = collectionService ?? throw new ArgumentNullException(nameof(collectionService));
-        _random = random ?? Random.Shared;
-        _eventQueue = eventQueue;
-        _sessionRewardService = sessionRewardService;
+        _random = random ?? throw new ArgumentNullException(nameof(random));
+        _eventQueue = eventQueue ?? throw new ArgumentNullException(nameof(eventQueue));
+        _sessionRewardService = sessionRewardService ?? throw new ArgumentNullException(nameof(sessionRewardService));
     }
 
     /// <summary>
@@ -51,7 +51,7 @@ public class HardModeService
         Logger.Info("Hard mode session started with {0} cards.", session.InitialCardCount);
         return new HardModeRunner(session, _eventQueue, () =>
         {
-            int rewardCoins = _sessionRewardService?.AwardHardModeSessionCompletion() ?? 0;
+            int rewardCoins = _sessionRewardService.AwardHardModeSessionCompletion();
             onFinish?.Invoke();
             return rewardCoins;
         });

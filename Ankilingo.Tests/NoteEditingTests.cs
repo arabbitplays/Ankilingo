@@ -209,8 +209,8 @@ public class NoteEditingTests
         Deck deck = CreateUnlockedDeck(stores, Now.AddMinutes(-2), Now.AddMinutes(-1));
         Card first = deck.Cards[0];
         Card second = deck.Cards[1];
-        var sessionService = new SessionService(collectionService, progressService, cardService, clock);
-        var matchingService = new MatchingService(collectionService, clock, new Random(1));
+        var sessionService = TestServiceConfig.CreateSessionService(collectionService, progressService, cardService, clock, stores);
+        var matchingService = TestServiceConfig.CreateMatchingService(collectionService, clock, new Random(1), stores);
         var main = new MainViewModel(
             collectionService,
             progressService,
@@ -277,9 +277,9 @@ public class NoteEditingTests
         var noteService = new NoteService(stores, stores);
 
         Deck deck = CreateUnlockedDeck(stores, Now, Now);
-        var sessionService = new SessionService(collectionService, progressService, cardService, clock);
-        var matchingService = new MatchingService(collectionService, clock, new Random(1));
-        var hardModeService = new HardModeService(collectionService, new Random(1));
+        var sessionService = TestServiceConfig.CreateSessionService(collectionService, progressService, cardService, clock, stores);
+        var matchingService = TestServiceConfig.CreateMatchingService(collectionService, clock, new Random(1), stores);
+        var hardModeService = TestServiceConfig.CreateHardModeService(collectionService, new Random(1), stores);
         var main = new MainViewModel(
             collectionService,
             progressService,

@@ -85,9 +85,36 @@ public static class ServiceConfig
             return store;
         });
 
-        services.AddSingleton<AnkiIdMapper>();
+        AddApplicationServices(
+            services,
+            options ?? new ProgramOptions(),
+            TimeProvider.System,
+            () => new Random(),
+            () => new Random(),
+            () => new Random());
 
-        services.AddSingleton(TimeProvider.System);
+        return BuildProvider(services);
+    }
+
+    /// <summary>Registers the shared application graph against pre-registered stores.</summary>
+    public static void AddApplicationServices(
+        IServiceCollection services,
+        ProgramOptions options,
+        TimeProvider timeProvider,
+        Func<Random> matchingRandomFactory,
+        Func<Random> hardModeRandomFactory,
+        Func<Random> questRandomFactory)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(timeProvider);
+        ArgumentNullException.ThrowIfNull(matchingRandomFactory);
+        ArgumentNullException.ThrowIfNull(hardModeRandomFactory);
+        ArgumentNullException.ThrowIfNull(questRandomFactory);
+
+        services.AddSingleton(options);
+        services.AddSingleton(timeProvider);
+        services.AddSingleton<AnkiIdMapper>();
         services.AddSingleton<EventMessageQueue>();
         services.AddSingleton<EventLogger>();
         services.AddSingleton<CardService>();
@@ -100,11 +127,20 @@ public static class ServiceConfig
         services.AddSingleton<CollectionService>();
         services.AddSingleton<SessionRewardService>();
         services.AddSingleton<SessionService>();
-        services.AddSingleton<MatchingService>();
-        services.AddSingleton<HardModeService>();
+        services.AddSingleton<MatchingService>(provider => new MatchingService(
+            provider.GetRequiredService<CollectionService>(),
+            provider.GetRequiredService<TimeProvider>(),
+            matchingRandomFactory(),
+            provider.GetRequiredService<EventMessageQueue>(),
+            provider.GetRequiredService<SessionRewardService>()));
+        services.AddSingleton<HardModeService>(provider => new HardModeService(
+            provider.GetRequiredService<CollectionService>(),
+            hardModeRandomFactory(),
+            provider.GetRequiredService<EventMessageQueue>(),
+            provider.GetRequiredService<SessionRewardService>()));
         services.AddSingleton<QuestFactory>();
         services.AddSingleton(provider =>
-            provider.GetRequiredService<QuestFactory>().CreateRepository());
+            provider.GetRequiredService<QuestFactory>().CreateRepository(questRandomFactory()));
         services.AddSingleton<QuestService>();
 
         services.AddSingleton<IConfigLoader<List<HelperDto>>>(
@@ -125,7 +161,12 @@ public static class ServiceConfig
             provider.GetRequiredService<ImportCommitter>(),
             provider.GetRequiredService<AnkiIdMapper>()));
         services.AddTransient<MainViewModel>();
+    }
 
+    /// <summary>Builds and initializes a provider after stores and services are registered.</summary>
+    public static ServiceProvider BuildProvider(IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
         ServiceProvider provider = services.BuildServiceProvider();
         EventMessageQueue eventQueue = provider.GetRequiredService<EventMessageQueue>();
         provider.GetRequiredService<EventLogger>().Subscribe(eventQueue);

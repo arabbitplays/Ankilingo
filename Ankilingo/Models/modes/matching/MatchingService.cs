@@ -22,23 +22,23 @@ public class MatchingService
     public static readonly TimeSpan DefaultTimeLimit = TimeSpan.FromSeconds(60);
 
     private readonly CollectionService _collectionService;
-    private readonly EventMessageQueue? _eventQueue;
+    private readonly EventMessageQueue _eventQueue;
     private readonly Random _random;
-    private readonly SessionRewardService? _sessionRewardService;
+    private readonly SessionRewardService _sessionRewardService;
     private readonly TimeProvider _timeProvider;
 
     public MatchingService(
         CollectionService collectionService,
-        TimeProvider? timeProvider = null,
-        Random? random = null,
-        EventMessageQueue? eventQueue = null,
-        SessionRewardService? sessionRewardService = null)
+        TimeProvider timeProvider,
+        Random random,
+        EventMessageQueue eventQueue,
+        SessionRewardService sessionRewardService)
     {
-        _collectionService = collectionService;
-        _timeProvider = timeProvider ?? TimeProvider.System;
-        _random = random ?? Random.Shared;
-        _eventQueue = eventQueue;
-        _sessionRewardService = sessionRewardService;
+        _collectionService = collectionService ?? throw new ArgumentNullException(nameof(collectionService));
+        _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
+        _random = random ?? throw new ArgumentNullException(nameof(random));
+        _eventQueue = eventQueue ?? throw new ArgumentNullException(nameof(eventQueue));
+        _sessionRewardService = sessionRewardService ?? throw new ArgumentNullException(nameof(sessionRewardService));
     }
 
     /// <summary>
@@ -58,7 +58,7 @@ public class MatchingService
         return new MatchingRunner(
             session,
             _eventQueue,
-            matchedPairs => _sessionRewardService?.AwardMatchingPairs(matchedPairs) ?? 0);
+            matchedPairs => _sessionRewardService.AwardMatchingPairs(matchedPairs));
     }
 
     /// <summary>

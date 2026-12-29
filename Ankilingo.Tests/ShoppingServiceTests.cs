@@ -142,8 +142,8 @@ public class ShoppingServiceTests
         var accountService = new AccountService(stores, clock);
         Account account = new Account(Guid.NewGuid(), "Alice", Streak.Empty, 50, 0);
         accountService.SaveAccount(account);
-        var sessionService = new SessionService(collectionService, progressService, cardService, clock, accountService);
-        var matchingService = new MatchingService(collectionService, clock, new Random(1));
+        var sessionService = TestServiceConfig.CreateSessionService(collectionService, progressService, cardService, clock, stores);
+        var matchingService = TestServiceConfig.CreateMatchingService(collectionService, clock, new Random(1), stores);
         var main = new MainViewModel(
             collectionService,
             progressService,
@@ -161,7 +161,7 @@ public class ShoppingServiceTests
 
         Assert.That(accountService.GetAccount()!.Coins, Is.EqualTo(150));
         Assert.That(main.Celebration.IsVisible, Is.True);
-        Assert.That(main.Celebration.Message, Does.Contain("+100 🪙"));
+        Assert.That(main.Celebration.Message, Does.Contain("+100 Marx"));
     }
 
     [Test]

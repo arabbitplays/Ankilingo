@@ -165,8 +165,14 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private void OpenLearning()
     {
-        if (_collectionService is null || _sessionService is null || _matchingService is null)
+        if (_collectionService is null)
         {
+            return;
+        }
+
+        if (_sessionService is null || _matchingService is null)
+        {
+            CurrentViewModel = _deckMainViewModel;
             return;
         }
 

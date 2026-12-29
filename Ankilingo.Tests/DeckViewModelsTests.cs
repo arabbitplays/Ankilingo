@@ -93,7 +93,7 @@ public class DeckViewModelsTests
     }
 
     [Test]
-    public void MainViewModel_OpensAndClosesImportPopup()
+    public void MainViewModel_OpensImportViewAndReturnsToDeckList()
     {
         var stores = new InMemoryStores();
         var importer = stores.CreateImporter();
@@ -103,12 +103,12 @@ public class DeckViewModelsTests
 
         ((ICommand)viewModel.OpenImportCommand).Execute(null);
 
-        Assert.That(viewModel.IsImportPopupOpen, Is.True);
+        Assert.That(viewModel.CurrentViewModel, Is.TypeOf<ImportViewModel>());
         Assert.That(viewModel.ImportDialogViewModel, Is.Not.Null);
 
         ((ICommand)viewModel.ImportDialogViewModel.CancelCommand).Execute(null);
 
-        Assert.That(viewModel.IsImportPopupOpen, Is.False);
+        Assert.That(viewModel.CurrentViewModel, Is.TypeOf<DeckMainViewModel>());
     }
 
     private static Collection CreateCollection(InMemoryStores stores, out Deck firstDeck, out Deck secondDeck)

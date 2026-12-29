@@ -58,8 +58,8 @@ public class CelebrationTests
         deck.AddCard(review);
         stores.Decks[deck.Id] = deck;
 
-        var sessionService = new SessionService(collectionService, progressService, cardService, clock);
-        var matchingService = new MatchingService(collectionService, clock, new Random(1));
+        var sessionService = TestServiceConfig.CreateSessionService(collectionService, progressService, cardService, clock, stores);
+        var matchingService = TestServiceConfig.CreateMatchingService(collectionService, clock, new Random(1), stores);
         var main = new MainViewModel(collectionService, progressService, null, sessionService, null, matchingService);
 
         main.OpenLearningCommand.Execute(null);
@@ -98,8 +98,8 @@ public class CelebrationTests
         }
         stores.Decks[deck.Id] = deck;
 
-        var sessionService = new SessionService(collectionService, progressService, cardService, clock);
-        var matchingService = new MatchingService(collectionService, clock, new Random(1));
+        var sessionService = TestServiceConfig.CreateSessionService(collectionService, progressService, cardService, clock, stores);
+        var matchingService = TestServiceConfig.CreateMatchingService(collectionService, clock, new Random(1), stores);
         var main = new MainViewModel(collectionService, progressService, null, sessionService, null, matchingService);
 
         main.OpenLearningCommand.Execute(null);
@@ -131,8 +131,8 @@ public class CelebrationTests
         }
         stores.Decks[deck.Id] = deck;
 
-        var sessionService = new SessionService(collectionService, progressService, cardService, clock);
-        var matchingService = new MatchingService(collectionService, clock, new Random(1));
+        var sessionService = TestServiceConfig.CreateSessionService(collectionService, progressService, cardService, clock, stores);
+        var matchingService = TestServiceConfig.CreateMatchingService(collectionService, clock, new Random(1), stores);
         var main = new MainViewModel(collectionService, progressService, null, sessionService, null, matchingService);
 
         main.OpenLearningCommand.Execute(null);

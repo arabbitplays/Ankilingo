@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Ankilingo.Models.accounts;
 using Ankilingo.Models.backlog;
 using Ankilingo.Models.cards;
 using Ankilingo.Models.collection;
@@ -16,13 +15,12 @@ public class SessionService
 {
     private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
     public const int DayStartHour = LocalDay.StartHour;
-    private readonly AccountService? _accountService;
     private readonly CardService _cardService;
 
     private readonly CollectionService _collectionService;
     private readonly int _maxCardsPerSession = 100;
-    private readonly EventMessageQueue? _eventQueue;
-    private readonly SessionRewardService? _sessionRewardService;
+    private readonly EventMessageQueue _eventQueue;
+    private readonly SessionRewardService _sessionRewardService;
 
     private readonly int _maxUntouchedCardsPerSession = 20;
     private readonly ProgressService _progressService;
@@ -34,21 +32,16 @@ public class SessionService
         CollectionService collectionService,
         ProgressService progressService,
         CardService cardService,
-        TimeProvider? timeProvider = null,
-        AccountService? accountService = null,
-        EventMessageQueue? eventQueue = null,
-        SessionRewardService? sessionRewardService = null)
+        TimeProvider timeProvider,
+        EventMessageQueue eventQueue,
+        SessionRewardService sessionRewardService)
     {
-        _progressService = progressService;
-        _cardService = cardService;
-        _collectionService = collectionService;
-        _timeProvider = timeProvider ?? TimeProvider.System;
-        _accountService = accountService;
-        _eventQueue = eventQueue;
-        _sessionRewardService = sessionRewardService
-                                ?? (accountService is not null
-                                    ? new SessionRewardService(accountService)
-                                    : null);
+        _progressService = progressService ?? throw new ArgumentNullException(nameof(progressService));
+        _cardService = cardService ?? throw new ArgumentNullException(nameof(cardService));
+        _collectionService = collectionService ?? throw new ArgumentNullException(nameof(collectionService));
+        _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
+        _eventQueue = eventQueue ?? throw new ArgumentNullException(nameof(eventQueue));
+        _sessionRewardService = sessionRewardService ?? throw new ArgumentNullException(nameof(sessionRewardService));
     }
 
     public bool IsCurrentSessionFinished()
@@ -86,9 +79,7 @@ public class SessionService
             _cardService,
             _timeProvider,
             eventQueue: _eventQueue,
-            onFinish: _sessionRewardService is null
-                ? null
-                : () => _sessionRewardService.AwardStandardSessionCompletion());
+            onFinish: _sessionRewardService.AwardStandardSessionCompletion);
         Logger.Info(
             "Learning session started for {0}: {1} review cards and {2} untouched cards.",
             session.CreatedDate,

@@ -43,7 +43,7 @@ public class LearningModeTests
         }
         stores.Decks[locked.Id] = locked;
 
-        var service = new MatchingService(collectionService, clock, new Random(1));
+        var service = TestServiceConfig.CreateMatchingService(collectionService, clock, new Random(1), stores);
         MatchingRunner? runner = service.CreateMatchingRunner();
 
         Assert.That(runner, Is.Not.Null);
@@ -78,8 +78,8 @@ public class LearningModeTests
         deck.AddCard(dueCard);
         stores.Decks[deck.Id] = deck;
 
-        var sessionService = new SessionService(collectionService, progressService, cardService, clock);
-        var matchingService = new MatchingService(collectionService, clock, new Random(1));
+        var sessionService = TestServiceConfig.CreateSessionService(collectionService, progressService, cardService, clock, stores);
+        var matchingService = TestServiceConfig.CreateMatchingService(collectionService, clock, new Random(1), stores);
 
         SessionRunner? standardRunner = null;
         MatchingRunner? matchingRunner = null;
@@ -117,8 +117,8 @@ public class LearningModeTests
         }
         stores.Decks[deck.Id] = deck;
 
-        var sessionService = new SessionService(collectionService, progressService, cardService, clock);
-        var matchingService = new MatchingService(collectionService, clock, new Random(1));
+        var sessionService = TestServiceConfig.CreateSessionService(collectionService, progressService, cardService, clock, stores);
+        var matchingService = TestServiceConfig.CreateMatchingService(collectionService, clock, new Random(1), stores);
         var main = new MainViewModel(collectionService, progressService, null, sessionService, null, matchingService);
 
         main.OpenLearningCommand.Execute(null);
@@ -182,7 +182,7 @@ public class LearningModeTests
         }
         stores.Decks[deck.Id] = deck;
 
-        MatchingRunner runner = new MatchingService(collectionService, clock, new Random(1))
+        MatchingRunner runner = TestServiceConfig.CreateMatchingService(collectionService, clock, new Random(1), stores)
             .CreateMatchingRunner()!;
 
         bool returned = false;

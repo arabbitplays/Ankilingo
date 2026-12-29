@@ -39,7 +39,7 @@ public class HardModeTests
         locked.AddCard(lockedHardest);
         stores.Decks[locked.Id] = locked;
 
-        var service = new HardModeService(collectionService, new Random(1));
+        var service = TestServiceConfig.CreateHardModeService(collectionService, new Random(1), stores);
         HardModeSession? session = service.CreateSession();
         HardModeSession? nextSession = service.CreateSession();
 
@@ -62,7 +62,7 @@ public class HardModeTests
         Card card = MakeCard("Front", "Back", 5);
         locked.AddCard(card);
         stores.Decks[locked.Id] = locked;
-        var service = new HardModeService(collectionService, new Random(1));
+        var service = TestServiceConfig.CreateHardModeService(collectionService, new Random(1), stores);
 
         Assert.That(service.CreateSession(), Is.Null);
         Assert.That(service.CreateRunner(), Is.Null);
@@ -211,9 +211,9 @@ public class HardModeTests
         deck.AddCard(card);
         stores.Decks[deck.Id] = deck;
 
-        var sessionService = new SessionService(collectionService, progressService, cardService, clock);
-        var matchingService = new MatchingService(collectionService, clock, new Random(1));
-        var hardModeService = new HardModeService(collectionService, new Random(1));
+        var sessionService = TestServiceConfig.CreateSessionService(collectionService, progressService, cardService, clock, stores);
+        var matchingService = TestServiceConfig.CreateMatchingService(collectionService, clock, new Random(1), stores);
+        var hardModeService = TestServiceConfig.CreateHardModeService(collectionService, new Random(1), stores);
         HardModeRunner? hardModeRunner = null;
         var viewModel = new LearningViewModel(
             sessionService,
@@ -246,9 +246,9 @@ public class HardModeTests
         deck.AddCard(card);
         stores.Decks[deck.Id] = deck;
 
-        var sessionService = new SessionService(collectionService, progressService, cardService, clock);
-        var matchingService = new MatchingService(collectionService, clock, new Random(1));
-        var hardModeService = new HardModeService(collectionService, new Random(1));
+        var sessionService = TestServiceConfig.CreateSessionService(collectionService, progressService, cardService, clock, stores);
+        var matchingService = TestServiceConfig.CreateMatchingService(collectionService, clock, new Random(1), stores);
+        var hardModeService = TestServiceConfig.CreateHardModeService(collectionService, new Random(1), stores);
         var main = new MainViewModel(
             collectionService,
             progressService,
@@ -287,9 +287,9 @@ public class HardModeTests
         deck.AddCard(card);
         stores.Decks[deck.Id] = deck;
 
-        var sessionService = new SessionService(collectionService, progressService, cardService, clock);
-        var matchingService = new MatchingService(collectionService, clock, new Random(1));
-        var hardModeService = new HardModeService(collectionService, new Random(1));
+        var sessionService = TestServiceConfig.CreateSessionService(collectionService, progressService, cardService, clock, stores);
+        var matchingService = TestServiceConfig.CreateMatchingService(collectionService, clock, new Random(1), stores);
+        var hardModeService = TestServiceConfig.CreateHardModeService(collectionService, new Random(1), stores);
         var main = new MainViewModel(
             collectionService,
             progressService,
