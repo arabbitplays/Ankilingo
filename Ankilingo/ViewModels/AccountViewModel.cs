@@ -1,7 +1,10 @@
 using System;
+using System.Collections.ObjectModel;
 using System.Globalization;
 using Ankilingo.Animations;
 using Ankilingo.Models.accounts;
+using Ankilingo.Models.quests;
+using Ankilingo.Services.Helper;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -10,9 +13,12 @@ namespace Ankilingo.ViewModels;
 public partial class AccountViewModel : ViewModelBase
 {
     public const int CalendarCellCount = 42;
+    public const string QuestRewardHelperId = "quest_reward";
 
     private readonly AccountService? _accountService;
     private readonly ShoppingService? _shoppingService;
+    private readonly QuestService? _questService;
+    private readonly HelperService? _helperService;
     private readonly Action? _goBack;
     private readonly Action? _openShop;
     private AccountInfo _accountInfo;
@@ -40,16 +46,31 @@ public partial class AccountViewModel : ViewModelBase
         AccountInfo accountInfo,
         Action? goBack,
         ShoppingService? shoppingService,
-        Action? openShop)
+        Action? openShop,
+        QuestService? questService = null,
+        HelperService? helperService = null)
     {
         _accountService = accountService;
         _accountInfo = accountInfo ?? throw new ArgumentNullException(nameof(accountInfo));
         _shoppingService = shoppingService ?? new ShoppingService();
+        _questService = questService;
+        _helperService = helperService;
         _goBack = goBack;
         _openShop = openShop;
         DisplayedMonth = new DateOnly(accountInfo.Today.Year, accountInfo.Today.Month, 1);
         RebuildCalendar();
+        RefreshQuests();
     }
+
+    public ObservableCollection<QuestItemViewModel> Quests { get; } = [];
+    public bool HasQuests => Quests.Count > 0;
+    public int DaysUntilReset => _questService?.DaysUntilReset ?? 0;
+    public string QuestResetText => DaysUntilReset switch
+    {
+        <= 0 => "Quests reset today",
+        1 => "Quests reset in 1 day",
+        _ => $"Quests reset in {DaysUntilReset} days",
+    };
 
     [ObservableProperty]
     private DateOnly _displayedMonth;
@@ -106,6 +127,7 @@ public partial class AccountViewModel : ViewModelBase
             OnPropertyChanged(nameof(HasMaxStreakFreezes));
             OnPropertyChanged(nameof(CanBuyStreakFreeze));
             RebuildCalendar();
+            RefreshQuests();
         }
     }
 
@@ -160,6 +182,40 @@ public partial class AccountViewModel : ViewModelBase
         OnPropertyChanged(nameof(MonthTitle));
         OnPropertyChanged(nameof(CanGoToPreviousMonth));
         OnPropertyChanged(nameof(CanGoToNextMonth));
+    }
+
+    private void RefreshQuests()
+    {
+        Quests.Clear();
+        if (_questService is not null)
+        {
+            foreach (QuestInstance instance in _questService.GetOrCreateCurrentInstances())
+            {
+                Quests.Add(new QuestItemViewModel(instance, ClaimQuestReward));
+            }
+        }
+
+        OnPropertyChanged(nameof(HasQuests));
+        OnPropertyChanged(nameof(DaysUntilReset));
+        OnPropertyChanged(nameof(QuestResetText));
+    }
+
+    private void ClaimQuestReward(QuestItemViewModel item)
+    {
+        if (_questService is null || _accountService is null)
+        {
+            return;
+        }
+
+        QuestReward? reward = _questService.ClaimReward(item.Instance);
+        if (reward is null)
+        {
+            return;
+        }
+
+        _accountService.AddCoins(reward.Coins);
+        _helperService?.Show(QuestRewardHelperId);
+        Refresh();
     }
 
     private void RebuildCalendar()

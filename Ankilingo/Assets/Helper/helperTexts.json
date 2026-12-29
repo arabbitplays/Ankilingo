@@ -12,5 +12,19 @@
         ]
       }
     ]
+  },
+  {
+    "Id": "quest_reward",
+    "CanBeMuted": false,
+    "ShowOnce": false,
+    "States": [
+      {
+        "Sprite": "XD",
+        "Text": "Congratulations, you completed a quest! Amazing work!",
+        "Buttons": [
+          { "Text": "Awesome!", "Type": "CLOSE" }
+        ]
+      }
+    ]
   }
 ]

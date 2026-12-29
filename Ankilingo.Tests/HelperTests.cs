@@ -18,20 +18,25 @@ namespace Ankilingo.Tests;
 public class HelperTests
 {
     [Test]
-    public void ShippedHelperDefinition_LoadsSingleLessonHalfwayHelper()
+    public void ShippedHelperDefinitions_LoadLessonHalfwayAndQuestRewardHelpers()
     {
         var loader = new JsonReadonlyConfigLoader<List<HelperDto>>(
             Path.Combine("Assets", "Helper", "helperTexts.json"));
 
         List<HelperDto> helpers = loader.Load();
 
-        Assert.That(helpers, Has.Count.EqualTo(1));
-        HelperDto helper = helpers.Single();
-        Assert.That(helper.Id, Is.EqualTo("lesson_halfway"));
-        Assert.That(helper.States, Has.Length.EqualTo(1));
-        Assert.That(helper.States[0].Sprite, Is.EqualTo(SpriteType.SMILE));
-        Assert.That(helper.States[0].Text, Is.Not.Empty);
-        Assert.That(helper.States[0].Buttons.Single().Type, Is.EqualTo(ButtonType.CLOSE));
+        Assert.That(helpers, Has.Count.EqualTo(2));
+        HelperDto halfway = helpers.Single(helper => helper.Id == "lesson_halfway");
+        Assert.That(halfway.States, Has.Length.EqualTo(1));
+        Assert.That(halfway.States[0].Sprite, Is.EqualTo(SpriteType.SMILE));
+        Assert.That(halfway.States[0].Text, Is.Not.Empty);
+        Assert.That(halfway.States[0].Buttons.Single().Type, Is.EqualTo(ButtonType.CLOSE));
+
+        HelperDto questReward = helpers.Single(helper => helper.Id == "quest_reward");
+        Assert.That(questReward.States, Has.Length.EqualTo(1));
+        Assert.That(questReward.States[0].Sprite, Is.EqualTo(SpriteType.XD));
+        Assert.That(questReward.States[0].Text, Does.Contain("Congratulations"));
+        Assert.That(questReward.States[0].Buttons.Single().Type, Is.EqualTo(ButtonType.CLOSE));
     }
 
     [Test]

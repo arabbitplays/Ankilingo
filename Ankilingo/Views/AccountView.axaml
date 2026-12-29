@@ -60,6 +60,50 @@
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Opacity" Value="0.7" />
         </Style>
+        <Style Selector="Button.questRow">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+        <Style Selector="Button.questRow:disabled">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="Border.questCard">
+            <Setter Property="Background" Value="#FF282C34" />
+            <Setter Property="BorderBrush" Value="#FF3A404B" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="12" />
+        </Style>
+        <Style Selector="Border.questCard.claimable">
+            <Setter Property="BorderBrush" Value="#FF4CAF7A" />
+            <Setter Property="BorderThickness" Value="2" />
+        </Style>
+        <Style Selector="Border.questCard.claimed">
+            <Setter Property="Opacity" Value="0.65" />
+        </Style>
+        <Style Selector="Border.questIcon">
+            <Setter Property="Width" Value="64" />
+            <Setter Property="Height" Value="64" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Background" Value="#FF22262D" />
+            <Setter Property="BorderBrush" Value="#FF3A404B" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="ClipToBounds" Value="True" />
+        </Style>
+        <Style Selector="Border.questStatus">
+            <Setter Property="Background" Value="#FF2F353F" />
+            <Setter Property="BorderBrush" Value="#FF3A404B" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="8,4" />
+        </Style>
+        <Style Selector="Border.questStatus.claimable">
+            <Setter Property="Background" Value="#FF1D4D36" />
+            <Setter Property="BorderBrush" Value="#FF4CAF7A" />
+        </Style>
     </UserControl.Styles>
 
     <DockPanel Margin="24" MaxWidth="640" HorizontalAlignment="Center">
@@ -131,7 +175,7 @@
                 <StackPanel Spacing="4">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <Border Width="26" Height="26" CornerRadius="13" Background="White" ClipToBounds="True">
-                            <Image Source="avares://Ankilingo/Assets/marx.jpeg" Stretch="UniformToFill" />
+                            <Image Source="avares://Ankilingo/Assets/Icons/coin.jpeg" Stretch="UniformToFill" />
                         </Border>
                         <TextBlock Classes="statLabel" Text="Marx" VerticalAlignment="Center" />
                     </StackPanel>
@@ -202,6 +246,102 @@
                 </ItemsControl>
             </StackPanel>
             </Border>
+
+            <StackPanel Margin="0,20,0,8"
+                        Spacing="10"
+                        IsVisible="{Binding HasQuests}">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="Weekly Quests"
+                               FontSize="20"
+                               FontWeight="Bold"
+                               VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1"
+                               Text="{Binding QuestResetText}"
+                               FontSize="13"
+                               Opacity="0.75"
+                               VerticalAlignment="Center" />
+                </Grid>
+
+                <ItemsControl ItemsSource="{Binding Quests}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="10" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:QuestItemViewModel">
+                            <Button Classes="questRow"
+                                    Command="{Binding ClaimCommand}"
+                                    IsEnabled="{Binding CanClaimReward}">
+                                <Border Classes="questCard"
+                                        Classes.claimable="{Binding CanClaimReward}"
+                                        Classes.claimed="{Binding RewardClaimed}">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                                        <Border Grid.Column="0" Classes="questIcon">
+                                            <Panel>
+                                                <Image Source="avares://Ankilingo/Assets/Icons/std_game.jpeg"
+                                                       Stretch="Uniform"
+                                                       IsVisible="{Binding IsStandardSession}" />
+                                                <Image Source="avares://Ankilingo/Assets/Icons/matching_game.jpeg"
+                                                       Stretch="Uniform"
+                                                       IsVisible="{Binding IsMatchingSession}" />
+                                            </Panel>
+                                        </Border>
+
+                                        <StackPanel Grid.Column="1"
+                                                    Spacing="3"
+                                                    VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding DisplayName}"
+                                                       FontSize="16"
+                                                       FontWeight="SemiBold" />
+                                            <TextBlock Text="{Binding Description}"
+                                                       FontSize="12"
+                                                       Opacity="0.8"
+                                                       TextWrapping="Wrap" />
+                                            <ProgressBar Minimum="0"
+                                                         Maximum="{Binding Goal}"
+                                                         Value="{Binding Progress}"
+                                                         Height="6"
+                                                         Margin="0,6,0,0" />
+                                            <TextBlock Text="{Binding ProgressDisplay}"
+                                                       FontSize="11"
+                                                       Opacity="0.7" />
+                                        </StackPanel>
+
+                                        <StackPanel Grid.Column="2"
+                                                    Spacing="6"
+                                                    VerticalAlignment="Center"
+                                                    HorizontalAlignment="Right">
+                                            <StackPanel Orientation="Horizontal"
+                                                        Spacing="5"
+                                                        HorizontalAlignment="Right">
+                                                <Border Width="20"
+                                                        Height="20"
+                                                        CornerRadius="10"
+                                                        Background="White"
+                                                        ClipToBounds="True">
+                                                    <Image Source="avares://Ankilingo/Assets/Icons/coin.jpeg"
+                                                           Stretch="UniformToFill" />
+                                                </Border>
+                                                <TextBlock Text="{Binding RewardDisplay}"
+                                                           FontWeight="SemiBold"
+                                                           VerticalAlignment="Center" />
+                                            </StackPanel>
+                                            <Border Classes="questStatus"
+                                                    Classes.claimable="{Binding CanClaimReward}"
+                                                    HorizontalAlignment="Right">
+                                                <TextBlock Text="{Binding StatusText}"
+                                                           FontSize="12"
+                                                           FontWeight="SemiBold" />
+                                            </Border>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
           </StackPanel>
         </ScrollViewer>
     </DockPanel>

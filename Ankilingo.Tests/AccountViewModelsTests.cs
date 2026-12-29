@@ -1,10 +1,16 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Windows.Input;
 using Ankilingo.Models.accounts;
 using Ankilingo.Models.collection;
+using Ankilingo.Models.events;
+using Ankilingo.Models.helper;
 using Ankilingo.Models.progress;
+using Ankilingo.Models.quests;
+using Ankilingo.Services.Config;
+using Ankilingo.Services.Helper;
 using Ankilingo.ViewModels;
 
 namespace Ankilingo.Tests;
@@ -136,6 +142,143 @@ public class AccountViewModelsTests
 
         ((ICommand)viewModel.NextMonthCommand).Execute(null);
         Assert.That(viewModel.MonthTitle, Does.Contain("December"));
+    }
+
+    [Test]
+    public void AccountViewModel_ShowsQuestsAndClaimsFinishedRewardWithHelperPopup()
+    {
+        var stores = new InMemoryStores();
+        var clock = new FixedLocalTimeProvider(Now);
+        var accountService = new AccountService(stores, clock);
+        Account account = accountService.CreateAccount("Alice");
+        var queue = new EventMessageQueue();
+        var questService = new QuestService(CreateQuestRepository(), stores, clock, queue);
+        questService.GetOrCreateCurrentInstances();
+        queue.Publish(new StandardSessionFinished(10, 0));
+
+        var helperState = new GlobalHelperState();
+        HelperService helperService = CreateHelperService(helperState, accountService, stores);
+        AccountInfo info = accountService.GetAccountInfo(account)!;
+        var viewModel = new AccountViewModel(
+            accountService,
+            info,
+            null,
+            new ShoppingService(),
+            null,
+            questService,
+            helperService);
+
+        Assert.That(viewModel.HasQuests, Is.True);
+        Assert.That(viewModel.Quests, Has.Count.EqualTo(3));
+        Assert.That(viewModel.DaysUntilReset, Is.EqualTo(3));
+        Assert.That(viewModel.QuestResetText, Is.EqualTo("Quests reset in 3 days"));
+        Assert.That(viewModel.Quests.Any(quest => quest.IsStandardSession), Is.True);
+        Assert.That(viewModel.Quests.Any(quest => quest.IsMatchingSession), Is.True);
+
+        QuestItemViewModel finished = viewModel.Quests.Single(quest => quest.DisplayName == "Learn cards");
+        Assert.That(finished.IsFinished, Is.True);
+        Assert.That(finished.CanClaimReward, Is.True);
+        Assert.That(finished.RewardDisplay, Is.EqualTo("50 Marx"));
+        Assert.That(finished.ProgressDisplay, Is.EqualTo("10 / 10"));
+        Assert.That(finished.StatusText, Is.EqualTo("Claim reward"));
+        Assert.That(helperState.Current, Is.Null);
+
+        QuestItemViewModel inProgress = viewModel.Quests.Single(quest => quest.DisplayName == "Match pairs");
+        Assert.That(inProgress.CanClaimReward, Is.False);
+        Assert.That(((ICommand)inProgress.ClaimCommand).CanExecute(null), Is.False);
+        ((ICommand)inProgress.ClaimCommand).Execute(null);
+        Assert.That(accountService.GetAccount()!.Coins, Is.Zero);
+        Assert.That(helperState.Current, Is.Null);
+
+        ((ICommand)finished.ClaimCommand).Execute(null);
+
+        Assert.That(accountService.GetAccount()!.Coins, Is.EqualTo(50));
+        Assert.That(viewModel.Coins, Is.EqualTo(50));
+        Assert.That(helperState.Current, Is.Not.Null);
+        Assert.That(helperState.Current!.Id, Is.EqualTo(AccountViewModel.QuestRewardHelperId));
+
+        QuestItemViewModel claimed = viewModel.Quests.Single(quest => quest.DisplayName == "Learn cards");
+        Assert.That(claimed.RewardClaimed, Is.True);
+        Assert.That(claimed.CanClaimReward, Is.False);
+        Assert.That(claimed.StatusText, Is.EqualTo("Claimed"));
+
+        ((ICommand)claimed.ClaimCommand).Execute(null);
+        Assert.That(accountService.GetAccount()!.Coins, Is.EqualTo(50));
+    }
+
+    [Test]
+    public void MainViewModel_ShowsWeeklyQuestsInAccountView()
+    {
+        var stores = new InMemoryStores();
+        var clock = new FixedLocalTimeProvider(Now);
+        var accountService = new AccountService(stores, clock);
+        accountService.CreateAccount("Alice");
+        var questService = new QuestService(CreateQuestRepository(), stores, clock, new EventMessageQueue());
+        HelperService helperService = CreateHelperService(new GlobalHelperState(), accountService, stores);
+        var main = new MainViewModel(
+            new CollectionService(stores, stores),
+            new ProgressService(),
+            null,
+            null,
+            accountService,
+            helperService: helperService,
+            questService: questService);
+
+        ((ICommand)main.ShowAccountCommand).Execute(null);
+
+        Assert.That(main.CurrentViewModel, Is.TypeOf<AccountViewModel>());
+        var accountView = (AccountViewModel)main.CurrentViewModel;
+        Assert.That(accountView.Quests, Has.Count.EqualTo(3));
+        Assert.That(accountView.DaysUntilReset, Is.EqualTo(3));
+    }
+
+    private static QuestRepository CreateQuestRepository()
+    {
+        return new QuestRepository(
+        [
+            new Quest(
+                Guid.NewGuid(),
+                "Learn cards",
+                "Learn cards.",
+                new QuestReward(50),
+                10,
+                (message, progress) => message is StandardSessionFinished standard
+                    ? progress + standard.LearnedCards
+                    : progress,
+                QuestCategory.StandardSession),
+            new Quest(
+                Guid.NewGuid(),
+                "Match pairs",
+                "Match pairs.",
+                new QuestReward(30),
+                5,
+                (message, progress) => message is MatchingSessionFinished matching
+                    ? progress + matching.MatchedCards
+                    : progress,
+                QuestCategory.MatchingSession),
+            new Quest(
+                Guid.NewGuid(),
+                "Finish sessions",
+                "Finish sessions.",
+                new QuestReward(40),
+                2,
+                (message, progress) => message is StandardSessionFinished ? progress + 1 : progress,
+                QuestCategory.StandardSession),
+        ], new Random(1));
+    }
+
+    private static HelperService CreateHelperService(
+        GlobalHelperState state,
+        AccountService accountService,
+        InMemoryStores stores)
+    {
+        HelperService? helperService = null;
+        var factory = new HelperFactory(new Lazy<HelperService>(() => helperService!));
+        var loader = new JsonReadonlyConfigLoader<List<HelperDto>>(
+            Path.Combine("Assets", "Helper", "helperTexts.json"));
+        var repository = new HelperRepository(loader, factory);
+        helperService = new HelperService(repository, state, stores, accountService);
+        return helperService;
     }
 
     private static Dictionary<int, CalendarDayViewModel> ToMonthDays(AccountViewModel viewModel, int year, int month)

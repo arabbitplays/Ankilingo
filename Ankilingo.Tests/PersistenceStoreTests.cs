@@ -102,14 +102,14 @@ public class PersistenceStoreTests
         _questStore.SaveWeek(weekStart,
         [
             new StoredQuestInstance(firstId, 3),
-            new StoredQuestInstance(secondId, 5),
+            new StoredQuestInstance(secondId, 5, RewardClaimed: true),
         ]);
         _questStore.SaveWeek(otherWeek, [new StoredQuestInstance(firstId, 7)]);
 
         Assert.That(_questStore.ReadWeek(weekStart), Is.EquivalentTo(new[]
         {
             new StoredQuestInstance(firstId, 3),
-            new StoredQuestInstance(secondId, 5),
+            new StoredQuestInstance(secondId, 5, RewardClaimed: true),
         }));
         Assert.That(_questStore.ReadWeek(otherWeek), Is.EquivalentTo(new[]
         {

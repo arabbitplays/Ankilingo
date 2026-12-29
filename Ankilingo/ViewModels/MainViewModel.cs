@@ -5,6 +5,7 @@ using Ankilingo.Models.accounts;
 using Ankilingo.Models.collection;
 using Ankilingo.Models.matching;
 using Ankilingo.Models.progress;
+using Ankilingo.Models.quests;
 using Ankilingo.Models.session;
 using Ankilingo.Models.shop;
 using Ankilingo.Services.Helper;
@@ -28,6 +29,7 @@ public partial class MainViewModel : ViewModelBase
     private readonly ShoppingService? _shoppingService;
     private readonly ShopFactory? _shopFactory;
     private readonly HelperService? _helperService;
+    private readonly QuestService? _questService;
     private readonly ProgramOptions _programOptions;
     private readonly TimeProvider _timeProvider;
     private LearningViewModel? _learningViewModel;
@@ -59,7 +61,8 @@ public partial class MainViewModel : ViewModelBase
         ProgramOptions? programOptions = null,
         TimeProvider? timeProvider = null,
         HelperService? helperService = null,
-        ShopFactory? shopFactory = null)
+        ShopFactory? shopFactory = null,
+        QuestService? questService = null)
     {
         _collectionService = collectionService;
         _progressService = progressService;
@@ -72,6 +75,7 @@ public partial class MainViewModel : ViewModelBase
         _shoppingService = shoppingService;
         _shopFactory = shopFactory ?? (accountService is not null ? new ShopFactory(accountService) : null);
         _helperService = helperService;
+        _questService = questService;
         _deckMainViewModel = new DeckMainViewModel(
             collectionService,
             OpenDeck,
@@ -277,7 +281,14 @@ public partial class MainViewModel : ViewModelBase
             return;
         }
 
-        CurrentViewModel = new AccountViewModel(_accountService, info, OpenLearning, _shoppingService, OpenShop);
+        CurrentViewModel = new AccountViewModel(
+            _accountService,
+            info,
+            OpenLearning,
+            _shoppingService,
+            OpenShop,
+            _questService,
+            _helperService);
     }
 
     private void OpenShop()
@@ -310,6 +321,7 @@ public partial class MainViewModel : ViewModelBase
             _helperService?.SetSpriteSet(account.SelectedHelperSkin);
         }
 
+        _questService?.GetOrCreateCurrentInstances();
         OpenLearning();
     }
 

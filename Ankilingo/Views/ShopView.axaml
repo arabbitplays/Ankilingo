@@ -58,7 +58,7 @@
                        VerticalAlignment="Center" />
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                 <Border Width="26" Height="26" CornerRadius="13" Background="White" ClipToBounds="True">
-                    <Image Source="avares://Ankilingo/Assets/marx.jpeg" Stretch="UniformToFill" />
+                    <Image Source="avares://Ankilingo/Assets/Icons/coin.jpeg" Stretch="UniformToFill" />
                 </Border>
                 <TextBlock Text="{Binding CoinsDisplay}" FontWeight="SemiBold" VerticalAlignment="Center" />
             </StackPanel>
