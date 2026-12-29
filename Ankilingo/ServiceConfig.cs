@@ -12,6 +12,7 @@ using Ankilingo.Models.helper;
 using Ankilingo.Models.matching;
 using Ankilingo.Models.notes;
 using Ankilingo.Models.progress;
+using Ankilingo.Models.quests;
 using Ankilingo.Models.session;
 using Ankilingo.Models.shop;
 using Ankilingo.Persistence;
@@ -76,9 +77,18 @@ public static class ServiceConfig
             return store;
         });
 
+        services.AddSingleton<IQuestStore>(_ =>
+        {
+            var store = new QuestStore(dbPath);
+            store.Initialize();
+            return store;
+        });
+
         services.AddSingleton<AnkiIdMapper>();
 
         services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<EventMessageQueue>();
+        services.AddSingleton<EventLogger>();
         services.AddSingleton<CardService>();
         services.AddSingleton<NoteService>();
         services.AddSingleton<AccountService>();
@@ -89,6 +99,10 @@ public static class ServiceConfig
         services.AddSingleton<CollectionService>();
         services.AddSingleton<SessionService>();
         services.AddSingleton<MatchingService>();
+        services.AddSingleton<QuestFactory>();
+        services.AddSingleton(provider =>
+            provider.GetRequiredService<QuestFactory>().CreateRepository());
+        services.AddSingleton<QuestService>();
 
         services.AddSingleton<IConfigLoader<List<HelperDto>>>(
             _ => new JsonReadonlyConfigLoader<List<HelperDto>>(
@@ -110,7 +124,9 @@ public static class ServiceConfig
         services.AddTransient<MainViewModel>();
 
         ServiceProvider provider = services.BuildServiceProvider();
-        provider.GetRequiredService<EventLogger>().Subscribe(provider.GetRequiredService<EventMessageQueue>());
+        EventMessageQueue eventQueue = provider.GetRequiredService<EventMessageQueue>();
+        provider.GetRequiredService<EventLogger>().Subscribe(eventQueue);
+        provider.GetRequiredService<QuestService>().GetOrCreateCurrentInstances();
         return provider;
     }
 

@@ -9,10 +9,11 @@ using Ankilingo.Models.collection;
 using Ankilingo.Models.helper;
 using Ankilingo.Models.notes;
 using Ankilingo.Models.progress;
+using Ankilingo.Models.quests;
 
 namespace Ankilingo.Tests;
 
-internal sealed class InMemoryStores : ICardStore, INoteStore, IDeckStore, IAnkiIdStore, IAccountStore, IMutedHelperStore
+internal sealed class InMemoryStores : ICardStore, INoteStore, IDeckStore, IAnkiIdStore, IAccountStore, IMutedHelperStore, IQuestStore
 {
     public Dictionary<Guid, Card> Cards { get; } = new();
     public Dictionary<Guid, Note> Notes { get; } = new();
@@ -20,6 +21,7 @@ internal sealed class InMemoryStores : ICardStore, INoteStore, IDeckStore, IAnki
     public Dictionary<string, Guid> AnkiIds { get; } = new();
     public Dictionary<Guid, Account> Accounts { get; } = new();
     public Dictionary<Guid, HashSet<string>> MutedHelpers { get; } = new();
+    public Dictionary<DateOnly, List<StoredQuestInstance>> QuestInstances { get; } = new();
 
     Card? ICardStore.Read(Guid id) => Cards.GetValueOrDefault(id);
 
@@ -82,6 +84,14 @@ internal sealed class InMemoryStores : ICardStore, INoteStore, IDeckStore, IAnki
 
         helpers.Add(helperId);
     }
+
+    IReadOnlyList<StoredQuestInstance> IQuestStore.ReadWeek(DateOnly weekStart) =>
+        QuestInstances.TryGetValue(weekStart, out List<StoredQuestInstance>? instances)
+            ? instances.ToArray()
+            : Array.Empty<StoredQuestInstance>();
+
+    void IQuestStore.SaveWeek(DateOnly weekStart, IReadOnlyList<StoredQuestInstance> instances) =>
+        QuestInstances[weekStart] = instances.ToList();
 
     public AnkiImporter CreateImporter() => new(
         new ProgressService(),

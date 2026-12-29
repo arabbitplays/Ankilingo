@@ -9,6 +9,7 @@ using Ankilingo.Models.collection;
 using Ankilingo.Models.helper;
 using Ankilingo.Models.notes;
 using Ankilingo.Models.progress;
+using Ankilingo.Models.quests;
 using Ankilingo.Persistence;
 using Microsoft.Data.Sqlite;
 using NUnit.Framework;
@@ -24,6 +25,7 @@ public class PersistenceStoreTests
     private AnkiIdStore _ankiIdStore = null!;
     private AccountStore _accountStore = null!;
     private HelperStore _helperStore = null!;
+    private QuestStore _questStore = null!;
 
     [SetUp]
     public void SetUp()
@@ -35,6 +37,7 @@ public class PersistenceStoreTests
         _ankiIdStore = new AnkiIdStore(_dbPath);
         _accountStore = new AccountStore(_dbPath);
         _helperStore = new HelperStore(_dbPath);
+        _questStore = new QuestStore(_dbPath);
 
         _cardStore.Initialize();
         _noteStore.Initialize();
@@ -42,6 +45,7 @@ public class PersistenceStoreTests
         _ankiIdStore.Initialize();
         _accountStore.Initialize();
         _helperStore.Initialize();
+        _questStore.Initialize();
     }
 
     [TearDown]
@@ -85,6 +89,38 @@ public class PersistenceStoreTests
         Assert.That(
             _helperStore.ReadMutedHelpers(second.Id),
             Is.EquivalentTo(new[] { "other" }));
+    }
+
+    [Test]
+    public void QuestStore_SaveAndReadWeek_RoundTripsInstancesAndReplacesWeek()
+    {
+        var weekStart = new DateOnly(2026, 12, 21);
+        var otherWeek = new DateOnly(2026, 12, 28);
+        Guid firstId = Guid.NewGuid();
+        Guid secondId = Guid.NewGuid();
+
+        _questStore.SaveWeek(weekStart,
+        [
+            new StoredQuestInstance(firstId, 3),
+            new StoredQuestInstance(secondId, 5),
+        ]);
+        _questStore.SaveWeek(otherWeek, [new StoredQuestInstance(firstId, 7)]);
+
+        Assert.That(_questStore.ReadWeek(weekStart), Is.EquivalentTo(new[]
+        {
+            new StoredQuestInstance(firstId, 3),
+            new StoredQuestInstance(secondId, 5),
+        }));
+        Assert.That(_questStore.ReadWeek(otherWeek), Is.EquivalentTo(new[]
+        {
+            new StoredQuestInstance(firstId, 7),
+        }));
+
+        _questStore.SaveWeek(weekStart, [new StoredQuestInstance(secondId, 9)]);
+        Assert.That(_questStore.ReadWeek(weekStart), Is.EquivalentTo(new[]
+        {
+            new StoredQuestInstance(secondId, 9),
+        }));
     }
 
     [Test]
