@@ -1,5 +1,6 @@
 using System;
 using System.ComponentModel;
+using Ankilingo.Animations;
 using Ankilingo.ViewModels;
 using Avalonia;
 using Avalonia.Controls;
@@ -57,6 +58,21 @@ public partial class CelebrationOverlay : UserControl
         }
 
         AnimationHost.IsVisible = true;
+
+        if (string.Equals(
+                _viewModel.AnimationPath,
+                LottieAnimations.StreakFlame,
+                StringComparison.Ordinal))
+        {
+            AnimationHost.Children.Add(new FlameAnimationControl
+            {
+                Width = 240,
+                Height = 240,
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
+                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+            });
+            return;
+        }
 
         var animation = new Lottie(BaseUri)
         {
