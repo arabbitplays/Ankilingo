@@ -112,10 +112,82 @@ public class EventMessageQueueTests
         Assert.That(events, Is.Empty);
 
         runner.Match(firstId, firstId);
+        Assert.That(runner.CurrentStreak, Is.EqualTo(1));
         runner.Match(secondId, secondId);
+        Assert.That(runner.CurrentStreak, Is.EqualTo(2));
 
         Assert.That(events, Has.Count.EqualTo(1));
-        Assert.That(events[0], Is.EqualTo(new MatchingSessionFinished(2, 1)));
+        Assert.That(events[0], Is.EqualTo(new MatchingSessionFinished(2, 1, 2)));
+    }
+
+    [Test]
+    public void MatchingRunner_CurrentStreakResetsOnWrongMatchAndIsPublishedOnFinish()
+    {
+        var queue = new EventMessageQueue();
+        var events = new List<EventMessage>();
+        queue.Subscribe(events.Add, typeof(MatchingSessionFinished));
+
+        Guid firstId = Guid.NewGuid();
+        Guid secondId = Guid.NewGuid();
+        Guid thirdId = Guid.NewGuid();
+        var session = new MatchingSession(
+            [
+                new MatchingPair(firstId, "A", "1"),
+                new MatchingPair(secondId, "B", "2"),
+                new MatchingPair(thirdId, "C", "3"),
+            ],
+            TimeSpan.FromMinutes(1),
+            new TestTimeProvider(Start),
+            new Random(1),
+            visiblePairCount: 3);
+        var runner = new MatchingRunner(session, queue);
+
+        runner.Match(firstId, firstId);
+        Assert.That(runner.CurrentStreak, Is.EqualTo(1));
+
+        runner.Match(secondId, thirdId);
+        Assert.That(runner.CurrentStreak, Is.Zero);
+        Assert.That(runner.Mistakes, Is.EqualTo(1));
+
+        runner.Match(secondId, secondId);
+        Assert.That(runner.CurrentStreak, Is.EqualTo(1));
+        runner.Match(thirdId, thirdId);
+        Assert.That(runner.CurrentStreak, Is.EqualTo(2));
+
+        Assert.That(events, Has.Count.EqualTo(1));
+        Assert.That(events[0], Is.EqualTo(new MatchingSessionFinished(3, 1, 2)));
+    }
+
+    [Test]
+    public void MatchingRunner_PublishesCurrentStreakWhenTimedOut()
+    {
+        var clock = new TestTimeProvider(Start);
+        var queue = new EventMessageQueue();
+        var events = new List<EventMessage>();
+        queue.Subscribe(events.Add, typeof(MatchingSessionFinished));
+
+        Guid firstId = Guid.NewGuid();
+        Guid secondId = Guid.NewGuid();
+        var session = new MatchingSession(
+            [
+                new MatchingPair(firstId, "A", "1"),
+                new MatchingPair(secondId, "B", "2"),
+            ],
+            TimeSpan.FromMinutes(1),
+            clock,
+            new Random(1),
+            visiblePairCount: 2);
+        var runner = new MatchingRunner(session, queue);
+
+        runner.Match(firstId, firstId);
+        Assert.That(runner.CurrentStreak, Is.EqualTo(1));
+        Assert.That(events, Is.Empty);
+
+        clock.Advance(TimeSpan.FromMinutes(2));
+
+        Assert.That(runner.IsFinished(), Is.True);
+        Assert.That(events, Has.Count.EqualTo(1));
+        Assert.That(events[0], Is.EqualTo(new MatchingSessionFinished(1, 0, 1)));
     }
 
     private sealed class TestTimeProvider : TimeProvider

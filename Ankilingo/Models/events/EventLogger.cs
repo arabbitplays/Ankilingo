@@ -27,9 +27,10 @@ public sealed class EventLogger
                 break;
             case MatchingSessionFinished matchingSession:
                 Logger.Info(
-                    "Matching session finished: {0} cards matched, {1} mistakes.",
+                    "Matching session finished: {0} cards matched, {1} mistakes, {2} correct streak.",
                     matchingSession.MatchedCards,
-                    matchingSession.Mistakes);
+                    matchingSession.Mistakes,
+                    matchingSession.CurrentStreak);
                 break;
             default:
                 Logger.Info("Event message: {0}", message);

@@ -34,6 +34,13 @@
         <Style Selector="Button.match-slot.empty">
             <Setter Property="Opacity" Value="0" />
         </Style>
+        <Style Selector="Border.matchStat">
+            <Setter Property="Background" Value="#FF282C34" />
+            <Setter Property="BorderBrush" Value="#FF3A404B" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="14,10" />
+        </Style>
     </UserControl.Styles>
 
     <DockPanel Margin="24">
@@ -47,6 +54,50 @@
                        VerticalAlignment="Center" />
             <Border Grid.Column="2" Width="96" />
         </Grid>
+
+        <Border DockPanel.Dock="Top"
+                MaxWidth="640"
+                HorizontalAlignment="Center"
+                Margin="0,0,0,16">
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                <Border Grid.Column="0" Classes="matchStat">
+                    <StackPanel Orientation="Horizontal"
+                                HorizontalAlignment="Center"
+                                Spacing="8">
+                        <TextBlock Text="Matches"
+                                   Opacity="0.75"
+                                   VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding MatchesText}"
+                                   FontSize="20"
+                                   FontWeight="Bold"
+                                   VerticalAlignment="Center" />
+                        <TextBlock Text="Total pairs:"
+                                   Opacity="0.75"
+                                   VerticalAlignment="Center"
+                                   Margin="8,0,0,0"
+                                   IsVisible="{Binding ShowTotalPairs}" />
+                        <TextBlock Text="{Binding TotalPairsText}"
+                                   FontSize="20"
+                                   FontWeight="Bold"
+                                   VerticalAlignment="Center"
+                                   IsVisible="{Binding ShowTotalPairs}" />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="1" Classes="matchStat">
+                    <StackPanel Orientation="Horizontal"
+                                HorizontalAlignment="Center"
+                                Spacing="8">
+                        <TextBlock Text="Correct streak"
+                                   Opacity="0.75"
+                                   VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding CurrentStreakText}"
+                                   FontSize="20"
+                                   FontWeight="Bold"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
 
         <Border MaxWidth="2700" HorizontalAlignment="Stretch" VerticalAlignment="Top">
             <Grid ColumnDefinitions="*,*" ColumnSpacing="24">

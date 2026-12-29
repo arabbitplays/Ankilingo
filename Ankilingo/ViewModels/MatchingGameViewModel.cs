@@ -92,6 +92,7 @@ public partial class MatchingGameViewModel : ViewModelBase
     private readonly MatchingRunner? _runner;
     private readonly Action? _onFinished;
     private readonly Action? _onCancelled;
+    private readonly bool _debugMode;
     private MatchingSlotViewModel? _selectedFront;
     private MatchingSlotViewModel? _selectedBack;
     private bool _finished;
@@ -103,16 +104,22 @@ public partial class MatchingGameViewModel : ViewModelBase
         RemainingTimeText = "00:00";
     }
 
-    public MatchingGameViewModel(MatchingRunner runner, Action onFinished, Action? onCancelled = null)
+    public MatchingGameViewModel(
+        MatchingRunner runner,
+        Action onFinished,
+        Action? onCancelled = null,
+        ProgramOptions? options = null)
     {
         _runner = runner;
         _onFinished = onFinished;
         _onCancelled = onCancelled;
+        _debugMode = options?.Debug ?? false;
 
         FrontSlots = CreateSlots(runner.FrontSlots.Count, isFront: true);
         BackSlots = CreateSlots(runner.BackSlots.Count, isFront: false);
         SyncSlots();
         UpdateClock();
+        UpdateStats();
     }
 
     public event Action? Finished;
@@ -122,6 +129,23 @@ public partial class MatchingGameViewModel : ViewModelBase
 
     [ObservableProperty]
     private string _remainingTimeText = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MatchesText))]
+    private int _matchedCount;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TotalPairsText))]
+    private int _totalPairs;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CurrentStreakText))]
+    private int _currentStreak;
+
+    public bool ShowTotalPairs => _debugMode;
+    public string MatchesText => MatchedCount.ToString();
+    public string TotalPairsText => TotalPairs.ToString();
+    public string CurrentStreakText => CurrentStreak.ToString();
 
     [RelayCommand]
     private void GoBack()
@@ -139,10 +163,11 @@ public partial class MatchingGameViewModel : ViewModelBase
 
         _finished = true;
         Logger.Info(
-            "Matching session canceled: {0}/{1} pairs matched, {2} mistakes.",
+            "Matching session canceled: {0}/{1} pairs matched, {2} mistakes, {3} correct streak.",
             _runner?.MatchedCount ?? 0,
             _runner?.TotalPairs ?? 0,
-            _runner?.Mistakes ?? 0);
+            _runner?.Mistakes ?? 0,
+            _runner?.CurrentStreak ?? 0);
         Finished?.Invoke();
     }
 
@@ -236,6 +261,7 @@ public partial class MatchingGameViewModel : ViewModelBase
         Guid backId = back.CardId!.Value;
 
         MatchingResult result = _runner!.Match(frontId, backId);
+        UpdateStats();
 
         front.IsSelected = false;
         back.IsSelected = false;
@@ -266,6 +292,19 @@ public partial class MatchingGameViewModel : ViewModelBase
         SyncSide(FrontSlots, _runner.FrontSlots);
         SyncSide(BackSlots, _runner.BackSlots);
         UpdateClock();
+        UpdateStats();
+    }
+
+    private void UpdateStats()
+    {
+        if (_runner is null)
+        {
+            return;
+        }
+
+        MatchedCount = _runner.MatchedCount;
+        TotalPairs = _runner.TotalPairs;
+        CurrentStreak = _runner.CurrentStreak;
     }
 
     private void UpdateClock()

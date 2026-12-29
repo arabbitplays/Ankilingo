@@ -190,6 +190,11 @@ public class LearningModeTests
 
         Assert.That(viewModel.FrontSlots.Count, Is.EqualTo(MatchingService.VisiblePairsPerSession));
         Assert.That(viewModel.FrontSlots.All(slot => slot.HasCard), Is.True);
+        Assert.That(viewModel.MatchedCount, Is.Zero);
+        Assert.That(viewModel.TotalPairs, Is.EqualTo(pairCount));
+        Assert.That(viewModel.MatchesText, Is.EqualTo("0"));
+        Assert.That(viewModel.ShowTotalPairs, Is.False);
+        Assert.That(viewModel.CurrentStreak, Is.Zero);
 
         for (int i = 0; i < pairCount; i++)
         {
@@ -201,6 +206,10 @@ public class LearningModeTests
             back.SelectCommand.Execute(null);
 
             Assert.That(runner.MatchedCount, Is.EqualTo(i + 1));
+            Assert.That(viewModel.MatchedCount, Is.EqualTo(i + 1));
+            Assert.That(viewModel.MatchesText, Is.EqualTo((i + 1).ToString()));
+            Assert.That(viewModel.CurrentStreak, Is.EqualTo(i + 1));
+            Assert.That(viewModel.CurrentStreakText, Is.EqualTo((i + 1).ToString()));
 
             // Grid stays steady: slots remain in place.
             Assert.That(viewModel.FrontSlots.Count, Is.EqualTo(MatchingService.VisiblePairsPerSession));
@@ -225,6 +234,86 @@ public class LearningModeTests
         Assert.That(returned, Is.True);
         Assert.That(viewModel.FrontSlots.All(slot => !slot.HasCard), Is.True);
         Assert.That(viewModel.BackSlots.All(slot => !slot.HasCard), Is.True);
+    }
+
+    [Test]
+    public void MatchingGameViewModel_UpdatesMatchesAndResetsStreakOnWrongMatch()
+    {
+        var clock = new TestTimeProvider(Now);
+        Guid firstId = Guid.NewGuid();
+        Guid secondId = Guid.NewGuid();
+        Guid thirdId = Guid.NewGuid();
+        var session = new MatchingSession(
+            [
+                new MatchingPair(firstId, "A", "1"),
+                new MatchingPair(secondId, "B", "2"),
+                new MatchingPair(thirdId, "C", "3"),
+            ],
+            TimeSpan.FromMinutes(1),
+            clock,
+            new Random(1),
+            visiblePairCount: 3);
+        var runner = new MatchingRunner(session);
+        var viewModel = new MatchingGameViewModel(runner, () => { });
+
+        Assert.That(viewModel.MatchedCount, Is.Zero);
+        Assert.That(viewModel.TotalPairs, Is.EqualTo(3));
+        Assert.That(viewModel.MatchesText, Is.EqualTo("0"));
+        Assert.That(viewModel.TotalPairsText, Is.EqualTo("3"));
+        Assert.That(viewModel.CurrentStreak, Is.Zero);
+
+        SelectMatch(viewModel, firstId);
+        Assert.That(viewModel.MatchedCount, Is.EqualTo(1));
+        Assert.That(viewModel.MatchesText, Is.EqualTo("1"));
+        Assert.That(viewModel.CurrentStreak, Is.EqualTo(1));
+
+        SelectMatch(viewModel, secondId, thirdId);
+        Assert.That(viewModel.MatchedCount, Is.EqualTo(1));
+        Assert.That(viewModel.MatchesText, Is.EqualTo("1"));
+        Assert.That(viewModel.CurrentStreak, Is.Zero);
+
+        SelectMatch(viewModel, secondId);
+        Assert.That(viewModel.MatchedCount, Is.EqualTo(2));
+        Assert.That(viewModel.MatchesText, Is.EqualTo("2"));
+        Assert.That(viewModel.CurrentStreak, Is.EqualTo(1));
+    }
+
+    private static void SelectMatch(MatchingGameViewModel viewModel, Guid frontId, Guid? backId = null)
+    {
+        MatchingSlotViewModel front = viewModel.FrontSlots.Single(slot => slot.CardId == frontId);
+        MatchingSlotViewModel back = viewModel.BackSlots.Single(slot => slot.CardId == (backId ?? frontId));
+        front.SelectCommand.Execute(null);
+        back.SelectCommand.Execute(null);
+    }
+
+    [Test]
+    public void MatchingGameViewModel_DebugMode_ShowsTotalPairs()
+    {
+        Guid firstId = Guid.NewGuid();
+        Guid secondId = Guid.NewGuid();
+        var session = new MatchingSession(
+            [
+                new MatchingPair(firstId, "A", "1"),
+                new MatchingPair(secondId, "B", "2"),
+            ],
+            TimeSpan.FromMinutes(1),
+            new TestTimeProvider(Now),
+            new Random(1),
+            visiblePairCount: 2);
+        var runner = new MatchingRunner(session);
+        var viewModel = new MatchingGameViewModel(
+            runner,
+            () => { },
+            options: new ProgramOptions { Debug = true });
+
+        Assert.That(viewModel.ShowTotalPairs, Is.True);
+        Assert.That(viewModel.MatchesText, Is.EqualTo("0"));
+        Assert.That(viewModel.TotalPairsText, Is.EqualTo("2"));
+
+        SelectMatch(viewModel, firstId);
+
+        Assert.That(viewModel.MatchesText, Is.EqualTo("1"));
+        Assert.That(viewModel.TotalPairsText, Is.EqualTo("2"));
     }
 
     [Test]

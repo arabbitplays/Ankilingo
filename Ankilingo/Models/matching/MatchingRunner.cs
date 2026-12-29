@@ -21,6 +21,7 @@ public class MatchingRunner
     private readonly EventMessageQueue? _eventQueue;
     private readonly MatchingSession _session;
     private bool _finishPublished;
+    private int _currentStreak;
 
     public MatchingRunner(MatchingSession session, EventMessageQueue? eventQueue = null)
     {
@@ -32,6 +33,7 @@ public class MatchingRunner
     public int MatchedCount => _session.MatchedCount;
     public int TotalPairs => _session.TotalPairs;
     public int Mistakes => _session.Mistakes;
+    public int CurrentStreak => _currentStreak;
     public IReadOnlyList<MatchingOption?> FrontSlots => _session.FrontSlots;
     public IReadOnlyList<MatchingOption?> BackSlots => _session.BackSlots;
     public IReadOnlyCollection<Guid> MatchedCardIds => _session.MatchedCardIds;
@@ -51,11 +53,13 @@ public class MatchingRunner
 
         if (frontCardId != backCardId)
         {
+            _currentStreak = 0;
             _session.RegisterMistake();
             return MatchingResult.Wrong;
         }
 
         _session.MarkMatched(frontCardId);
+        _currentStreak++;
         if (_session.IsFinished)
         {
             PublishFinished();
@@ -76,6 +80,6 @@ public class MatchingRunner
         if (_finishPublished) return;
 
         _finishPublished = true;
-        _eventQueue?.Publish(new MatchingSessionFinished(MatchedCount, Mistakes));
+        _eventQueue?.Publish(new MatchingSessionFinished(MatchedCount, Mistakes, CurrentStreak));
     }
 }

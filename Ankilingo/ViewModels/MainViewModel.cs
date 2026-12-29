@@ -257,7 +257,7 @@ public partial class MainViewModel : ViewModelBase
                     "All pairs matched!",
                     $"You matched all {runner.TotalPairs} pairs. Awesome!");
             }
-        }, OpenLearning);
+        }, OpenLearning, _programOptions);
     }
 
     private void ShowCelebration(string animationPath, string title, string message)
