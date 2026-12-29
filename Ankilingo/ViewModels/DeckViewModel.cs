@@ -17,7 +17,12 @@ public partial class DeckViewModel : ViewModelBase
     {
     }
 
-    public DeckViewModel(Deck deck, ProgressService progressService, Action goBack)
+    public DeckViewModel(
+        Deck deck,
+        ProgressService progressService,
+        Action goBack,
+        Action<Card>? editNote = null,
+        Action<Card>? deleteNote = null)
     {
         _goBack = goBack;
 
@@ -26,7 +31,7 @@ public partial class DeckViewModel : ViewModelBase
             ? "1 card"
             : $"{deck.GetCardCount()} cards";
         Cards = deck.Cards
-            .Select(card => new CardListItemViewModel(card, progressService))
+            .Select(card => new CardListItemViewModel(card, progressService, editNote, deleteNote))
             .ToArray();
     }
 

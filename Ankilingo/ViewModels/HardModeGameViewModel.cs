@@ -1,5 +1,7 @@
 using System;
+using Ankilingo.Models.cards;
 using Ankilingo.Models.hard;
+using Ankilingo.Models.notes;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -9,6 +11,8 @@ public partial class HardModeGameViewModel : ViewModelBase
 {
     private readonly HardModeRunner? _runner;
     private readonly Action? _onFinished;
+    private readonly Action<Card>? _editNote;
+    private readonly Action<Card>? _deleteNote;
     private HardModePrompt? _currentPrompt;
     private bool _finished;
 
@@ -17,10 +21,16 @@ public partial class HardModeGameViewModel : ViewModelBase
         StatusText = "No card available.";
     }
 
-    public HardModeGameViewModel(HardModeRunner runner, Action onFinished)
+    public HardModeGameViewModel(
+        HardModeRunner runner,
+        Action onFinished,
+        Action<Card>? editNote = null,
+        Action<Card>? deleteNote = null)
     {
         _runner = runner ?? throw new ArgumentNullException(nameof(runner));
         _onFinished = onFinished ?? throw new ArgumentNullException(nameof(onFinished));
+        _editNote = editNote;
+        _deleteNote = deleteNote;
         LoadNextCard();
     }
 
@@ -61,6 +71,20 @@ public partial class HardModeGameViewModel : ViewModelBase
     private void ShowAnswer() => IsAnswerVisible = true;
 
     [RelayCommand]
+    private void EditNote()
+    {
+        if (_currentPrompt is not null)
+            _editNote?.Invoke(_currentPrompt.Card);
+    }
+
+    [RelayCommand]
+    private void DeleteNote()
+    {
+        if (_currentPrompt is not null)
+            _deleteNote?.Invoke(_currentPrompt.Card);
+    }
+
+    [RelayCommand]
     private void AnswerCorrect() => Answer(HardModeAnswer.Correct);
 
     [RelayCommand]
@@ -68,6 +92,33 @@ public partial class HardModeGameViewModel : ViewModelBase
 
     [RelayCommand]
     private void GoBack() => Finish();
+
+    public void ApplyNoteUpdate(Note note)
+    {
+        _runner?.UpdateCardsForNote(note);
+        if (_currentPrompt?.Card.NoteId != note.Id)
+            return;
+
+        Frontside = _currentPrompt.Card.Frontside;
+        Backside = _currentPrompt.Card.Backside;
+        Notes = _currentPrompt.Card.Notes;
+    }
+
+    public void RemoveNote(Guid noteId)
+    {
+        _runner?.RemoveNote(noteId);
+        if (_currentPrompt?.Card.NoteId != noteId)
+            return;
+
+        _currentPrompt = null;
+        if (_runner is null || _runner.IsFinished())
+        {
+            Finish();
+            return;
+        }
+
+        LoadNextCard();
+    }
 
     public void Answer(HardModeAnswer answer)
     {

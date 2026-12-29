@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Ankilingo.Models.cards;
+using Ankilingo.Models.notes;
 using Ankilingo.Models.progress;
 using Ankilingo.Models.session;
 using Ankilingo.Services.Helper;
@@ -21,6 +22,8 @@ public partial class StandardGameViewModel : ViewModelBase
     private readonly Action? _onFinished;
     private readonly bool _debugMode;
     private readonly HelperService? _helperService;
+    private readonly Action<Card>? _editNote;
+    private readonly Action<Card>? _deleteNote;
     private Card? _currentCard;
     private bool _halfwayHelperShown;
 
@@ -34,12 +37,16 @@ public partial class StandardGameViewModel : ViewModelBase
         SessionRunner runner,
         Action onFinished,
         ProgramOptions? options = null,
-        HelperService? helperService = null)
+        HelperService? helperService = null,
+        Action<Card>? editNote = null,
+        Action<Card>? deleteNote = null)
     {
         _runner = runner;
         _onFinished = onFinished;
         _debugMode = options?.Debug ?? false;
         _helperService = helperService;
+        _editNote = editNote;
+        _deleteNote = deleteNote;
         LoadNextCard();
     }
 
@@ -93,6 +100,20 @@ public partial class StandardGameViewModel : ViewModelBase
     private void ShowAnswer() => IsAnswerVisible = true;
 
     [RelayCommand]
+    private void EditNote()
+    {
+        if (_currentCard is not null)
+            _editNote?.Invoke(_currentCard);
+    }
+
+    [RelayCommand]
+    private void DeleteNote()
+    {
+        if (_currentCard is not null)
+            _deleteNote?.Invoke(_currentCard);
+    }
+
+    [RelayCommand]
     public void Answer(ProgressUpdate update)
     {
         if (_runner is null || _currentCard is null || !IsAnswerVisible)
@@ -133,6 +154,33 @@ public partial class StandardGameViewModel : ViewModelBase
 
     [RelayCommand]
     private void GoBack() => Finish();
+
+    public void ApplyNoteUpdate(Note note)
+    {
+        _runner?.UpdateCardsForNote(note);
+        if (_currentCard?.NoteId != note.Id)
+            return;
+
+        Frontside = _currentCard.Frontside;
+        Backside = _currentCard.Backside;
+        Notes = _currentCard.Notes;
+    }
+
+    public void RemoveNote(Guid noteId)
+    {
+        _runner?.RemoveNote(noteId);
+        if (_currentCard?.NoteId != noteId)
+            return;
+
+        _currentCard = null;
+        if (_runner is null || _runner.IsFinished())
+        {
+            Finish();
+            return;
+        }
+
+        LoadNextCard();
+    }
 
     private void LoadNextCard()
     {

@@ -30,7 +30,22 @@
                        RenderOptions.BitmapInterpolationMode="None"
                        RenderOptions.EdgeMode="Aliased" />
             </Border>
-            <Border Grid.Column="2" Width="96" />
+            <Button Grid.Column="2"
+                    Content="☰"
+                    FontSize="20"
+                    Width="40"
+                    Height="40"
+                    Padding="0"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Top"
+                    ToolTip.Tip="Card actions">
+                <Button.Flyout>
+                    <MenuFlyout Placement="BottomEdgeAlignedRight">
+                        <MenuItem Header="Edit Note" Click="OnEditNoteClick" />
+                        <MenuItem Header="Delete Note" Click="OnDeleteNoteClick" />
+                    </MenuFlyout>
+                </Button.Flyout>
+            </Button>
         </Grid>
 
         <StackPanel Spacing="16"

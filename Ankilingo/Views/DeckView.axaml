@@ -8,6 +8,18 @@
         <vm:DeckViewModel />
     </Design.DataContext>
 
+    <UserControl.Styles>
+        <Style Selector="Button.cardAction">
+            <Setter Property="Width" Value="32" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+    </UserControl.Styles>
+
     <DockPanel Margin="16">
         <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,12">
             <Button Content="← Learning" Command="{Binding GoBackCommand}" />
@@ -28,27 +40,52 @@
                                 CornerRadius="3"
                                 Padding="6"
                                 Margin="0,0,0,6">
-                            <StackPanel Spacing="2">
-                                <TextBlock Text="{Binding Frontside}"
-                                           FontWeight="SemiBold"
-                                           TextWrapping="Wrap" />
-                                <TextBlock Text="{Binding Backside}"
-                                           TextWrapping="Wrap"
-                                           Opacity="0.75" />
-                                <TextBlock IsVisible="{Binding HasNotes}"
-                                           Text="{Binding Notes}"
-                                           TextWrapping="Wrap"
-                                           FontStyle="Italic"
-                                           Opacity="0.65" />
-                                <StackPanel Orientation="Horizontal" Spacing="4">
-                                    <TextBlock Text="Interval:"
-                                               FontSize="11"
-                                               Opacity="0.6" />
-                                    <TextBlock Text="{Binding Interval}"
-                                               FontSize="11"
-                                               Opacity="0.6" />
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                <StackPanel Grid.Column="0" Spacing="2">
+                                    <TextBlock Text="{Binding Frontside}"
+                                               FontWeight="SemiBold"
+                                               TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding Backside}"
+                                               TextWrapping="Wrap"
+                                               Opacity="0.75" />
+                                    <TextBlock IsVisible="{Binding HasNotes}"
+                                               Text="{Binding Notes}"
+                                               TextWrapping="Wrap"
+                                               FontStyle="Italic"
+                                               Opacity="0.65" />
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <TextBlock Text="Interval:"
+                                                   FontSize="11"
+                                                   Opacity="0.6" />
+                                        <TextBlock Text="{Binding Interval}"
+                                                   FontSize="11"
+                                                   Opacity="0.6" />
+                                    </StackPanel>
                                 </StackPanel>
-                            </StackPanel>
+                                <StackPanel Grid.Column="1"
+                                            Orientation="Horizontal"
+                                            Spacing="4"
+                                            VerticalAlignment="Center">
+                                    <Button Classes="cardAction"
+                                            Command="{Binding EditCommand}"
+                                            ToolTip.Tip="Edit note">
+                                        <Path Data="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a.996.996 0 0 0 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"
+                                              Width="18"
+                                              Height="18"
+                                              Stretch="Uniform"
+                                              Fill="#FFD8DEE9" />
+                                    </Button>
+                                    <Button Classes="cardAction"
+                                            Command="{Binding DeleteCommand}"
+                                            ToolTip.Tip="Delete note">
+                                        <Path Data="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
+                                              Width="18"
+                                              Height="18"
+                                              Stretch="Uniform"
+                                              Fill="#FFD8DEE9" />
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
                         </Border>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>

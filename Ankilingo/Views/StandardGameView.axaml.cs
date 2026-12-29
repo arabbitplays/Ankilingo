@@ -69,6 +69,18 @@ public partial class StandardGameView : UserControl
         }
     }
 
+    private void OnEditNoteClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is StandardGameViewModel viewModel)
+            viewModel.EditNoteCommand.Execute(null);
+    }
+
+    private void OnDeleteNoteClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is StandardGameViewModel viewModel)
+            viewModel.DeleteNoteCommand.Execute(null);
+    }
+
     private static void Answer(StandardGameViewModel viewModel, ProgressUpdate update, KeyEventArgs e)
     {
         if (!viewModel.IsAnswerVisible)

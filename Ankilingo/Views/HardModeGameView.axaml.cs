@@ -61,6 +61,18 @@ public partial class HardModeGameView : UserControl
         }
     }
 
+    private void OnEditNoteClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is HardModeGameViewModel viewModel)
+            viewModel.EditNoteCommand.Execute(null);
+    }
+
+    private void OnDeleteNoteClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is HardModeGameViewModel viewModel)
+            viewModel.DeleteNoteCommand.Execute(null);
+    }
+
     private static void Answer(HardModeGameViewModel viewModel, HardModeAnswer answer, KeyEventArgs e)
     {
         if (!viewModel.IsAnswerVisible)
