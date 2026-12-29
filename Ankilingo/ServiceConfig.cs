@@ -98,6 +98,7 @@ public static class ServiceConfig
         services.AddSingleton<ProgressService>();
         services.AddSingleton<Collection>();
         services.AddSingleton<CollectionService>();
+        services.AddSingleton<SessionRewardService>();
         services.AddSingleton<SessionService>();
         services.AddSingleton<MatchingService>();
         services.AddSingleton<HardModeService>();

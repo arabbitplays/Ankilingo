@@ -10,13 +10,13 @@ namespace Ankilingo.Models.session;
 public class SessionRunner
 {
     public const int DailyGoalCardCount = 30;
-    public const int CompletionCoinReward = 100;
+    public const int CompletionCoinReward = SessionRewardService.StandardSessionCompletionCoins;
 
     private static readonly TimeSpan LearningThreshold = TimeSpan.FromHours(1);
     private readonly CardService _cardService;
     private readonly EventMessageQueue? _eventQueue;
     private readonly int _newCardInterval;
-    private readonly Action? _onFinish;
+    private readonly Func<int>? _onFinish;
     private readonly ProgressService _progressService;
 
     private readonly LearningSession _session;
@@ -31,7 +31,7 @@ public class SessionRunner
         ProgressService progressService,
         CardService cardService,
         TimeProvider? timeProvider = null,
-        Action? onFinish = null,
+        Func<int>? onFinish = null,
         EventMessageQueue? eventQueue = null)
     {
         _session = session ?? throw new ArgumentNullException(nameof(session));
@@ -50,6 +50,7 @@ public class SessionRunner
     public int CardsAnswered { get; private set; }
     public int CompletedCards { get; private set; }
     public int Lapses { get; private set; }
+    public int RewardCoinsGranted { get; private set; }
     public int TotalCards => _session.InitialReviewCount + _session.InitialUntouchedCount;
 
     public int ReviewCount => _session.ReviewCount;
@@ -101,7 +102,7 @@ public class SessionRunner
         {
             _onFinishInvoked = true;
             _eventQueue?.Publish(new StandardSessionFinished(CompletedCards, Lapses));
-            _onFinish?.Invoke();
+            RewardCoinsGranted = _onFinish?.Invoke() ?? 0;
         }
     }
 

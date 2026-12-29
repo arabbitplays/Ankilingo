@@ -19,14 +19,19 @@ public enum MatchingResult
 public class MatchingRunner
 {
     private readonly EventMessageQueue? _eventQueue;
+    private readonly Func<int, int>? _onSessionFinished;
     private readonly MatchingSession _session;
     private bool _finishPublished;
     private int _currentStreak;
 
-    public MatchingRunner(MatchingSession session, EventMessageQueue? eventQueue = null)
+    public MatchingRunner(
+        MatchingSession session,
+        EventMessageQueue? eventQueue = null,
+        Func<int, int>? onSessionFinished = null)
     {
         _session = session ?? throw new ArgumentNullException(nameof(session));
         _eventQueue = eventQueue;
+        _onSessionFinished = onSessionFinished;
     }
 
     public TimeSpan RemainingTime => _session.RemainingTime;
@@ -34,6 +39,7 @@ public class MatchingRunner
     public int TotalPairs => _session.TotalPairs;
     public int Mistakes => _session.Mistakes;
     public int CurrentStreak => _currentStreak;
+    public int RewardCoinsGranted { get; private set; }
     public IReadOnlyList<MatchingOption?> FrontSlots => _session.FrontSlots;
     public IReadOnlyList<MatchingOption?> BackSlots => _session.BackSlots;
     public IReadOnlyCollection<Guid> MatchedCardIds => _session.MatchedCardIds;
@@ -81,6 +87,7 @@ public class MatchingRunner
         if (_finishPublished) return;
 
         _finishPublished = true;
+        RewardCoinsGranted = _onSessionFinished?.Invoke(MatchedCount) ?? 0;
         _eventQueue?.Publish(new MatchingSessionFinished(MatchedCount, Mistakes, CurrentStreak));
     }
 }

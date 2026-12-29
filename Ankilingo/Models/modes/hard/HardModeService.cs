@@ -3,6 +3,7 @@ using System.Linq;
 using Ankilingo.Models.cards;
 using Ankilingo.Models.collection;
 using Ankilingo.Models.events;
+using Ankilingo.Models.session;
 using NLog;
 
 namespace Ankilingo.Models.hard;
@@ -20,15 +21,18 @@ public class HardModeService
     private readonly CollectionService _collectionService;
     private readonly EventMessageQueue? _eventQueue;
     private readonly Random _random;
+    private readonly SessionRewardService? _sessionRewardService;
 
     public HardModeService(
         CollectionService collectionService,
         Random? random = null,
-        EventMessageQueue? eventQueue = null)
+        EventMessageQueue? eventQueue = null,
+        SessionRewardService? sessionRewardService = null)
     {
         _collectionService = collectionService ?? throw new ArgumentNullException(nameof(collectionService));
         _random = random ?? Random.Shared;
         _eventQueue = eventQueue;
+        _sessionRewardService = sessionRewardService;
     }
 
     /// <summary>
@@ -45,7 +49,12 @@ public class HardModeService
         }
 
         Logger.Info("Hard mode session started with {0} cards.", session.InitialCardCount);
-        return new HardModeRunner(session, _eventQueue, onFinish);
+        return new HardModeRunner(session, _eventQueue, () =>
+        {
+            int rewardCoins = _sessionRewardService?.AwardHardModeSessionCompletion() ?? 0;
+            onFinish?.Invoke();
+            return rewardCoins;
+        });
     }
 
     /// <summary>

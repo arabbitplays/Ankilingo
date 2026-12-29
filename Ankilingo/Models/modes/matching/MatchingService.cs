@@ -5,6 +5,7 @@ using Ankilingo.Models.cards;
 using Ankilingo.Models.collection;
 using Ankilingo.Models.events;
 using Ankilingo.Models.progress;
+using Ankilingo.Models.session;
 using NLog;
 
 namespace Ankilingo.Models.matching;
@@ -23,18 +24,21 @@ public class MatchingService
     private readonly CollectionService _collectionService;
     private readonly EventMessageQueue? _eventQueue;
     private readonly Random _random;
+    private readonly SessionRewardService? _sessionRewardService;
     private readonly TimeProvider _timeProvider;
 
     public MatchingService(
         CollectionService collectionService,
         TimeProvider? timeProvider = null,
         Random? random = null,
-        EventMessageQueue? eventQueue = null)
+        EventMessageQueue? eventQueue = null,
+        SessionRewardService? sessionRewardService = null)
     {
         _collectionService = collectionService;
         _timeProvider = timeProvider ?? TimeProvider.System;
         _random = random ?? Random.Shared;
         _eventQueue = eventQueue;
+        _sessionRewardService = sessionRewardService;
     }
 
     /// <summary>
@@ -51,7 +55,10 @@ public class MatchingService
         }
 
         Logger.Info("Matching session started with {0} pairs.", session.TotalPairs);
-        return new MatchingRunner(session, _eventQueue);
+        return new MatchingRunner(
+            session,
+            _eventQueue,
+            matchedPairs => _sessionRewardService?.AwardMatchingPairs(matchedPairs) ?? 0);
     }
 
     /// <summary>

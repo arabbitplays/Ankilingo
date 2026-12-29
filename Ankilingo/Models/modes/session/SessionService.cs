@@ -21,6 +21,7 @@ public class SessionService
     private readonly CollectionService _collectionService;
     private readonly int _maxCardsPerSession = 100;
     private readonly EventMessageQueue? _eventQueue;
+    private readonly SessionRewardService? _sessionRewardService;
 
     private readonly int _maxUntouchedCardsPerSession = 20;
     private readonly ProgressService _progressService;
@@ -34,7 +35,8 @@ public class SessionService
         CardService cardService,
         TimeProvider? timeProvider = null,
         AccountService? accountService = null,
-        EventMessageQueue? eventQueue = null)
+        EventMessageQueue? eventQueue = null,
+        SessionRewardService? sessionRewardService = null)
     {
         _progressService = progressService;
         _cardService = cardService;
@@ -42,6 +44,10 @@ public class SessionService
         _timeProvider = timeProvider ?? TimeProvider.System;
         _accountService = accountService;
         _eventQueue = eventQueue;
+        _sessionRewardService = sessionRewardService
+                                ?? (accountService is not null
+                                    ? new SessionRewardService(accountService)
+                                    : null);
     }
 
     public bool IsCurrentSessionFinished()
@@ -69,26 +75,19 @@ public class SessionService
 
         var session = CreateLearningSession(now);
         _currentSession = session;
-        Action? onFinish = _accountService is null ? null : () => AwardCompletionCoins(_accountService);
         _currentRunner = new SessionRunner(
             session,
             _progressService,
             _cardService,
             _timeProvider,
-            onFinish,
-            _eventQueue);
+            eventQueue: _eventQueue,
+            onFinish: _sessionRewardService?.AwardStandardSessionCompletion);
         Logger.Info(
             "Learning session started for {0}: {1} review cards and {2} untouched cards.",
             session.CreatedDate,
             session.InitialReviewCount,
             session.InitialUntouchedCount);
         return _currentRunner;
-    }
-
-    private static void AwardCompletionCoins(AccountService accountService)
-    {
-        var account = accountService.GetAccount();
-        if (account is not null) accountService.AddCoins(account, SessionRunner.CompletionCoinReward);
     }
 
     private static DateOnly GetSessionDate(DateTimeOffset timestamp)

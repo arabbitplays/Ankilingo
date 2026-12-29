@@ -196,16 +196,16 @@ public partial class MainViewModel : ViewModelBase
         var game = new StandardGameViewModel(runner, () =>
         {
             bool completed = runner.IsFinished();
-            bool rewardGranted = completed && _accountService?.GetAccount() is not null;
-            bool streakCelebrationShown = TryCheckStreak(runner, rewardGranted);
+            int rewardCoins = completed ? runner.RewardCoinsGranted : 0;
+            bool streakCelebrationShown = TryCheckStreak(runner, rewardCoins);
             OpenLearning();
 
             if (completed && !streakCelebrationShown)
             {
                 string message = "You finished all cards in this session. Great work!";
-                if (rewardGranted)
+                if (rewardCoins > 0)
                 {
-                    message += $"\n+{SessionRunner.CompletionCoinReward} Marx";
+                    message += $"\n+{rewardCoins} Marx";
                 }
 
                 ShowCelebration(
@@ -219,7 +219,7 @@ public partial class MainViewModel : ViewModelBase
         CurrentViewModel = game;
     }
 
-    private bool TryCheckStreak(SessionRunner runner, bool sessionRewardGranted = false)
+    private bool TryCheckStreak(SessionRunner runner, int sessionRewardCoins = 0)
     {
         if (_accountService is null)
         {
@@ -237,9 +237,9 @@ public partial class MainViewModel : ViewModelBase
         }
 
         string message = "You reached your daily goal. Your streak is safe!";
-        if (sessionRewardGranted)
+        if (sessionRewardCoins > 0)
         {
-            message += $"\n+{SessionRunner.CompletionCoinReward} Marx";
+            message += $"\n+{sessionRewardCoins} Marx";
         }
 
         ShowCelebration(
@@ -256,12 +256,20 @@ public partial class MainViewModel : ViewModelBase
             bool completed = runner.IsFinished() && runner.MatchedCount >= runner.TotalPairs;
             OpenLearning();
 
-            if (completed)
+            if (completed || runner.RewardCoinsGranted > 0)
             {
+                string summary = completed
+                    ? $"You matched all {runner.TotalPairs} pairs. Awesome!"
+                    : $"You matched {runner.MatchedCount} pairs before time ran out.";
+                if (runner.RewardCoinsGranted > 0)
+                {
+                    summary += $"\n+{runner.RewardCoinsGranted} Marx";
+                }
+
                 ShowCelebration(
                     LottieAnimations.LessonComplete,
-                    "All pairs matched!",
-                    $"You matched all {runner.TotalPairs} pairs. Awesome!");
+                    completed ? "All pairs matched!" : "Matching session finished",
+                    summary);
             }
         }, OpenLearning, _programOptions);
     }
@@ -281,6 +289,10 @@ public partial class MainViewModel : ViewModelBase
                 string message = runner.FalseAnswers == 0
                     ? $"You completed all {runner.CompletedCards} hard cards without a single false answer. Perfect!"
                     : $"You completed all {runner.CompletedCards} hard cards with {falseAnswers}.";
+                if (runner.RewardCoinsGranted > 0)
+                {
+                    message += $"\n+{runner.RewardCoinsGranted} Marx";
+                }
 
                 ShowCelebration(
                     LottieAnimations.LessonComplete,

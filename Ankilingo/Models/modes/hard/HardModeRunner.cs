@@ -10,7 +10,7 @@ namespace Ankilingo.Models.hard;
 public class HardModeRunner
 {
     private readonly EventMessageQueue? _eventQueue;
-    private readonly Action? _onFinish;
+    private readonly Func<int>? _onFinish;
     private readonly HardModeSession _session;
     private HardModePrompt? _currentPrompt;
     private bool _onFinishInvoked;
@@ -18,7 +18,7 @@ public class HardModeRunner
     public HardModeRunner(
         HardModeSession session,
         EventMessageQueue? eventQueue = null,
-        Action? onFinish = null)
+        Func<int>? onFinish = null)
     {
         _session = session ?? throw new ArgumentNullException(nameof(session));
         _eventQueue = eventQueue;
@@ -28,6 +28,7 @@ public class HardModeRunner
     public int CardsAnswered { get; private set; }
     public int CompletedCards { get; private set; }
     public int FalseAnswers { get; private set; }
+    public int RewardCoinsGranted { get; private set; }
     public int TotalCards => _session.InitialCardCount;
     public int RemainingCount => _session.RemainingCount;
     public HardModePrompt? CurrentPrompt => _currentPrompt;
@@ -71,7 +72,7 @@ public class HardModeRunner
         {
             _onFinishInvoked = true;
             _eventQueue?.Publish(new HardModeSessionFinished(CompletedCards, FalseAnswers));
-            _onFinish?.Invoke();
+            RewardCoinsGranted = _onFinish?.Invoke() ?? 0;
         }
     }
 
