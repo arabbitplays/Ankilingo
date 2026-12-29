@@ -1,20 +1,20 @@
 using System;
 using System.Collections.Generic;
 using Ankilingo.Models.backlog;
+using Ankilingo.Models.events;
 using Ankilingo.Models.cards;
 using Ankilingo.Models.progress;
-using NLog;
 
 namespace Ankilingo.Models.session;
 
 public class SessionRunner
 {
-    private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
     public const int DailyGoalCardCount = 30;
     public const int CompletionCoinReward = 100;
 
     private static readonly TimeSpan LearningThreshold = TimeSpan.FromHours(1);
     private readonly CardService _cardService;
+    private readonly EventMessageQueue? _eventQueue;
     private readonly int _newCardInterval;
     private readonly Action? _onFinish;
     private readonly ProgressService _progressService;
@@ -31,13 +31,15 @@ public class SessionRunner
         ProgressService progressService,
         CardService cardService,
         TimeProvider? timeProvider = null,
-        Action? onFinish = null)
+        Action? onFinish = null,
+        EventMessageQueue? eventQueue = null)
     {
         _session = session ?? throw new ArgumentNullException(nameof(session));
         _progressService = progressService ?? throw new ArgumentNullException(nameof(progressService));
         _cardService = cardService ?? throw new ArgumentNullException(nameof(cardService));
         _timeProvider = timeProvider ?? TimeProvider.System;
         _onFinish = onFinish;
+        _eventQueue = eventQueue;
 
         // how many card have to be correctly answered, before an untouched card is shown
         _newCardInterval = _session.InitialUntouchedCount > 0
@@ -47,6 +49,7 @@ public class SessionRunner
 
     public int CardsAnswered { get; private set; }
     public int CompletedCards { get; private set; }
+    public int Lapses { get; private set; }
     public int TotalCards => _session.InitialReviewCount + _session.InitialUntouchedCount;
 
     public int ReviewCount => _session.ReviewCount;
@@ -68,6 +71,10 @@ public class SessionRunner
         }
 
         CardsAnswered++;
+        if (update == ProgressUpdate.RESET)
+        {
+            Lapses++;
+        }
 
         var newProgress = _progressService.UpdateProgress(card.Progress, update);
         var dueUtc = _progressService.GetDueUtc(newProgress);
@@ -90,11 +97,7 @@ public class SessionRunner
         if (_session.IsComplete && !_onFinishInvoked)
         {
             _onFinishInvoked = true;
-            Logger.Info(
-                "Learning session finished: {0} of {1} cards completed after {2} answers.",
-                CompletedCards,
-                TotalCards,
-                CardsAnswered);
+            _eventQueue?.Publish(new StandardSessionFinished(CompletedCards, Lapses));
             _onFinish?.Invoke();
         }
     }

@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using NLog;
+using Ankilingo.Models.events;
 
 namespace Ankilingo.Models.matching;
 
@@ -18,13 +18,14 @@ public enum MatchingResult
 /// </summary>
 public class MatchingRunner
 {
-    private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
+    private readonly EventMessageQueue? _eventQueue;
     private readonly MatchingSession _session;
-    private bool _finishLogged;
+    private bool _finishPublished;
 
-    public MatchingRunner(MatchingSession session)
+    public MatchingRunner(MatchingSession session, EventMessageQueue? eventQueue = null)
     {
         _session = session ?? throw new ArgumentNullException(nameof(session));
+        _eventQueue = eventQueue;
     }
 
     public TimeSpan RemainingTime => _session.RemainingTime;
@@ -57,7 +58,7 @@ public class MatchingRunner
         _session.MarkMatched(frontCardId);
         if (_session.IsFinished)
         {
-            LogFinished();
+            PublishFinished();
             return MatchingResult.Finished;
         }
 
@@ -66,20 +67,15 @@ public class MatchingRunner
 
     public bool IsFinished()
     {
-        if (_session.IsFinished) LogFinished();
+        if (_session.IsFinished) PublishFinished();
         return _session.IsFinished;
     }
 
-    private void LogFinished()
+    private void PublishFinished()
     {
-        if (_finishLogged) return;
+        if (_finishPublished) return;
 
-        _finishLogged = true;
-        Logger.Info(
-            "Matching session finished: {0}/{1} pairs matched, {2} mistakes, timed out={3}.",
-            MatchedCount,
-            TotalPairs,
-            Mistakes,
-            MatchedCount < TotalPairs);
+        _finishPublished = true;
+        _eventQueue?.Publish(new MatchingSessionFinished(MatchedCount, Mistakes));
     }
 }

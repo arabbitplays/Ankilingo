@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Ankilingo.Models.cards;
 using Ankilingo.Models.collection;
+using Ankilingo.Models.events;
 using Ankilingo.Models.progress;
 using NLog;
 
@@ -20,17 +21,20 @@ public class MatchingService
     public static readonly TimeSpan DefaultTimeLimit = TimeSpan.FromSeconds(60);
 
     private readonly CollectionService _collectionService;
+    private readonly EventMessageQueue? _eventQueue;
     private readonly Random _random;
     private readonly TimeProvider _timeProvider;
 
     public MatchingService(
         CollectionService collectionService,
         TimeProvider? timeProvider = null,
-        Random? random = null)
+        Random? random = null,
+        EventMessageQueue? eventQueue = null)
     {
         _collectionService = collectionService;
         _timeProvider = timeProvider ?? TimeProvider.System;
         _random = random ?? Random.Shared;
+        _eventQueue = eventQueue;
     }
 
     /// <summary>
@@ -47,7 +51,7 @@ public class MatchingService
         }
 
         Logger.Info("Matching session started with {0} pairs.", session.TotalPairs);
-        return new MatchingRunner(session);
+        return new MatchingRunner(session, _eventQueue);
     }
 
     /// <summary>

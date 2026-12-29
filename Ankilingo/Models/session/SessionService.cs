@@ -5,6 +5,7 @@ using Ankilingo.Models.accounts;
 using Ankilingo.Models.backlog;
 using Ankilingo.Models.cards;
 using Ankilingo.Models.collection;
+using Ankilingo.Models.events;
 using Ankilingo.Models.progress;
 using NLog;
 
@@ -19,6 +20,7 @@ public class SessionService
 
     private readonly CollectionService _collectionService;
     private readonly int _maxCardsPerSession = 100;
+    private readonly EventMessageQueue? _eventQueue;
 
     private readonly int _maxUntouchedCardsPerSession = 20;
     private readonly ProgressService _progressService;
@@ -31,13 +33,15 @@ public class SessionService
         ProgressService progressService,
         CardService cardService,
         TimeProvider? timeProvider = null,
-        AccountService? accountService = null)
+        AccountService? accountService = null,
+        EventMessageQueue? eventQueue = null)
     {
         _progressService = progressService;
         _cardService = cardService;
         _collectionService = collectionService;
         _timeProvider = timeProvider ?? TimeProvider.System;
         _accountService = accountService;
+        _eventQueue = eventQueue;
     }
 
     public bool IsCurrentSessionFinished()
@@ -66,7 +70,13 @@ public class SessionService
         var session = CreateLearningSession(now);
         _currentSession = session;
         Action? onFinish = _accountService is null ? null : () => AwardCompletionCoins(_accountService);
-        _currentRunner = new SessionRunner(session, _progressService, _cardService, _timeProvider, onFinish);
+        _currentRunner = new SessionRunner(
+            session,
+            _progressService,
+            _cardService,
+            _timeProvider,
+            onFinish,
+            _eventQueue);
         Logger.Info(
             "Learning session started for {0}: {1} review cards and {2} untouched cards.",
             session.CreatedDate,

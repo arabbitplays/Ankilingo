@@ -36,4 +36,8 @@
     <PackageReference Include="NLog" Version="6.2.2" />
     <PackageReference Include="ZstdSharp.Port" Version="0.9.1" />
   </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="Services\events\" />
+  </ItemGroup>
 </Project>

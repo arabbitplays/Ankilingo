@@ -7,6 +7,7 @@ using Ankilingo.Models.accounts;
 using Ankilingo.Models.backlog;
 using Ankilingo.Models.cards;
 using Ankilingo.Models.collection;
+using Ankilingo.Models.events;
 using Ankilingo.Models.helper;
 using Ankilingo.Models.matching;
 using Ankilingo.Models.notes;
@@ -15,6 +16,7 @@ using Ankilingo.Models.session;
 using Ankilingo.Models.shop;
 using Ankilingo.Persistence;
 using Ankilingo.Services.Config;
+using Ankilingo.Services.events;
 using Ankilingo.Services.Helper;
 using Ankilingo.Util;
 using Ankilingo.ViewModels;
@@ -107,7 +109,9 @@ public static class ServiceConfig
             provider.GetRequiredService<AnkiIdMapper>()));
         services.AddTransient<MainViewModel>();
 
-        return services.BuildServiceProvider();
+        ServiceProvider provider = services.BuildServiceProvider();
+        provider.GetRequiredService<EventLogger>().Subscribe(provider.GetRequiredService<EventMessageQueue>());
+        return provider;
     }
 
     private static string GetDatabasePath() => Path.Combine(PathUtil.GetAppDataPath(), "ankilingo.db");
