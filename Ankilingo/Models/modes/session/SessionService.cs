@@ -6,6 +6,7 @@ using Ankilingo.Models.backlog;
 using Ankilingo.Models.cards;
 using Ankilingo.Models.collection;
 using Ankilingo.Models.events;
+using Ankilingo.Models.notes;
 using Ankilingo.Models.progress;
 using NLog;
 
@@ -65,6 +66,10 @@ public class SessionService
         _currentSession = null;
         Logger.Info("Current learning session invalidated after a collection change.");
     }
+
+    public void UpdateCardsForNote(Note note) => _currentRunner?.UpdateCardsForNote(note);
+
+    public void RemoveNote(Guid noteId) => _currentRunner?.RemoveNote(noteId);
 
     public SessionRunner CreateSessionRunner()
     {

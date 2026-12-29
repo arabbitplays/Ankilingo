@@ -1,5 +1,4 @@
 using System;
-using Ankilingo.Models.notes;
 using Ankilingo.Models.progress;
 
 namespace Ankilingo.Models.cards;
@@ -37,25 +36,20 @@ public class Card
     public Progress Progress { get; private set; }
     public DateTimeOffset DueUtc { get; private set; }
 
-    public string Frontside { get; }
-    public string Backside { get; }
-    public string Notes { get; }
+    public string Frontside { get; private set; }
+    public string Backside { get; private set; }
+    public string Notes { get; private set; }
     public int TemplateIdx { get; }
 
     /// <summary>Number of lapses recorded while studying the card in standard mode.</summary>
     public int Lapses { get; private set; }
 
-    public static Card Create(Note note, string frontside, string backside, int templateIdx = 0)
+    /// <summary>Updates generated content while preserving progress and identity.</summary>
+    internal void UpdateContent(string frontside, string backside, string notes)
     {
-        return new Card(
-            Guid.NewGuid(),
-            note.Id,
-            Progress.Create(),
-            DateTimeOffset.UtcNow,
-            frontside,
-            backside,
-            templateIdx,
-            notes: note.Notes);
+        Frontside = frontside ?? string.Empty;
+        Backside = backside ?? string.Empty;
+        Notes = notes ?? string.Empty;
     }
 
     public Card WithProgress(Progress progress, DateTimeOffset dueUtc)

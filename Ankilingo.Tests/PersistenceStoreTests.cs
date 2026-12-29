@@ -408,6 +408,38 @@ public class PersistenceStoreTests
     }
 
     [Test]
+    public void NoteService_UpdateAndDelete_PersistAcrossSqliteStores()
+    {
+        var note = new Note(Guid.NewGuid(), "Old front", "Old back", NoteType.BothDirections, "Old notes");
+        _noteStore.Upsert(note);
+        Card first = new(Guid.NewGuid(), note.Id, new Progress(ProgressState.BACKLOG, 2),
+            DateTimeOffset.UtcNow.AddDays(1), "Old front", "Old back", 0, 3, "Old notes");
+        Card second = new(Guid.NewGuid(), note.Id, Progress.Create(),
+            DateTimeOffset.UtcNow, "Old back", "Old front", 1, 1, "Old notes");
+        _cardStore.Upsert(first);
+        _cardStore.Upsert(second);
+
+        var service = new NoteService(_noteStore, _cardStore);
+        service.UpdateNote(first, "New front", "New back", "New notes");
+
+        Assert.That(_cardStore.ReadAllFromNote(note.Id), Has.Count.EqualTo(2));
+        Assert.That(_noteStore.Read(note.Id)!.Frontside, Is.EqualTo("New front"));
+        Assert.That(_cardStore.Read(first.Id)!.Frontside, Is.EqualTo("New front"));
+        Assert.That(_cardStore.Read(first.Id)!.Notes, Is.EqualTo("New notes"));
+        Assert.That(_cardStore.Read(first.Id)!.Progress, Is.EqualTo(new Progress(ProgressState.BACKLOG, 2)));
+        Assert.That(_cardStore.Read(first.Id)!.Lapses, Is.EqualTo(3));
+        Assert.That(_cardStore.Read(second.Id)!.Frontside, Is.EqualTo("New back"));
+        Assert.That(_cardStore.Read(second.Id)!.Backside, Is.EqualTo("New front"));
+
+        service.DeleteNote(note.Id);
+
+        Assert.That(_noteStore.Read(note.Id), Is.Null);
+        Assert.That(_cardStore.Read(first.Id), Is.Null);
+        Assert.That(_cardStore.Read(second.Id), Is.Null);
+        Assert.That(_cardStore.ReadAllFromNote(note.Id), Is.Empty);
+    }
+
+    [Test]
     public void NoteService_GenerateCards_PassesNotesToCards()
     {
         var stores = new InMemoryStores();

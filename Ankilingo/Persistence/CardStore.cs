@@ -117,6 +117,22 @@ public sealed class CardStore : ICardStore
         return ReadCards(cmd);
     }
 
+    public IReadOnlyList<Card> ReadAllFromNote(Guid noteId)
+    {
+        using var conn = new SqliteConnection(_connectionString);
+        conn.Open();
+
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+                          SELECT Id, NoteId, Front, Back, ProgressState, ProgressLevel, DueUtc, TemplateIdx, Lapses, Notes
+                          FROM Cards
+                          WHERE NoteId = $noteId;
+                          """;
+        cmd.Parameters.AddWithValue("$noteId", noteId.ToString());
+
+        return ReadCards(cmd);
+    }
+
     public void Upsert(Card card)
     {
         using var conn = new SqliteConnection(_connectionString);

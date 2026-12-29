@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Ankilingo.Models.backlog;
 using Ankilingo.Models.events;
 using Ankilingo.Models.cards;
+using Ankilingo.Models.notes;
 using Ankilingo.Models.progress;
 
 namespace Ankilingo.Models.session;
@@ -146,6 +147,20 @@ public class SessionRunner
         if (remainingLearningCard is not null) return HoldCurrentCard(remainingLearningCard);
 
         throw new InvalidOperationException("No card available although the learning session is not finished.");
+    }
+
+    public void UpdateCardsForNote(Note note)
+    {
+        if (_currentCard is not null)
+            note.ApplyTo(_currentCard);
+        _session.UpdateCardsForNote(note);
+    }
+
+    public void RemoveNote(Guid noteId)
+    {
+        bool removeCurrent = _currentCard?.NoteId == noteId;
+        if (removeCurrent) _currentCard = null;
+        _session.RemoveNote(noteId, removeCurrent);
     }
 
     private Card HoldCurrentCard(Card card)

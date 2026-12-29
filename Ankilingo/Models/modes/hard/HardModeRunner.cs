@@ -1,5 +1,6 @@
 using System;
 using Ankilingo.Models.events;
+using Ankilingo.Models.notes;
 
 namespace Ankilingo.Models.hard;
 
@@ -74,6 +75,20 @@ public class HardModeRunner
             _eventQueue?.Publish(new HardModeSessionFinished(CompletedCards, FalseAnswers));
             RewardCoinsGranted = _onFinish?.Invoke() ?? 0;
         }
+    }
+
+    public void UpdateCardsForNote(Note note)
+    {
+        if (_currentPrompt is not null)
+            note.ApplyTo(_currentPrompt.Card);
+        _session.UpdateCardsForNote(note);
+    }
+
+    public void RemoveNote(Guid noteId)
+    {
+        bool removeCurrent = _currentPrompt?.Card.NoteId == noteId;
+        if (removeCurrent) _currentPrompt = null;
+        _session.RemoveNote(noteId, removeCurrent);
     }
 
     public bool IsFinished()

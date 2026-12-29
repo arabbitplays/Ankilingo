@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Ankilingo.Models.cards;
+using Ankilingo.Models.progress;
 
 namespace Ankilingo.Models.notes;
 
@@ -32,6 +33,60 @@ public class Note
     public NoteType Type { get; private set; }
     public string Notes { get; private set; }
     public List<Card> Cards { get; set; } = new();
+
+    public void Update(string frontside, string backside, string notes)
+    {
+        Frontside = frontside ?? string.Empty;
+        Backside = backside ?? string.Empty;
+        Notes = notes ?? string.Empty;
+    }
+
+    /// <summary>Returns whether this note generates a card for the given template index.</summary>
+    public bool SupportsTemplate(int templateIdx) =>
+        templateIdx == 0 || (templateIdx == 1 && Type == NoteType.BothDirections);
+
+    public string GetFrontside(int templateIdx = 0) =>
+        templateIdx == 1 ? Backside : Frontside;
+
+    public string GetBackside(int templateIdx = 0) =>
+        templateIdx == 1 ? Frontside : Backside;
+
+    /// <summary>Generates a card from this note using the note's template orientation.</summary>
+    public Card GenerateCard(int templateIdx = 0) =>
+        GenerateCard(Guid.NewGuid(), Progress.Create(), DateTimeOffset.UtcNow, templateIdx);
+
+    public Card GenerateCard(
+        Guid cardId,
+        Progress progress,
+        DateTimeOffset dueUtc,
+        int templateIdx = 0,
+        int lapses = 0)
+    {
+        if (!SupportsTemplate(templateIdx))
+            throw new ArgumentOutOfRangeException(nameof(templateIdx), templateIdx,
+                "This note does not support the requested card template.");
+
+        return new Card(
+            cardId,
+            Id,
+            progress,
+            dueUtc,
+            GetFrontside(templateIdx),
+            GetBackside(templateIdx),
+            templateIdx,
+            lapses,
+            Notes);
+    }
+
+    /// <summary>Propagates this note's content to one of its existing cards.</summary>
+    public void ApplyTo(Card card)
+    {
+        ArgumentNullException.ThrowIfNull(card);
+        if (card.NoteId != Id)
+            return;
+
+        card.UpdateContent(GetFrontside(card.TemplateIdx), GetBackside(card.TemplateIdx), Notes);
+    }
 
     public static Note Create(
         string frontside,

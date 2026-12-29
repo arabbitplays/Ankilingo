@@ -31,6 +31,9 @@ internal sealed class InMemoryStores : ICardStore, INoteStore, IDeckStore, IAnki
     IReadOnlyList<Card> ICardStore.ReadAllFromDeck(Guid deckId) =>
         Decks.TryGetValue(deckId, out var deck) ? deck.Cards.ToArray() : Array.Empty<Card>();
 
+    IReadOnlyList<Card> ICardStore.ReadAllFromNote(Guid noteId) =>
+        Cards.Values.Where(card => card.NoteId == noteId).ToArray();
+
     void ICardStore.Upsert(Card card) => Cards[card.Id] = card;
 
     void ICardStore.Delete(Guid id)

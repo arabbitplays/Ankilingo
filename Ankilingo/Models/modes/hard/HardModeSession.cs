@@ -2,11 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Ankilingo.Models.cards;
+using Ankilingo.Models.notes;
 
 namespace Ankilingo.Models.hard;
 
 public class HardModeSession
 {
+    private readonly List<Card> _cards;
     private readonly Queue<HardModePrompt> _queue = new();
     private readonly Random _random;
 
@@ -27,7 +29,7 @@ public class HardModeSession
         if (cardList.Select(card => card.Id).Distinct().Count() != cardList.Count)
             throw new ArgumentException("Hard mode session cards must have distinct ids.", nameof(cards));
 
-        Cards = cardList;
+        _cards = cardList;
         InitialCardCount = cardList.Count;
         _random = random ?? Random.Shared;
         CreatedAt = createdAt ?? DateTimeOffset.Now;
@@ -39,8 +41,8 @@ public class HardModeSession
     }
 
     public DateTimeOffset CreatedAt { get; }
-    public IReadOnlyList<Card> Cards { get; }
-    public int InitialCardCount { get; }
+    public IReadOnlyList<Card> Cards => _cards;
+    public int InitialCardCount { get; private set; }
     public int RemainingCount => _queue.Count;
     public bool IsComplete => _queue.Count == 0;
 
@@ -53,6 +55,27 @@ public class HardModeSession
     {
         ArgumentNullException.ThrowIfNull(card);
         _queue.Enqueue(new HardModePrompt(card, NextDifferentJob(previousJob)));
+    }
+
+    public void UpdateCardsForNote(Note note)
+    {
+        foreach (Card card in _cards)
+            if (card.NoteId == note.Id) note.ApplyTo(card);
+    }
+
+    public void RemoveNote(Guid noteId, bool removeCurrent)
+    {
+        int removedQueued = 0;
+        int count = _queue.Count;
+        for (int i = 0; i < count; i++)
+        {
+            HardModePrompt prompt = _queue.Dequeue();
+            if (prompt.Card.NoteId == noteId) removedQueued++;
+            else _queue.Enqueue(prompt);
+        }
+
+        _cards.RemoveAll(card => card.NoteId == noteId);
+        InitialCardCount = Math.Max(0, InitialCardCount - removedQueued - (removeCurrent ? 1 : 0));
     }
 
     private HardModeJob NextJob()
