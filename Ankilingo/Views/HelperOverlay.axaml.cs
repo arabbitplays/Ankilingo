@@ -4,7 +4,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using Ankilingo.Models.helper;
 using Ankilingo.Models.helper.buttons;
-using Ankilingo.Models.helper.sprites;
 using Ankilingo.Services.Helper;
 using Avalonia;
 using Avalonia.Controls;
@@ -18,7 +17,7 @@ namespace Ankilingo.Views;
 public partial class HelperOverlay : UserControl
 {
     private readonly GlobalHelperState? _state;
-    private readonly SpriteSet _spriteSet = new CatSpriteSet();
+    private readonly HelperService? _helperService;
     private Models.helper.Helper? _current;
 
     private Window? _hostWindow;
@@ -34,6 +33,7 @@ public partial class HelperOverlay : UserControl
             return;
 
         _state = App.Services.GetRequiredService<GlobalHelperState>();
+        _helperService = App.Services.GetRequiredService<HelperService>();
         _state.CurrentChanged += OnHelperShown;
 
         AttachedToVisualTree += OnAttached;
@@ -107,8 +107,8 @@ public partial class HelperOverlay : UserControl
 
         AnimateText(state.Text);
 
-        var spritePath = _spriteSet.GetSpritePath(state.Sprite);
-        SpriteImage.Source = File.Exists(spritePath) ? new Bitmap(spritePath) : null;
+        var spritePath = _helperService?.CurrentSpriteSet.GetSpritePath(state.Sprite);
+        SpriteImage.Source = spritePath is not null && File.Exists(spritePath) ? new Bitmap(spritePath) : null;
 
         MuteCheckBox.IsVisible = _current.CanBeMuted;
         MuteCheckBox.IsChecked = _current.Muted;

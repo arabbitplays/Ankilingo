@@ -12,22 +12,7 @@
 
   <ItemGroup>
     <None Update="NLog.config" CopyToOutputDirectory="PreserveNewest" />
-    <None Update="Assets\Helper\White\Cat_Cool.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
-    <None Update="Assets\Helper\White\Cat_Love.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
-    <None Update="Assets\Helper\White\Cat_Neutral.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
-    <None Update="Assets\Helper\White\Cat_Sad.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
-    <None Update="Assets\Helper\White\Cat_Smile.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
-    <None Update="Assets\Helper\White\Cat_xD.png">
+    <None Update="Assets\Helper\**\*.png">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
     <None Update="Assets\Helper\helperTexts.json">

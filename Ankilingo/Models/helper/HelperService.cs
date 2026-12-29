@@ -3,6 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Ankilingo.Models.accounts;
 using Ankilingo.Models.helper;
+using Ankilingo.Models.helper.sprites;
 using Avalonia.Threading;
 using NLog;
 
@@ -34,6 +35,13 @@ public class HelperService
         _state = state;
         _mutedHelperStore = mutedHelperStore;
         _accountService = accountService;
+    }
+
+    public SpriteSet CurrentSpriteSet { get; private set; } = new HelperSpriteSet();
+
+    public void SetSpriteSet(string name)
+    {
+        CurrentSpriteSet = new HelperSpriteSet(name);
     }
 
     public void Show(string id) => Enqueue(id, next: false);

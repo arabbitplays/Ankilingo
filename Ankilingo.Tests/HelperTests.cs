@@ -6,6 +6,7 @@ using Ankilingo.Models.backlog;
 using Ankilingo.Models.cards;
 using Ankilingo.Models.helper;
 using Ankilingo.Models.helper.buttons;
+using Ankilingo.Models.helper.sprites;
 using Ankilingo.Models.progress;
 using Ankilingo.Models.session;
 using Ankilingo.Services.Config;
@@ -76,6 +77,30 @@ public class HelperTests
         AnswerGood(viewModel);
         Assert.That(viewModel.ProgressPercent, Is.EqualTo(75));
         Assert.That(state.Current, Is.Null);
+    }
+
+    [Test]
+    public void SetSpriteSet_SwitchesCurrentSpriteSetByName()
+    {
+        var stores = new InMemoryStores();
+        var accountService = new AccountService(stores);
+        var state = new GlobalHelperState();
+        HelperService helperService = CreateHelperService(state, accountService, stores);
+
+        Assert.That(helperService.CurrentSpriteSet, Is.TypeOf<HelperSpriteSet>());
+        Assert.That(((HelperSpriteSet)helperService.CurrentSpriteSet).Name, Is.EqualTo("WhiteCat"));
+
+        helperService.SetSpriteSet("Midnight");
+
+        Assert.That(((HelperSpriteSet)helperService.CurrentSpriteSet).Name, Is.EqualTo("Midnight"));
+        Assert.That(
+            helperService.CurrentSpriteSet.GetSpritePath(SpriteType.SMILE),
+            Is.EqualTo(Path.Combine(
+                AppContext.BaseDirectory,
+                "Assets",
+                "Helper",
+                "Midnight",
+                "Smile.png")));
     }
 
     [Test]
