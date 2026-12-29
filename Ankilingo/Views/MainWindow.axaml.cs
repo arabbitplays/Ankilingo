@@ -8,7 +8,9 @@ namespace Ankilingo.Views;
 
 public partial class MainWindow : Window
 {
-    private readonly DispatcherTimer _menuCloseTimer = new() { Interval = TimeSpan.FromMilliseconds(140) };
+    // Popup pointer events arrive after the trigger's exit event on Windows.
+    // Leave enough time for the pointer to cross into Avalonia's popup window.
+    private readonly DispatcherTimer _menuCloseTimer = new() { Interval = TimeSpan.FromMilliseconds(500) };
 
     public MainWindow()
     {
@@ -46,7 +48,16 @@ public partial class MainWindow : Window
     private void CloseMenus(object? sender, EventArgs e)
     {
         _menuCloseTimer.Stop();
+        if (IsPointerOverMenuRegion())
+            return;
+
         FileMenuPopup.IsOpen = false;
         ViewMenuPopup.IsOpen = false;
     }
+
+    private bool IsPointerOverMenuRegion() =>
+        FileMenuButton.IsPointerOver ||
+        ViewMenuButton.IsPointerOver ||
+        FileMenuPopup.Child?.IsPointerOver == true ||
+        ViewMenuPopup.Child?.IsPointerOver == true;
 }

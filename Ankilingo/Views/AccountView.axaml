@@ -62,7 +62,7 @@
         </Style>
     </UserControl.Styles>
 
-    <DockPanel Margin="24" MaxWidth="640">
+    <DockPanel Margin="24" MaxWidth="640" HorizontalAlignment="Center">
         <StackPanel DockPanel.Dock="Top"
                     Orientation="Horizontal"
                     Spacing="14"
@@ -86,10 +86,12 @@
                        VerticalAlignment="Center" />
         </StackPanel>
 
-        <Grid DockPanel.Dock="Top"
-              ColumnDefinitions="*,*,*"
-              ColumnSpacing="12"
-              Margin="0,0,0,20">
+        <ScrollViewer VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Spacing="0">
+            <Grid ColumnDefinitions="*,*,*"
+                  ColumnSpacing="12"
+                  Margin="0,0,0,20">
             <Border Grid.Column="0" Classes="statCard">
                 <StackPanel Spacing="4">
                     <StackPanel Orientation="Horizontal" Spacing="6">
@@ -135,11 +137,10 @@
                     <TextBlock Classes="statValue" Text="{Binding StreakFreezesDisplay}" />
                 </StackPanel>
             </Border>
-        </Grid>
+            </Grid>
 
-        <Border DockPanel.Dock="Top"
-                Classes="statCard"
-                Margin="0,0,0,20">
+            <Border Classes="statCard"
+                    Margin="0,0,0,20">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
                 <StackPanel Grid.Column="0" Spacing="4">
                     <TextBlock Text="Shop"
@@ -162,9 +163,9 @@
                         IsEnabled="{Binding CanBuyStreakFreeze}"
                         VerticalAlignment="Center" />
             </Grid>
-        </Border>
+            </Border>
 
-        <Border Classes="calendarCard" HorizontalAlignment="Center" Width="460">
+            <Border Classes="calendarCard" HorizontalAlignment="Center" Width="460">
             <StackPanel Spacing="10">
                 <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
                     <Button Grid.Column="0"
@@ -215,6 +216,8 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
             </StackPanel>
-        </Border>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
     </DockPanel>
 </UserControl>

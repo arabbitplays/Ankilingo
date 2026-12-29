@@ -26,10 +26,6 @@ public class SessionService
     private SessionRunner? _currentRunner;
     private LearningSession? _currentSession;
 
-    public SessionService(CollectionService collectionService, TimeProvider? timeProvider = null)
-    {
-    }
-
     public SessionService(
         CollectionService collectionService,
         ProgressService progressService,

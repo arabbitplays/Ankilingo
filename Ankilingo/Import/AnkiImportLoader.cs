@@ -26,6 +26,10 @@ public sealed class AnkiImportLoader
             string dbPath = PrepareFileForImport(tmpDir, path);
             using var conn = new SqliteConnection(BuildConnectionString(dbPath));
             conn.Open();
+            // Anki's schema uses a custom collation on several name columns.
+            // Register it before SQLite prepares queries against those tables.
+            conn.CreateCollation("unicase", (left, right) =>
+                StringComparer.OrdinalIgnoreCase.Compare(left, right));
             var models = ReadModels(conn);
             var notes = ReadNotes(conn, models);
             var cards = ReadCards(conn);
@@ -57,14 +61,15 @@ public sealed class AnkiImportLoader
         var models = new Dictionary<string, AnkiModel>();
         using (var cmd = conn.CreateCommand())
         {
-            cmd.CommandText = "SELECT id, name FROM notetypes;";
+            // These are read-all queries; don't depend on Anki's name indexes.
+            cmd.CommandText = "SELECT id, name FROM notetypes NOT INDEXED;";
             using var reader = cmd.ExecuteReader();
             while (reader.Read())
                 models[reader.GetString(0)] = new AnkiModel(reader.GetString(0), reader.GetString(1), []);
         }
 
         using var fieldsCmd = conn.CreateCommand();
-        fieldsCmd.CommandText = "SELECT ntid, ord, name FROM fields ORDER BY ntid, ord;";
+        fieldsCmd.CommandText = "SELECT ntid, ord, name FROM fields NOT INDEXED ORDER BY ntid, ord;";
         using var fieldsReader = fieldsCmd.ExecuteReader();
         var byModel = new Dictionary<string, List<(int Ord, string Name)>>();
         while (fieldsReader.Read())
@@ -116,7 +121,7 @@ public sealed class AnkiImportLoader
     {
         var decks = new List<AnkiSourceDeck>();
         using var cmd = conn.CreateCommand();
-        cmd.CommandText = "SELECT id, name FROM decks;";
+        cmd.CommandText = "SELECT id, name FROM decks NOT INDEXED;";
         using var reader = cmd.ExecuteReader();
         while (reader.Read())
             decks.Add(new AnkiSourceDeck(reader.GetString(0), reader.GetString(1)));
@@ -138,7 +143,10 @@ public sealed class AnkiImportLoader
         DataSource = dbPath,
         Mode = SqliteOpenMode.ReadWriteCreate,
         ForeignKeys = true,
-        Pooling = true
+        // This database lives in a temporary directory that is deleted as soon as
+        // loading finishes. Pooled connections can keep its file handle open,
+        // preventing cleanup on Windows after the connection is disposed.
+        Pooling = false
     }.ToString();
 
     private static string PrepareFileForImport(string tmpDir, string path)

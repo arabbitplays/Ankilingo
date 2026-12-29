@@ -56,7 +56,6 @@ build_release() {
 
     start_phase "Cleaning build output"
     rm -rfv "$publish_dir"
-    rm -rfv "./Ankilingo/obj"
 
     echo "Packed release: $target_dir.zip"
 }
