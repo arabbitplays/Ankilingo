@@ -1,0 +1,153 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Ankilingo.ViewModels"
+             x:Class="Ankilingo.Views.HardModeGameView"
+             x:DataType="vm:HardModeGameViewModel">
+
+    <Design.DataContext>
+        <vm:HardModeGameViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="Button.hardCorrect">
+            <Setter Property="Background" Value="#FF1D4D36" />
+            <Setter Property="BorderBrush" Value="#FF4CAF7A" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+        </Style>
+        <Style Selector="Button.hardFalse">
+            <Setter Property="Background" Value="#FF5A2B14" />
+            <Setter Property="BorderBrush" Value="#FF9E4A20" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+        </Style>
+    </UserControl.Styles>
+
+    <DockPanel Margin="24">
+        <Grid DockPanel.Dock="Top"
+              ColumnDefinitions="Auto,*,Auto"
+              Margin="0,0,0,16">
+            <Button Grid.Column="0" Content="← Learning" Command="{Binding GoBackCommand}" />
+            <StackPanel Grid.Column="1"
+                        Orientation="Horizontal"
+                        Spacing="10"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center">
+                <Border Width="34"
+                        Height="34"
+                        CornerRadius="8"
+                        ClipToBounds="True"
+                        Background="#FF22262D"
+                        BorderBrush="#FF3A404B"
+                        BorderThickness="1">
+                    <Image Source="avares://Ankilingo/Assets/Icons/hard_game.png"
+                           Stretch="UniformToFill" />
+                </Border>
+                <TextBlock Text="Hard mode session"
+                           FontSize="20"
+                           FontWeight="Bold"
+                           VerticalAlignment="Center" />
+            </StackPanel>
+            <Border Grid.Column="2" Width="96" />
+        </Grid>
+
+        <StackPanel Spacing="16"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center">
+            <Grid ColumnDefinitions="*,Auto" Width="560">
+                <ProgressBar Grid.Column="0"
+                             Minimum="0"
+                             Maximum="100"
+                             Value="{Binding ProgressPercent}"
+                             VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1"
+                           Text="{Binding ProgressText}"
+                           Margin="8,0,0,0"
+                           VerticalAlignment="Center"
+                           Opacity="0.8" />
+            </Grid>
+
+            <Border BorderBrush="Gray"
+                    BorderThickness="1"
+                    CornerRadius="6"
+                    Padding="24"
+                    Width="560"
+                    Height="420">
+                <Grid RowDefinitions="Auto,*,Auto,Auto" RowSpacing="12">
+                    <StackPanel Grid.Row="0" Spacing="8">
+                        <TextBlock Text="Front"
+                                   FontSize="12"
+                                   Opacity="0.6" />
+                        <ScrollViewer MaxHeight="90"
+                                      VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Disabled">
+                            <TextBlock Text="{Binding Frontside}"
+                                       FontSize="22"
+                                       TextWrapping="Wrap"
+                                       TextAlignment="Center" />
+                        </ScrollViewer>
+                    </StackPanel>
+
+                    <Grid Grid.Row="1">
+                        <Button Content="Show answer"
+                                Command="{Binding ShowAnswerCommand}"
+                                IsVisible="{Binding !IsAnswerVisible}"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Padding="16,8" />
+
+                        <ScrollViewer IsVisible="{Binding IsAnswerVisible}"
+                                      VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Disabled"
+                                      VerticalContentAlignment="Center">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="Back"
+                                           FontSize="12"
+                                           Opacity="0.6" />
+                                <TextBlock Text="{Binding Backside}"
+                                           FontSize="20"
+                                           TextWrapping="Wrap"
+                                           TextAlignment="Center" />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
+
+                    <Border Grid.Row="2"
+                            IsVisible="{Binding IsAnswerVisible}"
+                            Background="#FF282C34"
+                            BorderBrush="#FF3A404B"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="14,10">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Your job"
+                                       FontSize="11"
+                                       Opacity="0.65" />
+                            <TextBlock Text="{Binding JobDescription}"
+                                       FontSize="15"
+                                       FontWeight="SemiBold"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+
+                    <StackPanel Grid.Row="3"
+                                Orientation="Horizontal"
+                                Spacing="12"
+                                HorizontalAlignment="Center"
+                                IsVisible="{Binding IsAnswerVisible}">
+                        <Button Classes="hardFalse"
+                                Content="False"
+                                Command="{Binding AnswerFalseCommand}"
+                                MinWidth="140"
+                                Padding="16,10" />
+                        <Button Classes="hardCorrect"
+                                Content="Correct"
+                                Command="{Binding AnswerCorrectCommand}"
+                                MinWidth="140"
+                                Padding="16,10" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </StackPanel>
+    </DockPanel>
+</UserControl>

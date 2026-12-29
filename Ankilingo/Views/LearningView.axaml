@@ -15,45 +15,85 @@
                        FontWeight="Bold"
                        HorizontalAlignment="Center" />
 
-            <StackPanel Orientation="Horizontal"
-                        Spacing="16"
+            <StackPanel Orientation="Vertical"
+                        Spacing="12"
                         HorizontalAlignment="Center">
                 <Grid>
                     <Button Command="{Binding StartStandardCommand}"
                             IsEnabled="{Binding !IsStandardSessionFinished}"
-                            MinWidth="180"
-                            MinHeight="80"
+                            Width="280"
+                            MinHeight="100"
+                            Padding="20,0"
                             FontSize="20"
                             FontWeight="Bold"
                             CornerRadius="8"
-                            HorizontalContentAlignment="Stretch"
-                            VerticalContentAlignment="Stretch">
-                        <Grid>
-                            <TextBlock Text="🔥"
-                                       FontSize="48"
-                                       Opacity="0.45"
-                                       IsVisible="{Binding IsStreakCheckedToday}"
-                                       HorizontalAlignment="Center"
-                                       VerticalAlignment="Center" />
+                            HorizontalContentAlignment="Left"
+                            VerticalContentAlignment="Center">
+                        <StackPanel Orientation="Horizontal"
+                                    Spacing="12"
+                                    HorizontalAlignment="Left"
+                                    VerticalAlignment="Center">
+                            <Image Width="112"
+                                   Height="112"
+                                   Stretch="Uniform"
+                                   Source="avares://Ankilingo/Assets/Icons/std_game.png"
+                                   IsVisible="{Binding !IsStreakCheckedToday}" />
+                            <Image Width="112"
+                                   Height="112"
+                                   Stretch="Uniform"
+                                   Source="avares://Ankilingo/Assets/Icons/std_game_flame.png"
+                                   IsVisible="{Binding IsStreakCheckedToday}" />
                             <TextBlock Text="Standard"
-                                       HorizontalAlignment="Center"
                                        VerticalAlignment="Center" />
-                        </Grid>
+                        </StackPanel>
                     </Button>
                     <Border IsVisible="{Binding IsStandardSessionFinished}"
                             Background="Transparent"
                             Cursor="Hand"
                             PointerPressed="OnFinishedStandardButtonPressed" />
                 </Grid>
-                <Button Content="Matching"
-                        Command="{Binding StartMatchingCommand}"
-                        MinWidth="180"
-                        MinHeight="80"
+                <Button Command="{Binding StartMatchingCommand}"
+                        Width="280"
+                        MinHeight="100"
+                        Padding="20,0"
                         FontSize="20"
                         FontWeight="Bold"
                         CornerRadius="8"
-                        HorizontalContentAlignment="Center"
-                        VerticalContentAlignment="Center" />
+                        HorizontalContentAlignment="Left"
+                        VerticalContentAlignment="Center">
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="12"
+                                HorizontalAlignment="Left"
+                                VerticalAlignment="Center">
+                        <Image Width="112"
+                               Height="112"
+                               Stretch="Uniform"
+                               Source="avares://Ankilingo/Assets/Icons/matching_game.png" />
+                        <TextBlock Text="Matching"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button Command="{Binding StartHardModeCommand}"
+                        Width="280"
+                        MinHeight="100"
+                        Padding="20,0"
+                        FontSize="20"
+                        FontWeight="Bold"
+                        CornerRadius="8"
+                        HorizontalContentAlignment="Left"
+                        VerticalContentAlignment="Center">
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="12"
+                                HorizontalAlignment="Left"
+                                VerticalAlignment="Center">
+                        <Image Width="112"
+                               Height="112"
+                               Stretch="Uniform"
+                               Source="avares://Ankilingo/Assets/Icons/hard_game.png" />
+                        <TextBlock Text="Hard mode"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
             </StackPanel>
 
             <TextBlock Text="{Binding StatusText}"

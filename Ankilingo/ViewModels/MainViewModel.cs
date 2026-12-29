@@ -3,6 +3,7 @@ using Ankilingo.Animations;
 using Ankilingo.Import;
 using Ankilingo.Models.accounts;
 using Ankilingo.Models.collection;
+using Ankilingo.Models.hard;
 using Ankilingo.Models.matching;
 using Ankilingo.Models.progress;
 using Ankilingo.Models.quests;
@@ -25,6 +26,7 @@ public partial class MainViewModel : ViewModelBase
     private readonly AnkiImporter? _importer;
     private readonly SessionService? _sessionService;
     private readonly MatchingService? _matchingService;
+    private readonly HardModeService? _hardModeService;
     private readonly AccountService? _accountService;
     private readonly ShoppingService? _shoppingService;
     private readonly ShopFactory? _shopFactory;
@@ -62,7 +64,8 @@ public partial class MainViewModel : ViewModelBase
         TimeProvider? timeProvider = null,
         HelperService? helperService = null,
         ShopFactory? shopFactory = null,
-        QuestService? questService = null)
+        QuestService? questService = null,
+        HardModeService? hardModeService = null)
     {
         _collectionService = collectionService;
         _progressService = progressService;
@@ -71,6 +74,7 @@ public partial class MainViewModel : ViewModelBase
         _importer = importer;
         _sessionService = sessionService;
         _matchingService = matchingService;
+        _hardModeService = hardModeService;
         _accountService = accountService;
         _shoppingService = shoppingService;
         _shopFactory = shopFactory ?? (accountService is not null ? new ShopFactory(accountService) : null);
@@ -167,7 +171,9 @@ public partial class MainViewModel : ViewModelBase
             StartStandardGame,
             StartMatchingGame,
             _accountService,
-            ShowCelebration);
+            ShowCelebration,
+            _hardModeService,
+            StartHardModeGame);
 
         _learningViewModel.RefreshSessionState();
         CurrentViewModel = _learningViewModel;
@@ -258,6 +264,30 @@ public partial class MainViewModel : ViewModelBase
                     $"You matched all {runner.TotalPairs} pairs. Awesome!");
             }
         }, OpenLearning, _programOptions);
+    }
+
+    private void StartHardModeGame(HardModeRunner runner)
+    {
+        CurrentViewModel = new HardModeGameViewModel(runner, () =>
+        {
+            bool completed = runner.IsFinished();
+            OpenLearning();
+
+            if (completed)
+            {
+                string falseAnswers = runner.FalseAnswers == 1
+                    ? "1 false answer"
+                    : $"{runner.FalseAnswers} false answers";
+                string message = runner.FalseAnswers == 0
+                    ? $"You completed all {runner.CompletedCards} hard cards without a single false answer. Perfect!"
+                    : $"You completed all {runner.CompletedCards} hard cards with {falseAnswers}.";
+
+                ShowCelebration(
+                    LottieAnimations.LessonComplete,
+                    "Hard mode complete!",
+                    message);
+            }
+        });
     }
 
     private void ShowCelebration(string animationPath, string title, string message)

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Ankilingo.Models.accounts;
 using Ankilingo.Models.collection;
+using Ankilingo.Models.hard;
 using Ankilingo.Models.matching;
 using Ankilingo.Models.session;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -17,10 +18,12 @@ public partial class LearningViewModel : ViewModelBase
 
     private readonly SessionService? _sessionService;
     private readonly MatchingService? _matchingService;
+    private readonly HardModeService? _hardModeService;
     private readonly CollectionService? _collectionService;
     private readonly AccountService? _accountService;
     private readonly Action<SessionRunner>? _startStandardGame;
     private readonly Action<MatchingRunner>? _startMatchingGame;
+    private readonly Action<HardModeRunner>? _startHardModeGame;
     private readonly Action<string, string, string>? _showPopup;
     private readonly Queue<string> _pendingUnlockedDeckNames = new();
     private SessionRunner? _pendingSessionRunner;
@@ -38,14 +41,18 @@ public partial class LearningViewModel : ViewModelBase
         Action<SessionRunner> startStandardGame,
         Action<MatchingRunner> startMatchingGame,
         AccountService? accountService = null,
-        Action<string, string, string>? showPopup = null)
+        Action<string, string, string>? showPopup = null,
+        HardModeService? hardModeService = null,
+        Action<HardModeRunner>? startHardModeGame = null)
     {
         _sessionService = sessionService;
         _matchingService = matchingService;
+        _hardModeService = hardModeService;
         _collectionService = collectionService;
         _accountService = accountService;
         _startStandardGame = startStandardGame;
         _startMatchingGame = startMatchingGame;
+        _startHardModeGame = startHardModeGame;
         _showPopup = showPopup;
         RefreshSessionState();
     }
@@ -87,6 +94,9 @@ public partial class LearningViewModel : ViewModelBase
 
     [RelayCommand]
     private void StartMatching() => StartMatchingGame();
+
+    [RelayCommand]
+    private void StartHardMode() => StartHardModeGame();
 
     private void StartStandardGame()
     {
@@ -142,7 +152,26 @@ public partial class LearningViewModel : ViewModelBase
             return;
         }
 
+        StatusText = string.Empty;
         _startMatchingGame?.Invoke(runner);
+    }
+
+    private void StartHardModeGame()
+    {
+        if (_hardModeService is null)
+        {
+            return;
+        }
+
+        HardModeRunner? runner = _hardModeService.CreateRunner();
+        if (runner is null)
+        {
+            StatusText = "No cards in unlocked decks to play hard mode.";
+            return;
+        }
+
+        StatusText = string.Empty;
+        _startHardModeGame?.Invoke(runner);
     }
 
     [RelayCommand]

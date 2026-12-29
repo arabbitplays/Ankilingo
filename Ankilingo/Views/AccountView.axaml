@@ -175,7 +175,7 @@
                 <StackPanel Spacing="4">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <Border Width="26" Height="26" CornerRadius="13" Background="White" ClipToBounds="True">
-                            <Image Source="avares://Ankilingo/Assets/Icons/coin.jpeg" Stretch="UniformToFill" />
+                            <Image Source="avares://Ankilingo/Assets/Icons/coin.png" Stretch="UniformToFill" />
                         </Border>
                         <TextBlock Classes="statLabel" Text="Marx" VerticalAlignment="Center" />
                     </StackPanel>
@@ -279,13 +279,13 @@
                                     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
                                         <Border Grid.Column="0" Classes="questIcon">
                                             <Panel>
-                                                <Image Source="avares://Ankilingo/Assets/Icons/std_game.jpeg"
+                                                <Image Source="avares://Ankilingo/Assets/Icons/std_game.png"
                                                        Stretch="Uniform"
                                                        IsVisible="{Binding IsStandardSession}" />
-                                                <Image Source="avares://Ankilingo/Assets/Icons/matching_game.jpeg"
+                                                <Image Source="avares://Ankilingo/Assets/Icons/matching_game.png"
                                                        Stretch="Uniform"
                                                        IsVisible="{Binding IsMatchingSession}" />
-                                                <Image Source="avares://Ankilingo/Assets/Icons/hard_game.jpeg"
+                                                <Image Source="avares://Ankilingo/Assets/Icons/hard_game.png"
                                                        Stretch="Uniform"
                                                        IsVisible="{Binding IsHardMode}" />
                                             </Panel>
@@ -323,7 +323,7 @@
                                                         CornerRadius="10"
                                                         Background="White"
                                                         ClipToBounds="True">
-                                                    <Image Source="avares://Ankilingo/Assets/Icons/coin.jpeg"
+                                                    <Image Source="avares://Ankilingo/Assets/Icons/coin.png"
                                                            Stretch="UniformToFill" />
                                                 </Border>
                                                 <TextBlock Text="{Binding RewardDisplay}"

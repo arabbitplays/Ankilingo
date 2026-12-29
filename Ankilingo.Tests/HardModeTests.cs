@@ -5,7 +5,10 @@ using Ankilingo.Models.cards;
 using Ankilingo.Models.collection;
 using Ankilingo.Models.events;
 using Ankilingo.Models.hard;
+using Ankilingo.Models.matching;
 using Ankilingo.Models.progress;
+using Ankilingo.Models.session;
+using Ankilingo.ViewModels;
 
 namespace Ankilingo.Tests;
 
@@ -131,6 +134,187 @@ public class HardModeTests
         Assert.That(finishedCallbacks, Is.EqualTo(1));
         Assert.That(events, Has.Count.EqualTo(1));
         Assert.That(events[0], Is.EqualTo(new HardModeSessionFinished(2, 1)));
+    }
+
+    [Test]
+    public void GameViewModel_ShowsCardAndJobAndHandlesFalseAndCorrectAnswers()
+    {
+        Card card = MakeCard("Front", "Back", lapses: 4);
+        var runner = new HardModeRunner(new HardModeSession([card], new Random(1)));
+        bool finished = false;
+        var viewModel = new HardModeGameViewModel(runner, () => finished = true);
+
+        Assert.That(viewModel.Frontside, Is.EqualTo("Front"));
+        Assert.That(viewModel.Backside, Is.EqualTo("Back"));
+        Assert.That(viewModel.JobDescription, Is.Not.Empty);
+        Assert.That(viewModel.IsAnswerVisible, Is.False);
+        Assert.That(viewModel.CompletedCards, Is.Zero);
+        Assert.That(viewModel.TotalCards, Is.EqualTo(1));
+        Assert.That(viewModel.ProgressText, Is.EqualTo("0%"));
+
+        viewModel.Answer(HardModeAnswer.Correct);
+        Assert.That(runner.CardsAnswered, Is.Zero);
+
+        string firstJob = viewModel.JobDescription;
+        viewModel.ShowAnswerCommand.Execute(null);
+        Assert.That(viewModel.IsAnswerVisible, Is.True);
+
+        viewModel.AnswerFalseCommand.Execute(null);
+        Assert.That(runner.FalseAnswers, Is.EqualTo(1));
+        Assert.That(runner.CompletedCards, Is.Zero);
+        Assert.That(viewModel.IsAnswerVisible, Is.False);
+        Assert.That(viewModel.JobDescription, Is.Not.EqualTo(firstJob));
+        Assert.That(viewModel.ProgressText, Is.EqualTo("0%"));
+        Assert.That(finished, Is.False);
+
+        viewModel.ShowAnswerCommand.Execute(null);
+        viewModel.AnswerCorrectCommand.Execute(null);
+
+        Assert.That(runner.CompletedCards, Is.EqualTo(1));
+        Assert.That(viewModel.CompletedCards, Is.EqualTo(1));
+        Assert.That(viewModel.ProgressText, Is.EqualTo("100%"));
+        Assert.That(viewModel.IsAnswerVisible, Is.True);
+        Assert.That(finished, Is.True);
+    }
+
+    [Test]
+    public void GameViewModel_LeavingEarlyInvokesFinishedCallbackOnce()
+    {
+        Card first = MakeCard("Front1", "Back1", lapses: 2);
+        Card second = MakeCard("Front2", "Back2", lapses: 1);
+        var runner = new HardModeRunner(new HardModeSession([first, second], new Random(1)));
+        int finishedCallbacks = 0;
+        var viewModel = new HardModeGameViewModel(runner, () => finishedCallbacks++);
+
+        viewModel.GoBackCommand.Execute(null);
+        viewModel.GoBackCommand.Execute(null);
+
+        Assert.That(finishedCallbacks, Is.EqualTo(1));
+        Assert.That(runner.IsFinished(), Is.False);
+    }
+
+    [Test]
+    public void LearningViewModel_StartHardMode_CreatesRunnerFromHardModeService()
+    {
+        var clock = new TestTimeProvider(Now);
+        var stores = new InMemoryStores();
+        var collectionService = new CollectionService(stores, stores);
+        var progressService = new ProgressService(clock);
+        var cardService = new CardService(clock, stores);
+        Deck deck = Deck.Create("Unlocked");
+        deck.Unlock();
+        Card card = MakeCard("Front", "Back", lapses: 3);
+        stores.Cards[card.Id] = card;
+        deck.AddCard(card);
+        stores.Decks[deck.Id] = deck;
+
+        var sessionService = new SessionService(collectionService, progressService, cardService, clock);
+        var matchingService = new MatchingService(collectionService, clock, new Random(1));
+        var hardModeService = new HardModeService(collectionService, new Random(1));
+        HardModeRunner? hardModeRunner = null;
+        var viewModel = new LearningViewModel(
+            sessionService,
+            matchingService,
+            collectionService,
+            _ => { },
+            _ => { },
+            hardModeService: hardModeService,
+            startHardModeGame: runner => hardModeRunner = runner);
+
+        viewModel.StartHardModeCommand.Execute(null);
+
+        Assert.That(hardModeRunner, Is.Not.Null);
+        Assert.That(hardModeRunner!.TotalCards, Is.EqualTo(1));
+        Assert.That(viewModel.StatusText, Is.Empty);
+    }
+
+    [Test]
+    public void MainViewModel_HardModeCompletion_ReturnsToLearningAndShowsCelebration()
+    {
+        var clock = new TestTimeProvider(Now);
+        var stores = new InMemoryStores();
+        var collectionService = new CollectionService(stores, stores);
+        var progressService = new ProgressService(clock);
+        var cardService = new CardService(clock, stores);
+        Deck deck = Deck.Create("Unlocked");
+        deck.Unlock();
+        Card card = MakeCard("Front", "Back", lapses: 3);
+        stores.Cards[card.Id] = card;
+        deck.AddCard(card);
+        stores.Decks[deck.Id] = deck;
+
+        var sessionService = new SessionService(collectionService, progressService, cardService, clock);
+        var matchingService = new MatchingService(collectionService, clock, new Random(1));
+        var hardModeService = new HardModeService(collectionService, new Random(1));
+        var main = new MainViewModel(
+            collectionService,
+            progressService,
+            null,
+            sessionService,
+            null,
+            matchingService,
+            hardModeService: hardModeService);
+
+        main.OpenLearningCommand.Execute(null);
+        Assert.That(main.CurrentViewModel, Is.TypeOf<LearningViewModel>());
+        ((LearningViewModel)main.CurrentViewModel).StartHardModeCommand.Execute(null);
+        Assert.That(main.CurrentViewModel, Is.TypeOf<HardModeGameViewModel>());
+
+        var game = (HardModeGameViewModel)main.CurrentViewModel;
+        game.ShowAnswerCommand.Execute(null);
+        game.AnswerCorrectCommand.Execute(null);
+
+        Assert.That(main.CurrentViewModel, Is.TypeOf<LearningViewModel>());
+        Assert.That(main.Celebration.IsVisible, Is.True);
+        Assert.That(main.Celebration.Title, Is.EqualTo("Hard mode complete!"));
+    }
+
+    [Test]
+    public void MainViewModel_HardModeLeavingEarly_ReturnsToLearningWithoutCelebration()
+    {
+        var clock = new TestTimeProvider(Now);
+        var stores = new InMemoryStores();
+        var collectionService = new CollectionService(stores, stores);
+        var progressService = new ProgressService(clock);
+        var cardService = new CardService(clock, stores);
+        Deck deck = Deck.Create("Unlocked");
+        deck.Unlock();
+        Card card = MakeCard("Front", "Back", lapses: 3);
+        stores.Cards[card.Id] = card;
+        deck.AddCard(card);
+        stores.Decks[deck.Id] = deck;
+
+        var sessionService = new SessionService(collectionService, progressService, cardService, clock);
+        var matchingService = new MatchingService(collectionService, clock, new Random(1));
+        var hardModeService = new HardModeService(collectionService, new Random(1));
+        var main = new MainViewModel(
+            collectionService,
+            progressService,
+            null,
+            sessionService,
+            null,
+            matchingService,
+            hardModeService: hardModeService);
+
+        main.OpenLearningCommand.Execute(null);
+        ((LearningViewModel)main.CurrentViewModel).StartHardModeCommand.Execute(null);
+        var game = (HardModeGameViewModel)main.CurrentViewModel;
+
+        game.GoBackCommand.Execute(null);
+
+        Assert.That(main.CurrentViewModel, Is.TypeOf<LearningViewModel>());
+        Assert.That(main.Celebration.IsVisible, Is.False);
+    }
+
+    private sealed class TestTimeProvider : TimeProvider
+    {
+        private DateTimeOffset _now;
+
+        public TestTimeProvider(DateTimeOffset now) => _now = now;
+
+        public override DateTimeOffset GetUtcNow() => _now;
+
+        public void Advance(TimeSpan delta) => _now += delta;
     }
 
     [Test]
