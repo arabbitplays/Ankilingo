@@ -28,26 +28,24 @@
               ColumnDefinitions="Auto,*,Auto"
               Margin="0,0,0,16">
             <Button Grid.Column="0" Content="← Learning" Command="{Binding GoBackCommand}" />
-            <StackPanel Grid.Column="1"
-                        Orientation="Horizontal"
-                        Spacing="10"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center">
-                <Border Width="34"
-                        Height="34"
-                        CornerRadius="8"
-                        ClipToBounds="True"
-                        Background="#FF22262D"
-                        BorderBrush="#FF3A404B"
-                        BorderThickness="1">
-                    <Image Source="avares://Ankilingo/Assets/Icons/hard_game.png"
-                           Stretch="UniformToFill" />
-                </Border>
-                <TextBlock Text="Hard mode session"
-                           FontSize="20"
-                           FontWeight="Bold"
-                           VerticalAlignment="Center" />
-            </StackPanel>
+            <Border Grid.Column="1"
+                    Width="112"
+                    Height="112"
+                    Padding="8"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    CornerRadius="28"
+                    ClipToBounds="True"
+                    Background="#FF22262D"
+                    BorderBrush="#FFEC5774"
+                    BorderThickness="1">
+                <Image Source="avares://Ankilingo/Assets/Icons/hard_game.png"
+                       Width="96"
+                       Height="96"
+                       Stretch="Uniform"
+                       RenderOptions.BitmapInterpolationMode="None"
+                       RenderOptions.EdgeMode="Aliased" />
+            </Border>
             <Border Grid.Column="2" Width="96" />
         </Grid>
 

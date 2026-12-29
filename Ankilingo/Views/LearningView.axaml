@@ -36,11 +36,15 @@
                             <Image Width="112"
                                    Height="112"
                                    Stretch="Uniform"
+                                   RenderOptions.BitmapInterpolationMode="None"
+                                   RenderOptions.EdgeMode="Aliased"
                                    Source="avares://Ankilingo/Assets/Icons/std_game.png"
                                    IsVisible="{Binding !IsStreakCheckedToday}" />
                             <Image Width="112"
                                    Height="112"
                                    Stretch="Uniform"
+                                   RenderOptions.BitmapInterpolationMode="None"
+                                   RenderOptions.EdgeMode="Aliased"
                                    Source="avares://Ankilingo/Assets/Icons/std_game_flame.png"
                                    IsVisible="{Binding IsStreakCheckedToday}" />
                             <TextBlock Text="Standard"
@@ -68,6 +72,8 @@
                         <Image Width="112"
                                Height="112"
                                Stretch="Uniform"
+                               RenderOptions.BitmapInterpolationMode="None"
+                               RenderOptions.EdgeMode="Aliased"
                                Source="avares://Ankilingo/Assets/Icons/matching_game.png" />
                         <TextBlock Text="Matching"
                                    VerticalAlignment="Center" />
@@ -89,6 +95,8 @@
                         <Image Width="112"
                                Height="112"
                                Stretch="Uniform"
+                               RenderOptions.BitmapInterpolationMode="None"
+                               RenderOptions.EdgeMode="Aliased"
                                Source="avares://Ankilingo/Assets/Icons/hard_game.png" />
                         <TextBlock Text="Hard mode"
                                    VerticalAlignment="Center" />

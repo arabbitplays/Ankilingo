@@ -280,12 +280,18 @@
                                         <Border Grid.Column="0" Classes="questIcon">
                                             <Panel>
                                                 <Image Source="avares://Ankilingo/Assets/Icons/std_game.png"
+                                                       RenderOptions.BitmapInterpolationMode="None"
+                                                       RenderOptions.EdgeMode="Aliased"
                                                        Stretch="Uniform"
                                                        IsVisible="{Binding IsStandardSession}" />
                                                 <Image Source="avares://Ankilingo/Assets/Icons/matching_game.png"
+                                                       RenderOptions.BitmapInterpolationMode="None"
+                                                       RenderOptions.EdgeMode="Aliased"
                                                        Stretch="Uniform"
                                                        IsVisible="{Binding IsMatchingSession}" />
                                                 <Image Source="avares://Ankilingo/Assets/Icons/hard_game.png"
+                                                       RenderOptions.BitmapInterpolationMode="None"
+                                                       RenderOptions.EdgeMode="Aliased"
                                                        Stretch="Uniform"
                                                        IsVisible="{Binding IsHardMode}" />
                                             </Panel>
