@@ -2,6 +2,7 @@ using System;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using Ankilingo.Models.accounts;
+using Ankilingo.Models.helper;
 using Ankilingo.Models.quests;
 using Ankilingo.Services.Helper;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -171,6 +172,7 @@ public partial class AccountViewModel : ViewModelBase
         if (account is not null && _shoppingService.BuyStreakFreezes(account, 1))
         {
             _accountService.SaveAccount(account);
+            _helperService?.Show(HelperIds.ItemBought);
             Refresh();
         }
     }

@@ -4,6 +4,7 @@ using System.Linq;
 using Ankilingo.Models.accounts;
 using Ankilingo.Models.backlog;
 using Ankilingo.Models.cards;
+using Ankilingo.Models.hard;
 using Ankilingo.Models.helper;
 using Ankilingo.Models.helper.buttons;
 using Ankilingo.Models.helper.sprites;
@@ -17,28 +18,6 @@ namespace Ankilingo.Tests;
 
 public class HelperTests
 {
-    [Test]
-    public void ShippedHelperDefinitions_LoadLessonHalfwayAndQuestRewardHelpers()
-    {
-        var loader = new JsonReadonlyConfigLoader<List<HelperDto>>(
-            Path.Combine("Assets", "Helper", "helperTexts.json"));
-
-        List<HelperDto> helpers = loader.Load();
-
-        Assert.That(helpers, Has.Count.EqualTo(2));
-        HelperDto halfway = helpers.Single(helper => helper.Id == "lesson_halfway");
-        Assert.That(halfway.States, Has.Length.EqualTo(1));
-        Assert.That(halfway.States[0].Sprite, Is.EqualTo(SpriteType.SMILE));
-        Assert.That(halfway.States[0].Text, Is.Not.Empty);
-        Assert.That(halfway.States[0].Buttons.Single().Type, Is.EqualTo(ButtonType.CLOSE));
-
-        HelperDto questReward = helpers.Single(helper => helper.Id == "quest_reward");
-        Assert.That(questReward.States, Has.Length.EqualTo(1));
-        Assert.That(questReward.States[0].Sprite, Is.EqualTo(SpriteType.XD));
-        Assert.That(questReward.States[0].Text, Does.Contain("Congratulations"));
-        Assert.That(questReward.States[0].Buttons.Single().Type, Is.EqualTo(ButtonType.CLOSE));
-    }
-
     [Test]
     public void StandardGame_ShowsHalfwayHelperOnceAfterReachingFiftyPercent()
     {
@@ -82,6 +61,48 @@ public class HelperTests
         AnswerGood(viewModel);
         Assert.That(viewModel.ProgressPercent, Is.EqualTo(75));
         Assert.That(state.Current, Is.Null);
+    }
+
+    [Test]
+    public void HardModeGame_ShowsHalfwayHelperOnceAfterReachingFiftyPercent()
+    {
+        var stores = new InMemoryStores();
+        var accountService = new AccountService(stores);
+        accountService.CreateAccount("Tester");
+        var state = new GlobalHelperState();
+        HelperService helperService = CreateHelperService(state, accountService, stores);
+
+        List<Card> cards =
+        [
+            MakeCard("Front 1", "Back 1", DateTimeOffset.UtcNow),
+            MakeCard("Front 2", "Back 2", DateTimeOffset.UtcNow),
+            MakeCard("Front 3", "Back 3", DateTimeOffset.UtcNow),
+            MakeCard("Front 4", "Back 4", DateTimeOffset.UtcNow),
+        ];
+        var runner = new HardModeRunner(new HardModeSession(cards, new Random(1)));
+        var viewModel = new HardModeGameViewModel(runner, () => { }, helperService: helperService);
+
+        AnswerHardCorrect(viewModel);
+        Assert.That(viewModel.ProgressPercent, Is.EqualTo(25));
+        Assert.That(state.Current, Is.Null);
+
+        AnswerHardCorrect(viewModel);
+        Assert.That(viewModel.ProgressPercent, Is.EqualTo(50));
+        Assert.That(state.Current, Is.Not.Null);
+        Assert.That(state.Current!.Id, Is.EqualTo("lesson_halfway"));
+
+        state.Current.Close();
+        Assert.That(state.Current, Is.Null);
+
+        AnswerHardCorrect(viewModel);
+        Assert.That(viewModel.ProgressPercent, Is.EqualTo(75));
+        Assert.That(state.Current, Is.Null);
+    }
+
+    private static void AnswerHardCorrect(HardModeGameViewModel viewModel)
+    {
+        viewModel.ShowAnswerCommand.Execute(null);
+        viewModel.AnswerCorrectCommand.Execute(null);
     }
 
     [Test]

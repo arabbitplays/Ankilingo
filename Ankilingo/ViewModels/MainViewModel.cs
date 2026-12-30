@@ -5,6 +5,7 @@ using Ankilingo.Models.accounts;
 using Ankilingo.Models.cards;
 using Ankilingo.Models.collection;
 using Ankilingo.Models.hard;
+using Ankilingo.Models.helper;
 using Ankilingo.Models.matching;
 using Ankilingo.Models.notes;
 using Ankilingo.Models.progress;
@@ -101,14 +102,17 @@ public partial class MainViewModel : ViewModelBase
             {
                 CurrentViewModel = new RegisterViewModel(_accountService, LogIn);
                 IsLoggedIn = false;
+                _helperService?.Show(HelperIds.Registration);
                 return;
             }
 
+            _helperService?.Show(HelperIds.Greeting);
             LogIn(info);
         }
         else
         {
             IsLoggedIn = true;
+            _helperService?.Show(HelperIds.Greeting);
         }
     }
 
@@ -210,6 +214,10 @@ public partial class MainViewModel : ViewModelBase
             bool completed = runner.IsFinished();
             int rewardCoins = completed ? runner.RewardCoinsGranted : 0;
             bool streakCelebrationShown = TryCheckStreak(runner, rewardCoins);
+            if (completed)
+            {
+                _helperService?.Show(HelperIds.SessionComplete);
+            }
             OpenLearning();
 
             if (completed && !streakCelebrationShown)
@@ -249,6 +257,7 @@ public partial class MainViewModel : ViewModelBase
             return false;
         }
 
+        _helperService?.Show(HelperIds.StreakComplete);
         string message = "You reached your daily goal. Your streak is safe!";
         if (sessionRewardCoins > 0)
         {
@@ -266,6 +275,10 @@ public partial class MainViewModel : ViewModelBase
         CurrentViewModel = new MatchingGameViewModel(runner, () =>
         {
             bool completed = runner.IsFinished() && runner.MatchedCount >= runner.TotalPairs;
+            if (completed)
+            {
+                _helperService?.Show(HelperIds.SessionComplete);
+            }
             OpenLearning();
 
             if (completed || runner.RewardCoinsGranted > 0)
@@ -291,6 +304,10 @@ public partial class MainViewModel : ViewModelBase
         game = new HardModeGameViewModel(runner, () =>
         {
             bool completed = runner.IsFinished();
+            if (completed)
+            {
+                _helperService?.Show(HelperIds.SessionComplete);
+            }
             OpenLearning();
 
             if (completed)
@@ -312,7 +329,8 @@ public partial class MainViewModel : ViewModelBase
             }
         },
         card => EditHardModeCard(card, game),
-        card => DeleteHardModeCard(card, game));
+        card => DeleteHardModeCard(card, game),
+        _helperService);
         CurrentViewModel = game;
     }
 
@@ -385,6 +403,7 @@ public partial class MainViewModel : ViewModelBase
         {
             CurrentViewModel = new RegisterViewModel(_accountService, LogIn);
             IsLoggedIn = false;
+            _helperService?.Show(HelperIds.Registration);
             return;
         }
 

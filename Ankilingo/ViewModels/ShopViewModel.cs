@@ -2,6 +2,7 @@ using System;
 using System.Collections.ObjectModel;
 using System.Linq;
 using Ankilingo.Models.accounts;
+using Ankilingo.Models.helper;
 using Ankilingo.Models.shop;
 using Ankilingo.Services.Helper;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -67,11 +68,19 @@ public partial class ShopViewModel : ViewModelBase
     [RelayCommand]
     private void Buy(ShopItemViewModel? item)
     {
-        if (item is null || !_shop.Buy(item.Item)) return;
+        if (item is null) return;
+
+        bool isPaidPurchase = item.Item.ItemType == ItemType.Consumable || item.Item.OwnedCount == 0;
+        if (!_shop.Buy(item.Item)) return;
 
         if (item.Item.ItemType == ItemType.HelperSkin)
         {
             _helperService?.SetSpriteSet(item.Item.Name);
+        }
+
+        if (isPaidPurchase)
+        {
+            _helperService?.Show(HelperIds.ItemBought);
         }
 
         RefreshItems();

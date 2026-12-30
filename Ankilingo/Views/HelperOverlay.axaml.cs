@@ -35,6 +35,8 @@ public partial class HelperOverlay : UserControl
         _state = App.Services.GetRequiredService<GlobalHelperState>();
         _helperService = App.Services.GetRequiredService<HelperService>();
         _state.CurrentChanged += OnHelperShown;
+        if (_state.Current is { } current)
+            OnHelperShown(current);
 
         AttachedToVisualTree += OnAttached;
         DetachedFromVisualTree += OnDetached;

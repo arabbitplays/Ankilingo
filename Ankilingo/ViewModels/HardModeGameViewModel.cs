@@ -1,7 +1,9 @@
 using System;
 using Ankilingo.Models.cards;
 using Ankilingo.Models.hard;
+using Ankilingo.Models.helper;
 using Ankilingo.Models.notes;
+using Ankilingo.Services.Helper;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -13,8 +15,10 @@ public partial class HardModeGameViewModel : ViewModelBase
     private readonly Action? _onFinished;
     private readonly Action<Card>? _editNote;
     private readonly Action<Card>? _deleteNote;
+    private readonly HelperService? _helperService;
     private HardModePrompt? _currentPrompt;
     private bool _finished;
+    private bool _halfwayHelperShown;
 
     public HardModeGameViewModel()
     {
@@ -25,12 +29,14 @@ public partial class HardModeGameViewModel : ViewModelBase
         HardModeRunner runner,
         Action onFinished,
         Action<Card>? editNote = null,
-        Action<Card>? deleteNote = null)
+        Action<Card>? deleteNote = null,
+        HelperService? helperService = null)
     {
         _runner = runner ?? throw new ArgumentNullException(nameof(runner));
         _onFinished = onFinished ?? throw new ArgumentNullException(nameof(onFinished));
         _editNote = editNote;
         _deleteNote = deleteNote;
+        _helperService = helperService;
         LoadNextCard();
     }
 
@@ -136,7 +142,24 @@ public partial class HardModeGameViewModel : ViewModelBase
             return;
         }
 
+        TryShowHalfwayHelper();
         LoadNextCard();
+    }
+
+    private void TryShowHalfwayHelper()
+    {
+        if (_halfwayHelperShown || _helperService is null)
+        {
+            return;
+        }
+
+        if (ProgressPercent < 50)
+        {
+            return;
+        }
+
+        _halfwayHelperShown = true;
+        _helperService.Show(HelperIds.LessonHalfway);
     }
 
     private void LoadNextCard()

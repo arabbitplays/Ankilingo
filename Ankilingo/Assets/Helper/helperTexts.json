@@ -1,14 +1,35 @@
 [
   {
     "Id": "lesson_halfway",
-    "CanBeMuted": true,
+    "CanBeMuted": false,
     "ShowOnce": false,
     "States": [
       {
-        "Sprite": "SMILE",
-        "Text": "You're halfway through this lesson — keep going, you're doing great!",
+        "Sprite": "LOVE",
+        "Text": "You're halfway through this lesson. Keep going, you're doing great!",
         "Buttons": [
           { "Text": "Thanks", "Type": "CLOSE" }
+        ]
+      },
+      {
+        "Sprite": "XD",
+        "Text": "Halfway there! Look at you go. Those cards don't stand a chance.",
+        "Buttons": [
+          { "Text": "Let's go!", "Type": "CLOSE" }
+        ]
+      },
+      {
+        "Sprite": "COOL",
+        "Text": "Half of this session is already behind you. Keep up the good work!",
+        "Buttons": [
+          { "Text": "On it", "Type": "CLOSE" }
+        ]
+      },
+      {
+        "Sprite": "SMILE",
+        "Text": "You've reached the halfway mark! I hope you feel the knowledge growing inside you.",
+        "Buttons": [
+          { "Text": "Will do", "Type": "CLOSE" }
         ]
       }
     ]
@@ -23,6 +44,255 @@
         "Text": "Congratulations, you completed a quest! Amazing work!",
         "Buttons": [
           { "Text": "Awesome!", "Type": "CLOSE" }
+        ]
+      },
+      {
+        "Sprite": "LOVE",
+        "Text": "Quest completed! That's gonna pay of in more than one way.",
+        "Buttons": [
+          { "Text": "For sure!", "Type": "CLOSE" }
+        ]
+      },
+      {
+        "Sprite": "SMILE",
+        "Text": "Quest cleared! That was clean work.",
+        "Buttons": [
+          { "Text": "Hell yes!", "Type": "CLOSE" }
+        ]
+      }
+    ]
+  },
+  {
+    "Id": "session_complete",
+    "CanBeMuted": false,
+    "ShowOnce": false,
+    "States": [
+      {
+        "Sprite": "XD",
+        "Text": "Session complete! You made it all the way through, fantastic work!",
+        "Buttons": [
+          { "Text": "Awesome!", "Type": "CLOSE" }
+        ]
+      },
+      {
+        "Sprite": "LOVE",
+        "Text": "You finished the whole session! Every card you reviewed is a little win.",
+        "Buttons": [
+          { "Text": "Feels good", "Type": "CLOSE" }
+        ]
+      },
+      {
+        "Sprite": "COOL",
+        "Text": "Session cleared! That's another step forward. I'm proud of you.",
+        "Buttons": [
+          { "Text": "Thanks!", "Type": "CLOSE" }
+        ]
+      },
+      {
+        "Sprite": "SMILE",
+        "Text": "All done with this session! Take a breath, you earned it.",
+        "Buttons": [
+          { "Text": "Will do", "Type": "CLOSE" }
+        ]
+      }
+    ]
+  },
+  {
+    "Id": "item_bought",
+    "CanBeMuted": false,
+    "ShowOnce": false,
+    "States": [
+      {
+        "Sprite": "LOVE",
+        "Text": "YEEEEES GIVE IN TO THE CONSUME, WORK, BUY, SLEEP, REPEAT!!!",
+        "Buttons": [
+          { "Text": "Nice!", "Type": "CLOSE" }
+        ]
+      },
+      {
+        "Sprite": "XD",
+        "Text": "Ooh, shiny! Thanks for your purchase, enjoy your new goodie!",
+        "Buttons": [
+          { "Text": "Nice!", "Type": "CLOSE" }
+        ]
+      },
+      {
+        "Sprite": "COOL",
+        "Text": "A great buy! Your Marx are hard-earned and well spent.",
+        "Buttons": [
+          { "Text": "Worth it", "Type": "CLOSE" }
+        ]
+      }
+    ]
+  },
+  {
+    "Id": "streak_complete",
+    "CanBeMuted": false,
+    "ShowOnce": false,
+    "States": [
+      {
+        "Sprite": "LOVE",
+        "Text": "Daily goal complete! Your streak is safe and sound for today. 🔥",
+        "Buttons": [
+          { "Text": "Streak secured!", "Type": "CLOSE" }
+        ]
+      },
+      {
+        "Sprite": "XD",
+        "Text": "Today's goal is checked off! Your streak lives to see another day.",
+        "Buttons": [
+          { "Text": "Woohoo!", "Type": "CLOSE" }
+        ]
+      },
+      {
+        "Sprite": "COOL",
+        "Text": "Streak checked! Consistency looks good on you. Keep that flame burning baby.",
+        "Buttons": [
+          { "Text": "Will do", "Type": "CLOSE" }
+        ]
+      }
+    ]
+  },
+  {
+    "Id": "registration",
+    "CanBeMuted": false,
+    "ShowOnce": true,
+    "States": [
+      {
+        "Sprite": "SMILE",
+        "Text": "Welcome to Ankilingo! Mi nombre es Choschdi, and I am gonna help you learn, stay motivated and build your learning streak.",
+        "Buttons": [
+          {
+            "Text": "Nice to meet you",
+            "Type": "NEXT_STATE"
+          }
+        ],
+        "Children": [
+          {
+            "Sprite": "XD",
+            "Text": "Before we start, please tell me your name so I can set everything up for you!",
+            "Buttons": [
+              {
+                "Text": "Alright",
+                "Type": "CLOSE"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "Id": "greeting",
+    "CanBeMuted": false,
+    "ShowOnce": true,
+    "States": [
+      {
+        "Sprite": "COOL",
+        "Text": "Hello there! Ready to learn something today?",
+        "Buttons": [
+          { "Text": "Let's go!", "Type": "CLOSE" },
+          { "Text": "What's new?", "Type": "SHOW", "TargetId": "patch_notes" }
+        ]
+      },
+      {
+        "Sprite": "SMILE",
+        "Text": "Welcome back! It's so nice to see you again.",
+        "Buttons": [
+          { "Text": "Nice to see you too", "Type": "CLOSE" },
+          { "Text": "What's new?", "Type": "SHOW", "TargetId": "patch_notes" }
+        ]
+      },
+      {
+        "Sprite": "XD",
+        "Text": "Hey, you're here! Let's make today a great learning day.",
+        "Buttons": [
+          { "Text": "I'm in!", "Type": "CLOSE" },
+          { "Text": "What's new?", "Type": "SHOW", "TargetId": "patch_notes" }
+        ]
+      },
+      {
+        "Sprite": "SAD",
+        "Text": "Hi again! I missed you! Let's pick up right where we left off.",
+        "Buttons": [
+          { "Text": "Good to be back", "Type": "CLOSE" },
+          { "Text": "What's new?", "Type": "SHOW", "TargetId": "patch_notes" }
+        ]
+      },
+      {
+        "Sprite": "LOVE",
+        "Text": "Hola mi sol, ¿listo para aprender?",
+        "Buttons": [
+          { "Text": "¡Si claro!", "Type": "CLOSE" },
+          { "Text": "¿Qué hay de nuevo?", "Type": "SHOW", "TargetId": "patch_notes" }
+        ]
+      }
+    ]
+  },
+  {
+    "Id": "patch_notes",
+    "CanBeMuted": false,
+    "ShowOnce": false,
+    "States": [
+      {
+        "Sprite": "COOL",
+        "Text": "What's new since the last version?\nA whole lot! Quests, a shop, hard mode, notes, and plenty of polish.",
+        "Buttons": [
+          { "Text": "Go on", "Type": "NEXT_STATE" }
+        ],
+        "Children": [
+          {
+            "Sprite": "XD",
+            "Text": "The shop is open! Spend your Marx on new helper skins, or pick up a streak freeze to protect your progress.",
+            "Buttons": [
+              { "Text": "Yes, CONSUME!", "Type": "NEXT_STATE" }
+            ],
+            "Children": [
+              {
+                "Sprite": "SMILE",
+                "Text": "Weekly quests are here: three fresh challenges every week, with Marx rewards you can claim from your account page.",
+                "Buttons": [
+                  { "Text": "I like the challenge.", "Type": "NEXT_STATE" }
+                ],
+                "Children": [
+                  {
+                    "Sprite": "COOL",
+                    "Text": "Think you know your cards? Hard mode picks up to ten of your most-lapsed cards and gives you creative jobs to prove it.",
+                    "Buttons": [
+                      { "Text": "Uhhh weee...", "Type": "NEXT_STATE" }
+                    ],
+                    "Children": [
+                      {
+                        "Sprite": "XD",
+                        "Text": "The whole program got a make-over, with fresh animations, smoother buttons and brand new art.",
+                        "Buttons": [
+                          { "Text": "Wow, looks great!", "Type": "NEXT_STATE" }
+                        ],
+                        "Children": [
+                          {
+                            "Sprite": "SMILE",
+                            "Text": "Cards can now carry notes from Anki, and you can edit or delete notes right inside the app, even in the middle of a session.",
+                            "Buttons": [
+                              { "Text": "Practical!", "Type": "NEXT_STATE" }
+                            ],
+                            "Children": [
+                              {
+                                "Sprite": "LOVE",
+                                "Text": "Thanks for playing!",
+                                "Buttons": [
+                                  { "Text": "Cool, thanks!", "Type": "CLOSE" }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
         ]
       }
     ]
