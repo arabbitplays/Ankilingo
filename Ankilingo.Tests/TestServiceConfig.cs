@@ -22,13 +22,15 @@ internal static class TestServiceConfig
         ProgressService progressService,
         CardService cardService,
         TimeProvider timeProvider,
-        InMemoryStores stores) => new(
+        InMemoryStores stores,
+        ProgramOptions? options = null) => new(
         collectionService,
         progressService,
         cardService,
         timeProvider,
         new EventMessageQueue(),
-        new SessionRewardService(new AccountService(stores, timeProvider)));
+        new SessionRewardService(new AccountService(stores, timeProvider)),
+        options);
 
     public static MatchingService CreateMatchingService(
         CollectionService collectionService,

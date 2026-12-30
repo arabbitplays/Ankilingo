@@ -66,6 +66,10 @@ public partial class StandardGameView : UserControl
             case Key.Enter:
                 Answer(viewModel, ProgressUpdate.STRONG_INCREASE, e);
                 break;
+            case Key.N:
+                viewModel.EditNoteCommand.Execute(null);
+                e.Handled = true;
+                break;
         }
     }
 

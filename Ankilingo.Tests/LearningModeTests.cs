@@ -57,6 +57,60 @@ public class LearningModeTests
     }
 
     [Test]
+    public void CreateSessionRunner_DebugMode_CapsSessionAtFifteenCards()
+    {
+        var clock = new TestTimeProvider(Now);
+        var stores = new InMemoryStores();
+        var collectionService = new CollectionService(stores, stores);
+        var progressService = new ProgressService(clock);
+        var cardService = new CardService(clock, stores);
+
+        Deck deck = Deck.Create("Unlocked");
+        deck.Unlock();
+        for (int i = 0; i < 25; i++)
+        {
+            Card due = MakeCard($"Front{i}", $"Back{i}", ProgressState.BACKLOG, Now.AddMinutes(-1));
+            stores.Cards[due.Id] = due;
+            deck.AddCard(due);
+        }
+        stores.Decks[deck.Id] = deck;
+
+        SessionService sessionService = TestServiceConfig.CreateSessionService(
+            collectionService, progressService, cardService, clock, stores,
+            new ProgramOptions { Debug = true });
+        SessionRunner runner = sessionService.CreateSessionRunner();
+
+        Assert.That(runner.TotalCards, Is.EqualTo(SessionService.DebugMaxCardsPerSession));
+        Assert.That(runner.TotalCards, Is.EqualTo(15));
+    }
+
+    [Test]
+    public void CreateSessionRunner_WithoutDebugMode_DoesNotApplyFifteenCardCap()
+    {
+        var clock = new TestTimeProvider(Now);
+        var stores = new InMemoryStores();
+        var collectionService = new CollectionService(stores, stores);
+        var progressService = new ProgressService(clock);
+        var cardService = new CardService(clock, stores);
+
+        Deck deck = Deck.Create("Unlocked");
+        deck.Unlock();
+        for (int i = 0; i < 25; i++)
+        {
+            Card due = MakeCard($"Front{i}", $"Back{i}", ProgressState.BACKLOG, Now.AddMinutes(-1));
+            stores.Cards[due.Id] = due;
+            deck.AddCard(due);
+        }
+        stores.Decks[deck.Id] = deck;
+
+        SessionService sessionService = TestServiceConfig.CreateSessionService(
+            collectionService, progressService, cardService, clock, stores);
+        SessionRunner runner = sessionService.CreateSessionRunner();
+
+        Assert.That(runner.TotalCards, Is.EqualTo(25));
+    }
+
+    [Test]
     public void LearningViewModel_ModeButtons_CreateRunnerForSelectedMode()
     {
         var clock = new TestTimeProvider(Now);

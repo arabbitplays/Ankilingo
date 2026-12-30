@@ -15,10 +15,12 @@ public class SessionService
 {
     private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
     public const int DayStartHour = LocalDay.StartHour;
+    public const int DefaultMaxCardsPerSession = 100;
+    public const int DebugMaxCardsPerSession = 15;
     private readonly CardService _cardService;
 
     private readonly CollectionService _collectionService;
-    private readonly int _maxCardsPerSession = 100;
+    private readonly ProgramOptions _options;
     private readonly EventMessageQueue _eventQueue;
     private readonly SessionRewardService _sessionRewardService;
 
@@ -34,8 +36,10 @@ public class SessionService
         CardService cardService,
         TimeProvider timeProvider,
         EventMessageQueue eventQueue,
-        SessionRewardService sessionRewardService)
+        SessionRewardService sessionRewardService,
+        ProgramOptions? options = null)
     {
+        _options = options ?? new ProgramOptions();
         _progressService = progressService ?? throw new ArgumentNullException(nameof(progressService));
         _cardService = cardService ?? throw new ArgumentNullException(nameof(cardService));
         _collectionService = collectionService ?? throw new ArgumentNullException(nameof(collectionService));
@@ -101,15 +105,16 @@ public class SessionService
 
         var pickedReviewCards = new List<Card>();
         var pickedUntouchedCards = new List<Card>();
+        int maxCardsPerSession = _options.Debug ? DebugMaxCardsPerSession : DefaultMaxCardsPerSession;
 
-        PickCards(pickedReviewCards, pickedUntouchedCards, unlockedDecks, sessionDayEndUtc);
+        PickCards(pickedReviewCards, pickedUntouchedCards, unlockedDecks, sessionDayEndUtc, maxCardsPerSession);
         while (pickedUntouchedCards.Count < _maxUntouchedCardsPerSession
-               && pickedReviewCards.Count + pickedUntouchedCards.Count < _maxCardsPerSession)
+               && pickedReviewCards.Count + pickedUntouchedCards.Count < maxCardsPerSession)
         {
             var deck = _collectionService.UnlockNextDeck(collection);
             if (deck is null) break;
 
-            PickCards(pickedReviewCards, pickedUntouchedCards, [deck], sessionDayEndUtc);
+            PickCards(pickedReviewCards, pickedUntouchedCards, [deck], sessionDayEndUtc, maxCardsPerSession);
         }
 
         return new LearningSession(pickedReviewCards, pickedUntouchedCards, createdAt);
@@ -119,7 +124,8 @@ public class SessionService
         List<Card> pickedReviewCards,
         List<Card> pickedUntouchedCards,
         Deck[] decks,
-        DateTimeOffset sessionDayEndUtc)
+        DateTimeOffset sessionDayEndUtc,
+        int maxCardsPerSession)
     {
         if (decks.Length == 0) return;
 
@@ -133,7 +139,7 @@ public class SessionService
             .Where(card => pickedIds.Add(card.Id))
             .ToArray();
 
-        var cardsLeftToPick = _maxCardsPerSession - pickedReviewCards.Count - pickedUntouchedCards.Count;
+        var cardsLeftToPick = maxCardsPerSession - pickedReviewCards.Count - pickedUntouchedCards.Count;
 
         for (var i = 0; i < reviewCards.Length && cardsLeftToPick > 0; i++)
         {

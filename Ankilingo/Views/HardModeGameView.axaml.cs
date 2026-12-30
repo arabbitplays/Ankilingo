@@ -51,12 +51,18 @@ public partial class HardModeGameView : UserControl
                 break;
             case Key.D1:
             case Key.NumPad1:
-            case Key.Enter:
-                Answer(viewModel, HardModeAnswer.Correct, e);
+                Answer(viewModel, HardModeAnswer.False, e);
                 break;
             case Key.D2:
             case Key.NumPad2:
-                Answer(viewModel, HardModeAnswer.False, e);
+                Answer(viewModel, HardModeAnswer.Correct, e);
+                break;
+            case Key.Enter:
+                Answer(viewModel, HardModeAnswer.Correct, e);
+                break;
+            case Key.N:
+                viewModel.EditNoteCommand.Execute(null);
+                e.Handled = true;
                 break;
         }
     }

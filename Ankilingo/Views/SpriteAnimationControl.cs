@@ -66,6 +66,7 @@ public class SpriteAnimationControl : UserControl
     {
         _frameIndex = 0;
         _frameImage.Source = _frames[_frameIndex];
+        IsVisible = true;
         _timer.Start();
     }
 
@@ -79,6 +80,7 @@ public class SpriteAnimationControl : UserControl
         if (!_loop && _frameIndex == _frames.Length - 1)
         {
             _timer.Stop();
+            IsVisible = false;
             return;
         }
 
