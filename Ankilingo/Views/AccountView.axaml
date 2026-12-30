@@ -10,18 +10,10 @@
     </Design.DataContext>
 
     <UserControl.Styles>
-        <Style Selector="Border.statCard">
-            <Setter Property="Background" Value="#FF282C34" />
-            <Setter Property="BorderBrush" Value="#FF3A404B" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="10" />
+        <Style Selector="views|NinePatchBorder.statCard">
             <Setter Property="Padding" Value="14,12" />
         </Style>
-        <Style Selector="Border.calendarCard">
-            <Setter Property="Background" Value="#FF22262D" />
-            <Setter Property="BorderBrush" Value="#FF3A404B" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="10" />
+        <Style Selector="views|NinePatchBorder.calendarCard">
             <Setter Property="Padding" Value="16" />
         </Style>
         <Style Selector="Border.day">
@@ -70,18 +62,13 @@
         <Style Selector="Button.questRow:disabled">
             <Setter Property="Opacity" Value="1" />
         </Style>
-        <Style Selector="Border.questCard">
-            <Setter Property="Background" Value="#FF282C34" />
-            <Setter Property="BorderBrush" Value="#FF3A404B" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="10" />
+        <Style Selector="views|NinePatchBorder.questCard">
             <Setter Property="Padding" Value="12" />
         </Style>
-        <Style Selector="Border.questCard.claimable">
-            <Setter Property="BorderBrush" Value="#FF4CAF7A" />
-            <Setter Property="BorderThickness" Value="2" />
+        <Style Selector="views|NinePatchBorder.questCard.claimable">
+            <Setter Property="OverlayBrush" Value="#334CAF7A" />
         </Style>
-        <Style Selector="Border.questCard.claimed">
+        <Style Selector="views|NinePatchBorder.questCard.claimed">
             <Setter Property="Opacity" Value="0.65" />
         </Style>
         <Style Selector="Border.questIcon">
@@ -147,7 +134,7 @@
             <Grid ColumnDefinitions="*,*,*"
                   ColumnSpacing="12"
                   Margin="0,0,0,20">
-            <Border Grid.Column="0" Classes="statCard">
+            <views:NinePatchBorder Grid.Column="0" Classes="statCard">
                 <StackPanel Spacing="4">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <Panel Width="28" Height="28">
@@ -167,9 +154,9 @@
                         <TextBlock Text="days" Opacity="0.7" VerticalAlignment="Bottom" Margin="0,0,0,4" />
                     </StackPanel>
                 </StackPanel>
-            </Border>
+            </views:NinePatchBorder>
 
-            <Border Grid.Column="1" Classes="statCard">
+            <views:NinePatchBorder Grid.Column="1" Classes="statCard">
                 <StackPanel Spacing="4">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <Border Width="26" Height="26" CornerRadius="13" Background="White" ClipToBounds="True">
@@ -179,9 +166,9 @@
                     </StackPanel>
                     <TextBlock Classes="statValue" Text="{Binding Coins}" />
                 </StackPanel>
-            </Border>
+            </views:NinePatchBorder>
 
-            <Border Grid.Column="2" Classes="statCard">
+            <views:NinePatchBorder Grid.Column="2" Classes="statCard">
                 <StackPanel Spacing="4">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <TextBlock Text="{Binding FreezeIcon}" FontSize="18" />
@@ -189,10 +176,10 @@
                     </StackPanel>
                     <TextBlock Classes="statValue" Text="{Binding StreakFreezesDisplay}" />
                 </StackPanel>
-            </Border>
+            </views:NinePatchBorder>
             </Grid>
 
-            <Border Classes="calendarCard" HorizontalAlignment="Center" Width="460">
+            <views:NinePatchBorder Classes="calendarCard" HorizontalAlignment="Center" Width="460">
             <StackPanel Spacing="10">
                 <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
                     <Button Grid.Column="0"
@@ -243,7 +230,7 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
             </StackPanel>
-            </Border>
+            </views:NinePatchBorder>
 
             <StackPanel Margin="0,20,0,8"
                         Spacing="10"
@@ -271,7 +258,7 @@
                             <Button Classes="questRow"
                                     Command="{Binding ClaimCommand}"
                                     IsEnabled="{Binding CanClaimReward}">
-                                <Border Classes="questCard"
+                                <views:NinePatchBorder Classes="questCard"
                                         Classes.claimable="{Binding CanClaimReward}"
                                         Classes.claimed="{Binding RewardClaimed}">
                                     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
@@ -343,7 +330,7 @@
                                             </Border>
                                         </StackPanel>
                                     </Grid>
-                                </Border>
+                                </views:NinePatchBorder>
                             </Button>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>

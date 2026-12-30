@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Ankilingo.ViewModels"
+             xmlns:views="using:Ankilingo.Views"
              x:Class="Ankilingo.Views.MatchingGameView"
              x:DataType="vm:MatchingGameViewModel">
 
@@ -9,7 +10,7 @@
     </Design.DataContext>
 
     <UserControl.Styles>
-        <Style Selector="Button.match-slot">
+        <Style Selector="views|NinePatchButton.match-slot">
             <Setter Property="Height" Value="64" />
             <Setter Property="MaxWidth" Value="420" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
@@ -17,29 +18,14 @@
             <Setter Property="VerticalContentAlignment" Value="Center" />
             <Setter Property="Margin" Value="0,0,0,8" />
             <Setter Property="Padding" Value="12,8" />
-            <Setter Property="CornerRadius" Value="8" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="BorderBrush" Value="#FF6B7280" />
-            <Setter Property="Background" Value="#FF2D333B" />
         </Style>
-        <Style Selector="Button.match-slot:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#FF3A424D" />
+        <Style Selector="views|NinePatchButton.match-slot.selected">
+            <Setter Property="Foreground" Value="#FFEAF4FF" />
         </Style>
-        <Style Selector="Button.match-slot.selected">
-            <Setter Property="Background" Value="#FF1F5A8A" />
-            <Setter Property="BorderBrush" Value="#FF4FA3E3" />
-        </Style>
-        <Style Selector="Button.match-slot.selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#FF276DA3" />
-        </Style>
-        <Style Selector="Button.match-slot.empty">
+        <Style Selector="views|NinePatchButton.match-slot.empty">
             <Setter Property="Opacity" Value="0" />
         </Style>
-        <Style Selector="Border.matchStat">
-            <Setter Property="Background" Value="#FF282C34" />
-            <Setter Property="BorderBrush" Value="#FF3A404B" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="10" />
+        <Style Selector="views|NinePatchBorder.matchStat">
             <Setter Property="Padding" Value="14,10" />
         </Style>
     </UserControl.Styles>
@@ -72,7 +58,7 @@
                 HorizontalAlignment="Center"
                 Margin="0,0,0,16">
             <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
-                <Border Grid.Column="0" Classes="matchStat">
+                <views:NinePatchBorder Grid.Column="0" Classes="matchStat">
                     <StackPanel Orientation="Horizontal"
                                 HorizontalAlignment="Center"
                                 Spacing="8">
@@ -94,8 +80,8 @@
                                    VerticalAlignment="Center"
                                    IsVisible="{Binding ShowTotalPairs}" />
                     </StackPanel>
-                </Border>
-                <Border Grid.Column="1" Classes="matchStat">
+                </views:NinePatchBorder>
+                <views:NinePatchBorder Grid.Column="1" Classes="matchStat">
                     <StackPanel Orientation="Horizontal"
                                 HorizontalAlignment="Center"
                                 Spacing="8">
@@ -107,8 +93,10 @@
                                    FontWeight="Bold"
                                    VerticalAlignment="Center" />
                     </StackPanel>
-                </Border>
-                <Border Grid.Column="2" Classes="matchStat">
+                </views:NinePatchBorder>
+                <views:NinePatchBorder Grid.Column="2"
+                                        Classes="matchStat"
+                                        Source="{Binding CurrentStreakBorderSource}">
                     <StackPanel Orientation="Horizontal"
                                 HorizontalAlignment="Center"
                                 Spacing="8">
@@ -120,7 +108,7 @@
                                    FontWeight="Bold"
                                    VerticalAlignment="Center" />
                     </StackPanel>
-                </Border>
+                </views:NinePatchBorder>
             </Grid>
         </Border>
 
@@ -129,7 +117,8 @@
             <ItemsControl x:Name="FrontItems" Grid.Column="0" ItemsSource="{Binding FrontSlots}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:MatchingSlotViewModel">
-                        <Button Classes="match-slot"
+                        <views:NinePatchButton Classes="match-slot"
+                                IsSelected="{Binding DisplayedIsSelected}"
                                 Classes.selected="{Binding DisplayedIsSelected}"
                                 Classes.empty="{Binding DisplayedIsEmpty}"
                                 IsHitTestVisible="{Binding CanInteract}"
@@ -180,7 +169,7 @@
                                         IsHitTestVisible="False"
                                         Opacity="0" />
                             </Grid>
-                        </Button>
+                        </views:NinePatchButton>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
@@ -188,7 +177,8 @@
             <ItemsControl x:Name="BackItems" Grid.Column="1" ItemsSource="{Binding BackSlots}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:MatchingSlotViewModel">
-                        <Button Classes="match-slot"
+                        <views:NinePatchButton Classes="match-slot"
+                                IsSelected="{Binding DisplayedIsSelected}"
                                 Classes.selected="{Binding DisplayedIsSelected}"
                                 Classes.empty="{Binding DisplayedIsEmpty}"
                                 IsHitTestVisible="{Binding CanInteract}"
@@ -239,7 +229,7 @@
                                         IsHitTestVisible="False"
                                         Opacity="0" />
                             </Grid>
-                        </Button>
+                        </views:NinePatchButton>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>

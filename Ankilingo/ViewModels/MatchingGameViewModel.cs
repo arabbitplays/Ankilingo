@@ -136,6 +136,11 @@ public sealed record MatchingPairTransition(
 
 public partial class MatchingGameViewModel : ViewModelBase
 {
+    private const int SmolderingStreakThreshold = 10;
+    private const int IgnitingStreakThreshold = 20;
+    private const int BurningStreakThreshold = 30;
+    private const int BlazingStreakThreshold = 40;
+
     private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
     private readonly MatchingRunner? _runner;
     private readonly Action? _onFinished;
@@ -190,12 +195,27 @@ public partial class MatchingGameViewModel : ViewModelBase
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CurrentStreakText))]
+    [NotifyPropertyChangedFor(nameof(CurrentStreakBorderSource))]
     private int _currentStreak;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CurrentStreakBorderSource))]
+    private bool _isCharredStreak;
 
     public bool ShowTotalPairs => _debugMode;
     public string MatchesText => MatchedCount.ToString();
     public string TotalPairsText => TotalPairs.ToString();
     public string CurrentStreakText => CurrentStreak.ToString();
+    public string CurrentStreakBorderSource => CurrentStreak switch
+    {
+        >= BlazingStreakThreshold => "avares://Ankilingo/Assets/Borders/blazing_border.png",
+        >= BurningStreakThreshold => "avares://Ankilingo/Assets/Borders/burning_border.png",
+        >= IgnitingStreakThreshold => "avares://Ankilingo/Assets/Borders/igniting_border.png",
+        >= SmolderingStreakThreshold => "avares://Ankilingo/Assets/Borders/smoldering_border.png",
+        _ => IsCharredStreak 
+            ? "avares://Ankilingo/Assets/Borders/charred_border.png"
+            : "avares://Ankilingo/Assets/Borders/dormant_border.png"
+    };
 
     [RelayCommand]
     private void GoBack()
@@ -407,7 +427,13 @@ public partial class MatchingGameViewModel : ViewModelBase
 
         MatchedCount = _runner.MatchedCount;
         TotalPairs = _runner.TotalPairs;
-        CurrentStreak = _runner.CurrentStreak;
+        var nextStreak = _runner.CurrentStreak;
+        if (CurrentStreak >= BurningStreakThreshold)
+        {
+            IsCharredStreak = true;
+        }
+
+        CurrentStreak = nextStreak;
     }
 
     private void UpdateClock()

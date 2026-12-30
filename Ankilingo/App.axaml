@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="Ankilingo.App"
              xmlns:local="using:Ankilingo"
+             xmlns:views="using:Ankilingo.Views"
              RequestedThemeVariant="Dark">
              <!-- Dark mode is forced for the app. -->
 
@@ -11,7 +12,25 @@
 
     <Application.Styles>
         <Fluent2Theme />
-        <Style Selector="Button.mode-button">
+        <Style Selector="views|NinePatchButton">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+        <Style Selector="views|NinePatchButton /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+        <Style Selector="views|NinePatchButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+        <Style Selector="views|NinePatchButton:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+        <Style Selector="views|NinePatchButton.mode-button">
             <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
             <Setter Property="Transitions">
                 <Transitions>
@@ -19,13 +38,13 @@
                 </Transitions>
             </Setter>
         </Style>
-        <Style Selector="Button.mode-button:pointerover">
+        <Style Selector="views|NinePatchButton.mode-button:pointerover">
             <Setter Property="RenderTransform" Value="scale(1.03)" />
         </Style>
-        <Style Selector="Button.mode-button:pressed">
+        <Style Selector="views|NinePatchButton.mode-button:pressed">
             <Setter Property="RenderTransform" Value="scale(0.97)" />
         </Style>
-        <Style Selector="Button.mode-button:disabled">
+        <Style Selector="views|NinePatchButton.mode-button:disabled">
             <Setter Property="RenderTransform" Value="none" />
         </Style>
     </Application.Styles>
