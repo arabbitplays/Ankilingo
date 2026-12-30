@@ -39,6 +39,7 @@ public class CelebrationTests
     {
         AssertSpriteFrames("celebration/frames", "celebration_");
         AssertSpriteFrames("flame/frames", "flame_");
+        AssertSpriteFrames("lock/frames", "lock_");
     }
 
     [Test]

@@ -16,12 +16,19 @@ public class SpriteAnimationControl : UserControl
     private readonly Image _frameImage;
     private readonly DispatcherTimer _timer;
     private readonly bool _loop;
+    private readonly bool _hideWhenFinished;
     private int _frameIndex;
 
-    protected SpriteAnimationControl(string framePrefix, int frameCount, int frameDurationMs, bool loop)
+    protected SpriteAnimationControl(
+        string framePrefix,
+        int frameCount,
+        int frameDurationMs,
+        bool loop,
+        bool hideWhenFinished = true)
     {
         _frames = GetFrames(framePrefix, frameCount);
         _loop = loop;
+        _hideWhenFinished = hideWhenFinished;
         _frameImage = new Image
         {
             Stretch = Stretch.Uniform,
@@ -80,7 +87,11 @@ public class SpriteAnimationControl : UserControl
         if (!_loop && _frameIndex == _frames.Length - 1)
         {
             _timer.Stop();
-            IsVisible = false;
+            if (_hideWhenFinished)
+            {
+                IsVisible = false;
+            }
+
             return;
         }
 
@@ -99,6 +110,18 @@ public sealed class FlameAnimationControl : SpriteAnimationControl
 public sealed class CelebrationAnimationControl : SpriteAnimationControl
 {
     public CelebrationAnimationControl() : base("celebration/frames/celebration_", 8, 100, loop: false)
+    {
+    }
+}
+
+public sealed class LockAnimationControl : SpriteAnimationControl
+{
+    public LockAnimationControl() : base(
+        "lock/frames/lock_",
+        8,
+        frameDurationMs: 90,
+        loop: false,
+        hideWhenFinished: false)
     {
     }
 }
