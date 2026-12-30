@@ -17,6 +17,10 @@ public partial class DeckMainViewModel : ViewModelBase
     private readonly ProgramOptions _programOptions;
     private readonly TimeProvider _timeProvider;
 
+    // Paths the user collapsed; persisted across Refresh rebuilds.
+    private readonly HashSet<string> _collapsedPaths = new(StringComparer.Ordinal);
+    private List<DeckTreeRowViewModel> _roots = new();
+
     public DeckMainViewModel() : this(CreateDesignTimeCollection(), _ => { }, () => { })
     {
     }
@@ -42,24 +46,12 @@ public partial class DeckMainViewModel : ViewModelBase
         _goBack = goBack;
         _programOptions = new ProgramOptions();
         _timeProvider = TimeProvider.System;
-        Decks = collection.Decks
-            .Select(CreateDeckItem)
-            .ToArray();
+        LoadDecks(collection.Decks);
     }
 
     public void Refresh() => Reload();
 
-    public void Refresh(Collection collection)
-    {
-        Decks = collection.Decks
-            .Select(CreateDeckItem)
-            .ToArray();
-    }
-
-    private DeckListItemViewModel CreateDeckItem(Deck deck)
-    {
-        return new DeckListItemViewModel(deck, _openDeck, _programOptions, _timeProvider);
-    }
+    public void Refresh(Collection collection) => LoadDecks(collection.Decks);
 
     private void Reload()
     {
@@ -68,12 +60,87 @@ public partial class DeckMainViewModel : ViewModelBase
             return;
         }
 
-        Refresh(_collectionService.LoadCollection());
+        LoadDecks(_collectionService.LoadCollection().Decks);
+    }
+
+    private void LoadDecks(IReadOnlyList<Deck> decks)
+    {
+        DeckHierarchyNode tree = DeckHierarchy.BuildTree(decks);
+        _roots = MapRows(tree.Children, depth: 0);
+        RebuildVisibleRows();
+    }
+
+    private List<DeckTreeRowViewModel> MapRows(IEnumerable<DeckHierarchyNode> nodes, int depth)
+    {
+        var rows = new List<DeckTreeRowViewModel>();
+
+        // Nodes are already sorted lexicographically at every level by DeckHierarchy.
+        foreach (DeckHierarchyNode node in nodes)
+        {
+            var row = new DeckTreeRowViewModel(
+                node.Name,
+                node.Path,
+                depth,
+                node.Deck,
+                node.HasChildren,
+                node.CountDecksInSubtree(),
+                isExpanded: !_collapsedPaths.Contains(node.Path),
+                expansionChanged: OnRowExpansionChanged,
+                openDeck: _openDeck,
+                options: _programOptions,
+                timeProvider: _timeProvider);
+
+            row.Children.AddRange(MapRows(node.Children, depth + 1));
+            rows.Add(row);
+        }
+
+        return rows;
+    }
+
+    private void OnRowExpansionChanged(DeckTreeRowViewModel row)
+    {
+        if (row.IsExpanded)
+        {
+            _collapsedPaths.Remove(row.FullPath);
+        }
+        else
+        {
+            _collapsedPaths.Add(row.FullPath);
+        }
+
+        RebuildVisibleRows();
+    }
+
+    /// <summary>Flattens the expanded tree into the single list the view binds to.</summary>
+    private void RebuildVisibleRows()
+    {
+        var visible = new List<DeckTreeRowViewModel>();
+
+        void Walk(DeckTreeRowViewModel row)
+        {
+            visible.Add(row);
+            if (!row.IsExpanded)
+            {
+                return;
+            }
+
+            foreach (DeckTreeRowViewModel child in row.Children)
+            {
+                Walk(child);
+            }
+        }
+
+        foreach (DeckTreeRowViewModel root in _roots)
+        {
+            Walk(root);
+        }
+
+        Decks = visible;
     }
 
     [ObservableProperty]
-    public partial IReadOnlyList<DeckListItemViewModel> Decks { get; private set; } =
-        Array.Empty<DeckListItemViewModel>();
+    public partial IReadOnlyList<DeckTreeRowViewModel> Decks { get; private set; } =
+        Array.Empty<DeckTreeRowViewModel>();
 
     [CommunityToolkit.Mvvm.Input.RelayCommand]
     private void GoBack() => _goBack();
@@ -86,6 +153,14 @@ public partial class DeckMainViewModel : ViewModelBase
         languages.AddCard(CreateCard("Hello", "Hallo"));
         languages.AddCard(CreateCard("Goodbye", "Auf Wiedersehen"));
         collection.AddDeck(languages);
+
+        var spanish = Deck.Create("Languages\x1fSpanish");
+        spanish.AddCard(CreateCard("Hola", "Hello"));
+        collection.AddDeck(spanish);
+
+        var german = Deck.Create("Languages\x1fGerman");
+        german.AddCard(CreateCard("Hallo", "Hello"));
+        collection.AddDeck(german);
 
         var biology = Deck.Create("Biology");
         biology.AddCard(CreateCard("Cell", "The basic unit of life"));

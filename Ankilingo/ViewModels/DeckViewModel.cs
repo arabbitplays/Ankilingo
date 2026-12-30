@@ -26,7 +26,8 @@ public partial class DeckViewModel : ViewModelBase
     {
         _goBack = goBack;
 
-        DeckName = deck.Name;
+        // Show only the leaf name; the full parent path is implicit in the deck tree.
+        DeckName = DeckHierarchy.GetShortName(deck.Name);
         CardCountText = deck.GetCardCount() == 1
             ? "1 card"
             : $"{deck.GetCardCount()} cards";

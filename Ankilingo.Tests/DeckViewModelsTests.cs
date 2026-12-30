@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Windows.Input;
 using Ankilingo.Import;
 using Ankilingo.Models;
@@ -21,9 +22,69 @@ public class DeckViewModelsTests
         var viewModel = new DeckMainViewModel(new CollectionService(stores, stores), _ => { });
 
         Assert.That(viewModel.Decks, Has.Count.EqualTo(2));
-        Assert.That(viewModel.Decks[0].Name, Is.EqualTo("Languages"));
-        Assert.That(viewModel.Decks[0].CardCountText, Is.EqualTo("2 cards"));
-        Assert.That(viewModel.Decks[1].CardCountText, Is.EqualTo("1 card"));
+
+        // Top-level decks are sorted lexicographically, so Biology precedes Languages.
+        Assert.That(viewModel.Decks.Select(deck => deck.Name), Is.EqualTo(new[] { "Biology", "Languages" }));
+
+        DeckTreeRowViewModel languages = viewModel.Decks.Single(deck => deck.Name == "Languages");
+        Assert.That(languages.CardCountText, Is.EqualTo("2 cards"));
+
+        DeckTreeRowViewModel biology = viewModel.Decks.Single(deck => deck.Name == "Biology");
+        Assert.That(biology.CardCountText, Is.EqualTo("1 card"));
+    }
+
+    [Test]
+    public void DeckMainViewModel_BuildsSortedHierarchyWithShortNamesAndFolders()
+    {
+        var stores = new InMemoryStores();
+
+        var parent = Deck.Create("Universo.ele A1");
+        var unidad1 = Deck.Create("Universo.ele A1\x1fUnidad 1");
+        var unidad10 = Deck.Create("Universo.ele A1\x1fUnidad 10");
+        var unidad2 = Deck.Create("Universo.ele A1\x1fUnidad 2");
+        var legacy = Deck.Create("Sp. Duoligo Sec. 1::Unit 1");
+        var topLevel = Deck.Create("Chile");
+        foreach (Deck deck in new[] { parent, unidad1, unidad10, unidad2, legacy, topLevel })
+        {
+            stores.Upsert(deck);
+        }
+
+        var viewModel = new DeckMainViewModel(new CollectionService(stores, stores), _ => { });
+
+        // Top level is lexicographically sorted and the legacy "::" path is grouped
+        // under a virtual folder.
+        Assert.That(
+            viewModel.Decks.Select(row => row.Name).Take(2),
+            Is.EqualTo(new[] { "Chile", "Sp. Duoligo Sec. 1" }));
+
+        DeckTreeRowViewModel universo = viewModel.Decks.Single(row => row.FullPath == "Universo.ele A1");
+        Assert.That(universo.IsRealDeck, Is.True);
+        Assert.That(universo.HasChildren, Is.True);
+        Assert.That(universo.CardCountText, Is.EqualTo("0 cards"));
+
+        // Expanded by default: children show only their short names and are sorted
+        // lexicographically (so "Unidad 10" precedes "Unidad 2").
+        List<DeckTreeRowViewModel> children = viewModel.Decks
+            .SkipWhile(row => !ReferenceEquals(row, universo))
+            .Skip(1)
+            .Take(3)
+            .ToList();
+        Assert.That(children.Select(row => row.Name), Is.EqualTo(new[] { "Unidad 1", "Unidad 10", "Unidad 2" }));
+        Assert.That(children.All(row => row.Depth == 1), Is.True);
+
+        // The legacy "::" separator is parsed into the same tree.
+        Assert.That(viewModel.Decks.Any(row => row.Name == "Unit 1"), Is.True);
+
+        // Collapsing a parent hides its descendants but keeps the parent row.
+        ((ICommand)universo.ToggleExpandCommand).Execute(null);
+        Assert.That(viewModel.Decks.Contains(universo), Is.True);
+        Assert.That(
+            viewModel.Decks.Any(row => row.FullPath.StartsWith("Universo.ele A1\x1f", StringComparison.Ordinal)),
+            Is.False);
+
+        // Expanding again restores the children.
+        ((ICommand)universo.ToggleExpandCommand).Execute(null);
+        Assert.That(viewModel.Decks.Any(row => row.Name == "Unidad 2"), Is.True);
     }
 
     [Test]
@@ -81,7 +142,8 @@ public class DeckViewModelsTests
         Assert.That(viewModel.CurrentViewModel, Is.TypeOf<DeckMainViewModel>());
 
         var decks = (DeckMainViewModel)viewModel.CurrentViewModel;
-        ((ICommand)decks.Decks[0].OpenDeckCommand).Execute(null);
+        DeckTreeRowViewModel languagesRow = decks.Decks.Single(row => row.Name == "Languages");
+        ((ICommand)languagesRow.OpenDeckCommand).Execute(null);
 
         Assert.That(viewModel.CurrentViewModel, Is.TypeOf<DeckViewModel>());
         Assert.That(((DeckViewModel)viewModel.CurrentViewModel).DeckName, Is.EqualTo(firstDeck.Name));
