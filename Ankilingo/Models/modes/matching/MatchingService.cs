@@ -58,7 +58,7 @@ public class MatchingService
         return new MatchingRunner(
             session,
             _eventQueue,
-            matchedPairs => _sessionRewardService.AwardMatchingPairs(matchedPairs));
+            (matchedPairs, longestStreak) => _sessionRewardService.AwardMatchingPairs(matchedPairs, longestStreak));
     }
 
     /// <summary>

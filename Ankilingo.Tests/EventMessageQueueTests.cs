@@ -117,7 +117,7 @@ public class EventMessageQueueTests
         Assert.That(runner.CurrentStreak, Is.EqualTo(2));
 
         Assert.That(events, Has.Count.EqualTo(1));
-        Assert.That(events[0], Is.EqualTo(new MatchingSessionFinished(2, 1, 2)));
+        Assert.That(events[0], Is.EqualTo(new MatchingSessionFinished(2, 1, 2, 2)));
     }
 
     [Test]
@@ -155,7 +155,7 @@ public class EventMessageQueueTests
         Assert.That(runner.CurrentStreak, Is.EqualTo(2));
 
         Assert.That(events, Has.Count.EqualTo(1));
-        Assert.That(events[0], Is.EqualTo(new MatchingSessionFinished(3, 1, 2)));
+        Assert.That(events[0], Is.EqualTo(new MatchingSessionFinished(3, 1, 2, 2)));
     }
 
     [Test]
@@ -187,7 +187,7 @@ public class EventMessageQueueTests
 
         Assert.That(runner.IsFinished(), Is.True);
         Assert.That(events, Has.Count.EqualTo(1));
-        Assert.That(events[0], Is.EqualTo(new MatchingSessionFinished(1, 0, 1)));
+        Assert.That(events[0], Is.EqualTo(new MatchingSessionFinished(1, 0, 1, 1)));
     }
 
     private sealed class TestTimeProvider : TimeProvider

@@ -7,7 +7,6 @@ namespace Ankilingo.Models.session;
 public sealed class SessionRewardService
 {
     public const int StandardSessionCompletionCoins = 100;
-    public const int MatchingPairCoins = 1;
     public const int HardModeSessionCompletionCoins = 20;
 
     private readonly AccountService _accountService;
@@ -23,13 +22,15 @@ public sealed class SessionRewardService
         return Award(StandardSessionCompletionCoins);
     }
 
-    /// <summary>Awards one coin for each pair matched in a completed matching session.</summary>
-    public int AwardMatchingPairs(int matchedPairs)
+    /// <summary>Awards matching session coins based on pairs matched and longest streak.</summary>
+    public int AwardMatchingPairs(int matchedPairs, int longestStreak)
     {
         if (matchedPairs < 0)
             throw new ArgumentOutOfRangeException(nameof(matchedPairs), matchedPairs, "Matched pairs cannot be negative.");
+        if (longestStreak < 0)
+            throw new ArgumentOutOfRangeException(nameof(longestStreak), longestStreak, "Longest streak cannot be negative.");
 
-        return Award(checked(matchedPairs * MatchingPairCoins));
+        return Award(checked(matchedPairs / 4 + longestStreak));
     }
 
     /// <summary>Awards the hard mode completion reward, or zero if no account exists.</summary>

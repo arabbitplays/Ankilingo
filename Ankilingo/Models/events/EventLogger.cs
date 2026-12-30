@@ -31,10 +31,10 @@ public sealed class EventLogger
                 break;
             case MatchingSessionFinished matchingSession:
                 Logger.Info(
-                    "Matching session finished: {0} cards matched, {1} mistakes, {2} correct streak.",
+                    "Matching session finished: {0} cards matched, {1} mistakes, longest correct streak {2}.",
                     matchingSession.MatchedCards,
                     matchingSession.Mistakes,
-                    matchingSession.CurrentStreak);
+                    matchingSession.LongestStreak);
                 break;
             case HardModeSessionFinished hardModeSession:
                 Logger.Info(

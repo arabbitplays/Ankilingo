@@ -15,6 +15,7 @@ public sealed class QuestFactory
     private static readonly Guid PerfectMatchingId = Guid.Parse("a1a6c9f0-0000-4000-8000-000000000006");
     private static readonly Guid HardModeSessionsId = Guid.Parse("a1a6c9f0-0000-4000-8000-000000000007");
     private static readonly Guid HardModeCardsId = Guid.Parse("a1a6c9f0-0000-4000-8000-000000000008");
+    private static readonly Guid MatchingStreakId = Guid.Parse("a1a6c9f0-0000-4000-8000-00000000000a");
 
     public QuestRepository CreateRepository(Random? random = null)
     {
@@ -78,6 +79,17 @@ public sealed class QuestFactory
                 (message, progress) => message is MatchingSessionFinished matching
                                       && matching.MatchedCards > 0
                                       && matching.Mistakes == 0
+                    ? progress + 1
+                    : progress,
+                QuestCategory.MatchingSession),
+            new Quest(
+                MatchingStreakId,
+                "Unbroken Chain",
+                "Get a 30 card streak in a matching session.",
+                new QuestReward(150),
+                1,
+                (message, progress) => message is MatchingSessionFinished matching
+                                      && matching.LongestStreak >= 30
                     ? progress + 1
                     : progress,
                 QuestCategory.MatchingSession),

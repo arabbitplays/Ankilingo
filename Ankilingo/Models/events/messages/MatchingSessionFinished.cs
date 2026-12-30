@@ -4,4 +4,5 @@ namespace Ankilingo.Models.events;
 public sealed record MatchingSessionFinished(
     int MatchedCards,
     int Mistakes,
-    int CurrentStreak = 0) : EventMessage;
+    int CurrentStreak = 0,
+    int LongestStreak = 0) : EventMessage;
