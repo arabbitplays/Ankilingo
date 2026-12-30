@@ -36,7 +36,7 @@ public class ShopTests
         ShopItem freeze = shop.Items.Single(item => item.Name == ShopFactory.StreakFreezeName);
         Assert.That(freeze.DisplayName, Is.EqualTo("Streak Freeze"));
         Assert.That(freeze.ItemType, Is.EqualTo(ItemType.Consumable));
-        Assert.That(freeze.Prize, Is.EqualTo(ShoppingService.StreakFreezePrice));
+        Assert.That(freeze.Prize, Is.EqualTo(ShopFactory.StreakFreezePrize));
         Assert.That(freeze.MaxOwnedCount, Is.EqualTo(Account.MaxStreakFreezes));
         Assert.That(freeze.OwnedCount, Is.Zero);
     }

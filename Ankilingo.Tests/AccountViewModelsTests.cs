@@ -163,7 +163,6 @@ public class AccountViewModelsTests
             accountService,
             info,
             null,
-            new ShoppingService(),
             null,
             questService,
             helperService);

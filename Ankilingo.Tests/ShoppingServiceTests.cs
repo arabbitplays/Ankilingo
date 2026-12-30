@@ -1,6 +1,5 @@
 using System;
 using System.Linq;
-using System.Windows.Input;
 using Ankilingo.Models.accounts;
 using Ankilingo.Models.backlog;
 using Ankilingo.Models.cards;
@@ -12,57 +11,10 @@ using Ankilingo.ViewModels;
 
 namespace Ankilingo.Tests;
 
-public class ShoppingServiceTests
+public class AccountAndRewardTests
 {
     private static readonly DateTimeOffset Now =
         new(2026, 12, 25, 12, 0, 0, TimeSpan.Zero);
-
-    [Test]
-    public void BuyStreakFreeze_DeductsCoinsAndAddsFreeze()
-    {
-        var stores = new InMemoryStores();
-        var clock = new FixedLocalTimeProvider(Now);
-        var accountService = new AccountService(stores, clock);
-        Account account = accountService.CreateAccount("Alice");
-        accountService.AddCoins(account, ShoppingService.StreakFreezePrice);
-        account.AddStreakFreezes(-account.StreakFreezes);
-        accountService.SaveAccount(account);
-        var shopping = new ShoppingService();
-
-        bool bought = shopping.BuyStreakFreezes(account, 1);
-
-        Assert.That(bought, Is.True);
-        Assert.That(account.Coins, Is.Zero);
-        Assert.That(account.StreakFreezes, Is.EqualTo(1));
-    }
-
-    [Test]
-    public void BuyStreakFreeze_WhenNotEnoughCoins_FailsWithoutChanges()
-    {
-        var stores = new InMemoryStores();
-        var accountService = new AccountService(stores, new FixedLocalTimeProvider(Now));
-        var account = new Account(Guid.NewGuid(), "Alice", Streak.Empty, 10, 0);
-        accountService.SaveAccount(account);
-        var shopping = new ShoppingService();
-
-        Assert.That(shopping.BuyStreakFreezes(account, 1), Is.False);
-        Assert.That(account.Coins, Is.EqualTo(10));
-        Assert.That(account.StreakFreezes, Is.Zero);
-    }
-
-    [Test]
-    public void BuyStreakFreeze_WhenAtCap_FailsWithoutChanges()
-    {
-        var stores = new InMemoryStores();
-        var accountService = new AccountService(stores, new FixedLocalTimeProvider(Now));
-        var account = new Account(Guid.NewGuid(), "Alice", Streak.Empty, 1000, Account.MaxStreakFreezes);
-        accountService.SaveAccount(account);
-        var shopping = new ShoppingService();
-
-        Assert.That(shopping.BuyStreakFreezes(account, 1), Is.False);
-        Assert.That(account.Coins, Is.EqualTo(1000));
-        Assert.That(account.StreakFreezes, Is.EqualTo(Account.MaxStreakFreezes));
-    }
 
     [Test]
     public void AddStreakFreezes_ClampsToCap()
@@ -87,35 +39,6 @@ public class ShoppingServiceTests
 
         Assert.That(account.Coins, Is.EqualTo(initialCoins + 30));
         Assert.That(accountService.GetAccount()!.Coins, Is.EqualTo(initialCoins + 30));
-    }
-
-    [Test]
-    public void AccountViewModel_ShowsFreezeCapacityAndBuysFreezeFromShop()
-    {
-        var stores = new InMemoryStores();
-        var clock = new FixedLocalTimeProvider(Now);
-        var accountService = new AccountService(stores, clock);
-        var shopping = new ShoppingService();
-        var account = new Account(Guid.NewGuid(), "Alice", Streak.Empty, 500, 0);
-        accountService.SaveAccount(account);
-        AccountInfo info = accountService.GetAccountInfo(account);
-        var viewModel = new AccountViewModel(accountService, info, null, shopping);
-
-        Assert.That(viewModel.StreakFreezesDisplay, Is.EqualTo("0/2"));
-        Assert.That(viewModel.StreakFreezePrice, Is.EqualTo(200));
-        Assert.That(viewModel.CanBuyStreakFreeze, Is.True);
-
-        ((ICommand)viewModel.BuyStreakFreezeCommand).Execute(null);
-
-        Assert.That(viewModel.StreakFreezesDisplay, Is.EqualTo("1/2"));
-        Assert.That(viewModel.Coins, Is.EqualTo(300));
-        Assert.That(accountService.GetAccount()!.StreakFreezes, Is.EqualTo(1));
-
-        ((ICommand)viewModel.BuyStreakFreezeCommand).Execute(null);
-
-        Assert.That(viewModel.StreakFreezesDisplay, Is.EqualTo("2/2"));
-        Assert.That(viewModel.CanBuyStreakFreeze, Is.False);
-        Assert.That(viewModel.HasMaxStreakFreezes, Is.True);
     }
 
     [Test]

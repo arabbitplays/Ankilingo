@@ -120,7 +120,6 @@ public static class ServiceConfig
         services.AddSingleton<CardService>();
         services.AddSingleton<NoteService>();
         services.AddSingleton<AccountService>();
-        services.AddSingleton<ShoppingService>();
         services.AddSingleton<ShopFactory>();
         services.AddSingleton<ProgressService>();
         services.AddSingleton<Collection>();

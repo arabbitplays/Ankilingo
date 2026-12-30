@@ -12,18 +12,17 @@ public sealed class ShopFactory
     public const string GrayCatSkinName = "GrayCat";
     public const string OrangeCatSkinName = "OrangeCat";
     public const string YellowCatSkinName = "YellowCat";
-    public const int HelperSkinPrize = 500;
     public const string StreakFreezeName = "Streak freeze";
-    public const int StreakFreezePrize = ShoppingService.StreakFreezePrice;
+    public const int StreakFreezePrize = 200;
 
     private static readonly CatalogEntry[] Catalog =
     [
         new(ItemType.HelperSkin, WhiteCatSkinName, "White Cat", 0, 1),
-        new(ItemType.HelperSkin, BlueCatSkinName, "Blue Cat", HelperSkinPrize, 1),
-        new(ItemType.HelperSkin, CalicoCatSkinName, "Calico Cat", HelperSkinPrize, 1),
-        new(ItemType.HelperSkin, GrayCatSkinName, "Gray Cat", HelperSkinPrize, 1),
-        new(ItemType.HelperSkin, OrangeCatSkinName, "Orange Cat", HelperSkinPrize, 1),
-        new(ItemType.HelperSkin, YellowCatSkinName, "Yellow Cat", HelperSkinPrize, 1),
+        new(ItemType.HelperSkin, YellowCatSkinName, "Yellow Cat", 500, 1),
+        new(ItemType.HelperSkin, GrayCatSkinName, "Gray Cat", 1000, 1),
+        new(ItemType.HelperSkin, OrangeCatSkinName, "Orange Cat", 2000, 1),
+        new(ItemType.HelperSkin, CalicoCatSkinName, "Calico Cat", 5000, 1),
+        new(ItemType.HelperSkin, BlueCatSkinName, "Blue Cat", 10000, 1),
         new(ItemType.Consumable, StreakFreezeName, "Streak Freeze", StreakFreezePrize, Account.MaxStreakFreezes),
     ];
 

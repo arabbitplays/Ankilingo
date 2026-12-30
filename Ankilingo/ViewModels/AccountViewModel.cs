@@ -16,43 +16,26 @@ public partial class AccountViewModel : ViewModelBase
     public const string QuestRewardHelperId = "quest_reward";
 
     private readonly AccountService? _accountService;
-    private readonly ShoppingService? _shoppingService;
     private readonly QuestService? _questService;
     private readonly HelperService? _helperService;
     private readonly Action? _goBack;
     private readonly Action? _openShop;
     private AccountInfo _accountInfo;
 
-    public AccountViewModel() : this(null!, null!, null, null, null)
-    {
-    }
-
-    public AccountViewModel(AccountService accountService, AccountInfo accountInfo, Action? goBack = null)
-        : this(accountService, accountInfo, goBack, null, null)
+    public AccountViewModel() : this(null!, null!, null, null, null, null)
     {
     }
 
     public AccountViewModel(
         AccountService accountService,
         AccountInfo accountInfo,
-        Action? goBack,
-        ShoppingService? shoppingService)
-        : this(accountService, accountInfo, goBack, shoppingService, null)
-    {
-    }
-
-    public AccountViewModel(
-        AccountService accountService,
-        AccountInfo accountInfo,
-        Action? goBack,
-        ShoppingService? shoppingService,
-        Action? openShop,
+        Action? goBack = null,
+        Action? openShop = null,
         QuestService? questService = null,
         HelperService? helperService = null)
     {
         _accountService = accountService;
         _accountInfo = accountInfo ?? throw new ArgumentNullException(nameof(accountInfo));
-        _shoppingService = shoppingService ?? new ShoppingService();
         _questService = questService;
         _helperService = helperService;
         _goBack = goBack;
@@ -90,14 +73,7 @@ public partial class AccountViewModel : ViewModelBase
     public int Coins => _accountInfo.Coins;
     public int StreakFreezes => _accountInfo.StreakFreezes;
     public string StreakFreezesDisplay => $"{StreakFreezes}/{Account.MaxStreakFreezes}";
-    public int StreakFreezePrice => ShoppingService.StreakFreezePrice;
-    public string StreakFreezePriceDisplay => $"{StreakFreezePrice} Marx";
     public bool HasMaxStreakFreezes => StreakFreezes >= Account.MaxStreakFreezes;
-    public bool CanBuyStreakFreeze =>
-        _accountService is not null
-        && _shoppingService is not null
-        && !HasMaxStreakFreezes
-        && Coins >= StreakFreezePrice;
 
     public string MonthTitle => DisplayedMonth.ToString("MMMM yyyy", CultureInfo.CurrentCulture);
 
@@ -124,7 +100,6 @@ public partial class AccountViewModel : ViewModelBase
             OnPropertyChanged(nameof(StreakFreezes));
             OnPropertyChanged(nameof(StreakFreezesDisplay));
             OnPropertyChanged(nameof(HasMaxStreakFreezes));
-            OnPropertyChanged(nameof(CanBuyStreakFreeze));
             RebuildCalendar();
             RefreshQuests();
         }
@@ -159,23 +134,6 @@ public partial class AccountViewModel : ViewModelBase
 
     [RelayCommand]
     private void OpenShop() => _openShop?.Invoke();
-
-    [RelayCommand]
-    private void BuyStreakFreeze()
-    {
-        if (_accountService is null || _shoppingService is null)
-        {
-            return;
-        }
-
-        Account? account = _accountService.GetAccount();
-        if (account is not null && _shoppingService.BuyStreakFreezes(account, 1))
-        {
-            _accountService.SaveAccount(account);
-            _helperService?.Show(HelperIds.ItemBought);
-            Refresh();
-        }
-    }
 
     partial void OnDisplayedMonthChanged(DateOnly value)
     {

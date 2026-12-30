@@ -32,7 +32,6 @@ public partial class MainViewModel : ViewModelBase
     private readonly HardModeService? _hardModeService;
     private readonly NoteService? _noteService;
     private readonly AccountService? _accountService;
-    private readonly ShoppingService? _shoppingService;
     private readonly ShopFactory? _shopFactory;
     private readonly HelperService? _helperService;
     private readonly QuestService? _questService;
@@ -63,7 +62,6 @@ public partial class MainViewModel : ViewModelBase
         SessionService? sessionService = null,
         AccountService? accountService = null,
         MatchingService? matchingService = null,
-        ShoppingService? shoppingService = null,
         ProgramOptions? programOptions = null,
         TimeProvider? timeProvider = null,
         HelperService? helperService = null,
@@ -82,7 +80,6 @@ public partial class MainViewModel : ViewModelBase
         _hardModeService = hardModeService;
         _noteService = noteService;
         _accountService = accountService;
-        _shoppingService = shoppingService;
         _shopFactory = shopFactory ?? (accountService is not null ? new ShopFactory(accountService) : null);
         _helperService = helperService;
         _questService = questService;
@@ -411,7 +408,6 @@ public partial class MainViewModel : ViewModelBase
             _accountService,
             info,
             OpenLearning,
-            _shoppingService,
             OpenShop,
             _questService,
             _helperService);
