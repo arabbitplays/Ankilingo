@@ -116,7 +116,8 @@
                                 VerticalAlignment="Center"
                                 Padding="16,8" />
 
-                        <ScrollViewer IsVisible="{Binding IsAnswerVisible}"
+                        <ScrollViewer x:Name="AnswerContent"
+                                      IsVisible="{Binding IsAnswerVisible}"
                                       VerticalScrollBarVisibility="Auto"
                                       HorizontalScrollBarVisibility="Disabled"
                                       VerticalContentAlignment="Center">
@@ -146,7 +147,8 @@
                         </ScrollViewer>
                     </Grid>
 
-                    <Border Grid.Row="2"
+                    <Border x:Name="JobPanel"
+                            Grid.Row="2"
                             IsVisible="{Binding IsAnswerVisible}"
                             Background="#FF282C34"
                             BorderBrush="#FF3A404B"
@@ -164,7 +166,8 @@
                         </StackPanel>
                     </Border>
 
-                    <StackPanel Grid.Row="3"
+                    <StackPanel x:Name="AnswerButtons"
+                                Grid.Row="3"
                                 Orientation="Horizontal"
                                 Spacing="12"
                                 HorizontalAlignment="Center"

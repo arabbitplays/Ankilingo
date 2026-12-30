@@ -31,6 +31,7 @@ public sealed partial class MatchingSlotViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasCard))]
     [NotifyPropertyChangedFor(nameof(IsEmpty))]
+    [NotifyPropertyChangedFor(nameof(CanInteract))]
     private Guid? _cardId;
 
     [ObservableProperty]
@@ -38,6 +39,20 @@ public sealed partial class MatchingSlotViewModel : ObservableObject
 
     [ObservableProperty]
     private bool _isSelected;
+
+    [ObservableProperty]
+    private bool _displayedIsSelected;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DisplayedIsEmpty))]
+    private bool _displayedHasCard;
+
+    [ObservableProperty]
+    private string _displayedText = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanInteract))]
+    private bool _isTransitioning;
 
     public void CopyStateFrom(MatchingSlotViewModel other)
     {
@@ -48,12 +63,15 @@ public sealed partial class MatchingSlotViewModel : ObservableObject
 
     public bool HasCard => CardId.HasValue;
     public bool IsEmpty => !HasCard;
+    public bool DisplayedIsEmpty => !DisplayedHasCard;
+    public bool CanInteract => HasCard && !IsTransitioning;
 
     public void SetCard(MatchingOption option)
     {
         CardId = option.CardId;
         Text = FirstLine(option.Text);
         IsSelected = false;
+        SyncDisplayFromLogical();
     }
 
     public void Clear()
@@ -61,6 +79,31 @@ public sealed partial class MatchingSlotViewModel : ObservableObject
         CardId = null;
         Text = string.Empty;
         IsSelected = false;
+        SyncDisplayFromLogical();
+    }
+
+    partial void OnIsSelectedChanged(bool value)
+    {
+        if (!IsTransitioning)
+        {
+            DisplayedIsSelected = value;
+        }
+    }
+
+    /// <summary>Copies the logical slot state to the presentation state after a transition finishes.</summary>
+    public void SyncDisplayFromLogical()
+    {
+        DisplayedHasCard = HasCard;
+        DisplayedText = Text;
+        DisplayedIsSelected = IsSelected;
+    }
+
+    /// <summary>Keeps the previous presentation visible while a match animation is running.</summary>
+    public void RestoreDisplay(bool hasCard, string text, bool isSelected)
+    {
+        DisplayedHasCard = hasCard;
+        DisplayedText = text;
+        DisplayedIsSelected = isSelected;
     }
 
     /// <summary>
@@ -85,6 +128,11 @@ public sealed partial class MatchingSlotViewModel : ObservableObject
         return string.Empty;
     }
 }
+
+public sealed record MatchingPairTransition(
+    MatchingSlotViewModel Front,
+    MatchingSlotViewModel Back,
+    IReadOnlyList<MatchingSlotViewModel> RefilledSlots);
 
 public partial class MatchingGameViewModel : ViewModelBase
 {
@@ -123,6 +171,8 @@ public partial class MatchingGameViewModel : ViewModelBase
     }
 
     public event Action? Finished;
+    public event Action<MatchingPairTransition>? MatchedPairAnimationRequested;
+    public event Action<MatchingSlotViewModel, MatchingSlotViewModel>? WrongMatchAnimationRequested;
 
     public IReadOnlyList<MatchingSlotViewModel> FrontSlots { get; }
     public IReadOnlyList<MatchingSlotViewModel> BackSlots { get; }
@@ -215,7 +265,7 @@ public partial class MatchingGameViewModel : ViewModelBase
 
     private void Select(MatchingSlotViewModel slot)
     {
-        if (_runner is null || _finished || !slot.HasCard)
+        if (_runner is null || _finished || !slot.CanInteract)
         {
             return;
         }
@@ -260,6 +310,13 @@ public partial class MatchingGameViewModel : ViewModelBase
         Guid frontId = front.CardId!.Value;
         Guid backId = back.CardId!.Value;
 
+        bool displayedFrontHasCard = front.DisplayedHasCard;
+        string displayedFrontText = front.DisplayedText;
+        bool displayedFrontSelected = front.DisplayedIsSelected;
+        bool displayedBackHasCard = back.DisplayedHasCard;
+        string displayedBackText = back.DisplayedText;
+        bool displayedBackSelected = back.DisplayedIsSelected;
+
         MatchingResult result = _runner!.Match(frontId, backId);
         UpdateStats();
 
@@ -268,17 +325,63 @@ public partial class MatchingGameViewModel : ViewModelBase
         _selectedFront = null;
         _selectedBack = null;
 
+        if (result == MatchingResult.Wrong)
+        {
+            WrongMatchAnimationRequested?.Invoke(front, back);
+        }
+
         if (result == MatchingResult.Correct || result == MatchingResult.Finished)
         {
+            var refilledSlots = new List<MatchingSlotViewModel>();
+            CollectRefilledSlots(FrontSlots, _runner.FrontSlots, front, back, refilledSlots);
+            CollectRefilledSlots(BackSlots, _runner.BackSlots, front, back, refilledSlots);
+
             // Keep grid steady: clear matched slots, then fill with any replacements.
             front.Clear();
             back.Clear();
             SyncSlots();
+
+            if (result == MatchingResult.Correct)
+            {
+                // Keep the matched button visible while the view animates the shine and fade-out.
+                front.RestoreDisplay(displayedFrontHasCard, displayedFrontText, displayedFrontSelected);
+                back.RestoreDisplay(displayedBackHasCard, displayedBackText, displayedBackSelected);
+                MatchedPairAnimationRequested?.Invoke(
+                    new MatchingPairTransition(front, back, refilledSlots));
+            }
         }
 
         if (_runner.IsFinished())
         {
             Finish();
+        }
+    }
+
+    private static void CollectRefilledSlots(
+        IReadOnlyList<MatchingSlotViewModel> viewModelSlots,
+        IReadOnlyList<MatchingOption?> runnerSlots,
+        MatchingSlotViewModel matchedFront,
+        MatchingSlotViewModel matchedBack,
+        List<MatchingSlotViewModel> refilled)
+    {
+        for (int i = 0; i < viewModelSlots.Count && i < runnerSlots.Count; i++)
+        {
+            MatchingSlotViewModel slot = viewModelSlots[i];
+            if (ReferenceEquals(slot, matchedFront) || ReferenceEquals(slot, matchedBack))
+            {
+                continue;
+            }
+
+            MatchingOption? option = runnerSlots[i];
+            if (option is null)
+            {
+                continue;
+            }
+
+            if (slot.CardId != option.CardId)
+            {
+                refilled.Add(slot);
+            }
         }
     }
 

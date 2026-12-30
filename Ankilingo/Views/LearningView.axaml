@@ -19,7 +19,8 @@
                         Spacing="12"
                         HorizontalAlignment="Center">
                 <Grid>
-                    <Button Command="{Binding StartStandardCommand}"
+                    <Button Classes="mode-button"
+                            Command="{Binding StartStandardCommand}"
                             IsEnabled="{Binding !IsStandardSessionFinished}"
                             Width="280"
                             MinHeight="100"
@@ -56,7 +57,8 @@
                             Cursor="Hand"
                             PointerPressed="OnFinishedStandardButtonPressed" />
                 </Grid>
-                <Button Command="{Binding StartMatchingCommand}"
+                <Button Classes="mode-button"
+                        Command="{Binding StartMatchingCommand}"
                         Width="280"
                         MinHeight="100"
                         Padding="20,0"
@@ -79,7 +81,8 @@
                                    VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
-                <Button Command="{Binding StartHardModeCommand}"
+                <Button Classes="mode-button"
+                        Command="{Binding StartHardModeCommand}"
                         Width="280"
                         MinHeight="100"
                         Padding="20,0"

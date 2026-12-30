@@ -11,5 +11,22 @@
 
     <Application.Styles>
         <Fluent2Theme />
+        <Style Selector="Button.mode-button">
+            <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.16" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Button.mode-button:pointerover">
+            <Setter Property="RenderTransform" Value="scale(1.03)" />
+        </Style>
+        <Style Selector="Button.mode-button:pressed">
+            <Setter Property="RenderTransform" Value="scale(0.97)" />
+        </Style>
+        <Style Selector="Button.mode-button:disabled">
+            <Setter Property="RenderTransform" Value="none" />
+        </Style>
     </Application.Styles>
 </Application>

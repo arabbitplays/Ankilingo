@@ -126,17 +126,17 @@
 
         <Border MaxWidth="864" HorizontalAlignment="Stretch" VerticalAlignment="Top">
             <Grid ColumnDefinitions="*,*" ColumnSpacing="24">
-            <ItemsControl Grid.Column="0" ItemsSource="{Binding FrontSlots}">
+            <ItemsControl x:Name="FrontItems" Grid.Column="0" ItemsSource="{Binding FrontSlots}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:MatchingSlotViewModel">
                         <Button Classes="match-slot"
-                                Classes.selected="{Binding IsSelected}"
-                                Classes.empty="{Binding IsEmpty}"
-                                IsHitTestVisible="{Binding HasCard}"
+                                Classes.selected="{Binding DisplayedIsSelected}"
+                                Classes.empty="{Binding DisplayedIsEmpty}"
+                                IsHitTestVisible="{Binding CanInteract}"
                                 Command="{Binding SelectCommand}">
-                            <Grid ColumnDefinitions="*,Auto">
+                            <Grid ColumnDefinitions="*,Auto" ClipToBounds="True">
                                 <TextBlock Grid.Column="0"
-                                           Text="{Binding Text}"
+                                           Text="{Binding DisplayedText}"
                                            FontSize="17"
                                            HorizontalAlignment="Center"
                                            VerticalAlignment="Center"
@@ -151,22 +151,49 @@
                                            VerticalAlignment="Center"
                                            HorizontalAlignment="Right"
                                            Margin="0,0,8,0"
-                                           IsVisible="{Binding HasCard}" />
+                                           IsVisible="{Binding DisplayedHasCard}" />
+                                <Border Grid.ColumnSpan="2"
+                                        Classes="shineOverlay"
+                                        Width="110"
+                                        Height="160"
+                                        Margin="-200,0,0,0"
+                                        HorizontalAlignment="Left"
+                                        VerticalAlignment="Center"
+                                        RenderTransformOrigin="0.5,0.5"
+                                        IsHitTestVisible="False"
+                                        Opacity="0">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0%,50%" EndPoint="100%,50%">
+                                            <GradientStop Color="#00FFFFFF" Offset="0" />
+                                            <GradientStop Color="#99FFFFFF" Offset="0.5" />
+                                            <GradientStop Color="#00FFFFFF" Offset="1" />
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                    <Border.RenderTransform>
+                                        <RotateTransform Angle="25" />
+                                    </Border.RenderTransform>
+                                </Border>
+                                <Border Grid.ColumnSpan="2"
+                                        Classes="wrongOverlay"
+                                        Background="#CCE53935"
+                                        CornerRadius="8"
+                                        IsHitTestVisible="False"
+                                        Opacity="0" />
                             </Grid>
                         </Button>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
 
-            <ItemsControl Grid.Column="1" ItemsSource="{Binding BackSlots}">
+            <ItemsControl x:Name="BackItems" Grid.Column="1" ItemsSource="{Binding BackSlots}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:MatchingSlotViewModel">
                         <Button Classes="match-slot"
-                                Classes.selected="{Binding IsSelected}"
-                                Classes.empty="{Binding IsEmpty}"
-                                IsHitTestVisible="{Binding HasCard}"
+                                Classes.selected="{Binding DisplayedIsSelected}"
+                                Classes.empty="{Binding DisplayedIsEmpty}"
+                                IsHitTestVisible="{Binding CanInteract}"
                                 Command="{Binding SelectCommand}">
-                            <Grid ColumnDefinitions="Auto,*">
+                            <Grid ColumnDefinitions="Auto,*" ClipToBounds="True">
                                 <TextBlock Grid.Column="0"
                                            Text="{Binding Shortcut}"
                                            FontSize="18"
@@ -175,15 +202,42 @@
                                            VerticalAlignment="Center"
                                            HorizontalAlignment="Left"
                                            Margin="8,0,0,0"
-                                           IsVisible="{Binding HasCard}" />
+                                           IsVisible="{Binding DisplayedHasCard}" />
                                 <TextBlock Grid.Column="1"
-                                           Text="{Binding Text}"
+                                           Text="{Binding DisplayedText}"
                                            FontSize="17"
                                            HorizontalAlignment="Center"
                                            VerticalAlignment="Center"
                                            TextAlignment="Center"
                                            TextWrapping="Wrap"
                                            Margin="8,0,20,0" />
+                                <Border Grid.ColumnSpan="2"
+                                        Classes="shineOverlay"
+                                        Width="110"
+                                        Height="160"
+                                        Margin="-200,0,0,0"
+                                        HorizontalAlignment="Left"
+                                        VerticalAlignment="Center"
+                                        RenderTransformOrigin="0.5,0.5"
+                                        IsHitTestVisible="False"
+                                        Opacity="0">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0%,50%" EndPoint="100%,50%">
+                                            <GradientStop Color="#00FFFFFF" Offset="0" />
+                                            <GradientStop Color="#99FFFFFF" Offset="0.5" />
+                                            <GradientStop Color="#00FFFFFF" Offset="1" />
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                    <Border.RenderTransform>
+                                        <RotateTransform Angle="25" />
+                                    </Border.RenderTransform>
+                                </Border>
+                                <Border Grid.ColumnSpan="2"
+                                        Classes="wrongOverlay"
+                                        Background="#CCE53935"
+                                        CornerRadius="8"
+                                        IsHitTestVisible="False"
+                                        Opacity="0" />
                             </Grid>
                         </Button>
                     </DataTemplate>

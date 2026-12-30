@@ -116,7 +116,8 @@
                                 VerticalAlignment="Center"
                                 Padding="16,8" />
 
-                        <ScrollViewer IsVisible="{Binding IsAnswerVisible}"
+                        <ScrollViewer x:Name="AnswerContent"
+                                      IsVisible="{Binding IsAnswerVisible}"
                                       VerticalScrollBarVisibility="Auto"
                                       HorizontalScrollBarVisibility="Disabled"
                                       VerticalContentAlignment="Center">
@@ -146,7 +147,8 @@
                         </ScrollViewer>
                     </Grid>
 
-                    <ItemsControl Grid.Row="2"
+                    <ItemsControl x:Name="AnswerOptionsControl"
+                                  Grid.Row="2"
                                   ItemsSource="{Binding AnswerOptions}"
                                   HorizontalAlignment="Center"
                                   IsVisible="{Binding IsAnswerVisible}">

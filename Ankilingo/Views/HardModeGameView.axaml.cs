@@ -1,21 +1,86 @@
+using System;
+using System.ComponentModel;
+using System.Threading.Tasks;
 using Ankilingo.Models.hard;
 using Ankilingo.ViewModels;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 
 namespace Ankilingo.Views;
 
 public partial class HardModeGameView : UserControl
 {
     private TopLevel? _topLevel;
+    private HardModeGameViewModel? _viewModel;
 
     public HardModeGameView()
     {
         InitializeComponent();
         AttachedToVisualTree += OnAttachedToVisualTree;
         DetachedFromVisualTree += OnDetachedFromVisualTree;
+        DataContextChanged += OnDataContextChanged;
+    }
+
+    private void OnDataContextChanged(object? sender, EventArgs e)
+    {
+        if (_viewModel is not null)
+        {
+            _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+        }
+
+        _viewModel = DataContext as HardModeGameViewModel;
+        if (_viewModel is not null)
+        {
+            _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+        }
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(HardModeGameViewModel.IsAnswerVisible) || _viewModel is null)
+        {
+            return;
+        }
+
+        if (_viewModel.IsAnswerVisible)
+        {
+            PlayAnswerFadeIn();
+        }
+        else
+        {
+            ResetAnswerOpacity();
+        }
+    }
+
+    private void ResetAnswerOpacity()
+    {
+        AnswerContent.Opacity = 1;
+        JobPanel.Opacity = 1;
+        AnswerButtons.Opacity = 1;
+    }
+
+    private void PlayAnswerFadeIn()
+    {
+        AnswerContent.Opacity = 0;
+        JobPanel.Opacity = 0;
+        AnswerButtons.Opacity = 0;
+        Dispatcher.UIThread.Post(async () =>
+        {
+            try
+            {
+                await Task.WhenAll(
+                    ViewAnimations.FadeInAsync(AnswerContent),
+                    ViewAnimations.FadeInAsync(JobPanel),
+                    ViewAnimations.FadeInAsync(AnswerButtons));
+            }
+            catch
+            {
+                ResetAnswerOpacity();
+            }
+        }, DispatcherPriority.Loaded);
     }
 
     private void OnAttachedToVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
