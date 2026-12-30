@@ -18,6 +18,7 @@ public class AccountService
     }
 
     public DateOnly Today => LocalDay.GetDate(_timeProvider.GetLocalNow());
+    public DateTimeOffset UtcNow => _timeProvider.GetUtcNow();
 
     public Account? GetAccount()
     {
@@ -54,6 +55,38 @@ public class AccountService
     {
         var account = GetAccount() ?? throw new InvalidOperationException("No account exists.");
         AddCoins(account, amount);
+    }
+
+    public void AddSessionReward(Account account, int coins, long xp, TimeSpan doubleXpBonus = default)
+    {
+        ArgumentNullException.ThrowIfNull(account);
+        account.AddCoins(coins);
+        account.AddXp(xp);
+        if (doubleXpBonus > TimeSpan.Zero)
+        {
+            account.AddDoubleXpDuration(doubleXpBonus, UtcNow);
+        }
+
+        _accountStore.Upsert(account);
+    }
+
+    public bool IsDoubleXpActive(Account account)
+    {
+        ArgumentNullException.ThrowIfNull(account);
+        return account.IsDoubleXpActive(UtcNow);
+    }
+
+    public TimeSpan GetRemainingDoubleXp(Account account)
+    {
+        ArgumentNullException.ThrowIfNull(account);
+        return account.GetRemainingDoubleXp(UtcNow);
+    }
+
+    public void AddDoubleXpDuration(Account account, TimeSpan duration)
+    {
+        ArgumentNullException.ThrowIfNull(account);
+        account.AddDoubleXpDuration(duration, UtcNow);
+        _accountStore.Upsert(account);
     }
 
     public int GetOwnedAssetCount(Account account, string assetName)
@@ -166,7 +199,15 @@ public class AccountService
     {
         ArgumentNullException.ThrowIfNull(account);
         RefreshStreak(account);
-        return new AccountInfo(account.Id, account.Name, account.Streak, account.Coins, account.StreakFreezes, Today);
+        return new AccountInfo(
+            account.Id,
+            account.Name,
+            account.Streak,
+            account.Coins,
+            account.StreakFreezes,
+            Today,
+            account.Xp,
+            account.DoubleXpUntilUtc);
     }
 
     private void RefreshStreak(Account account)

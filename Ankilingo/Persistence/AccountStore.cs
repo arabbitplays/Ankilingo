@@ -43,7 +43,9 @@ public sealed class AccountStore : IAccountStore
                               FreezeDays TEXT NOT NULL DEFAULT '',
                               OwnedAssets TEXT NOT NULL DEFAULT 'WhiteCat',
                               SelectedHelperSkin TEXT NOT NULL DEFAULT 'WhiteCat',
-                              SelectedHelperAccessory TEXT NOT NULL DEFAULT ''
+                              SelectedHelperAccessory TEXT NOT NULL DEFAULT '',
+                              Xp INTEGER NOT NULL DEFAULT 0,
+                              DoubleXpUntil TEXT NOT NULL DEFAULT ''
                           );
                           """;
         cmd.ExecuteNonQuery();
@@ -52,6 +54,8 @@ public sealed class AccountStore : IAccountStore
         AddColumnIfMissing(conn, "OwnedAssets", $"TEXT NOT NULL DEFAULT '{Account.StandardHelperSkin}'");
         AddColumnIfMissing(conn, "SelectedHelperSkin", $"TEXT NOT NULL DEFAULT '{Account.StandardHelperSkin}'");
         AddColumnIfMissing(conn, "SelectedHelperAccessory", "TEXT NOT NULL DEFAULT ''");
+        AddColumnIfMissing(conn, "Xp", "INTEGER NOT NULL DEFAULT 0");
+        AddColumnIfMissing(conn, "DoubleXpUntil", "TEXT NOT NULL DEFAULT ''");
     }
 
     private static void AddColumnIfMissing(SqliteConnection conn, string columnName, string columnDefinition)
@@ -76,7 +80,7 @@ public sealed class AccountStore : IAccountStore
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
                           SELECT Id, Name, StreakStart, StreakLength, Coins, StreakFreezes, FreezeDays,
-                                 OwnedAssets, SelectedHelperSkin, SelectedHelperAccessory
+                                 OwnedAssets, SelectedHelperSkin, SelectedHelperAccessory, Xp, DoubleXpUntil
                           FROM Accounts
                           WHERE Id = $id;
                           """;
@@ -95,7 +99,7 @@ public sealed class AccountStore : IAccountStore
         cmd.CommandText =
             """
             SELECT Id, Name, StreakStart, StreakLength, Coins, StreakFreezes, FreezeDays,
-                   OwnedAssets, SelectedHelperSkin, SelectedHelperAccessory
+                   OwnedAssets, SelectedHelperSkin, SelectedHelperAccessory, Xp, DoubleXpUntil
             FROM Accounts;
             """;
 
@@ -117,9 +121,9 @@ public sealed class AccountStore : IAccountStore
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
                           INSERT INTO Accounts (Id, Name, StreakStart, StreakLength, Coins, StreakFreezes, FreezeDays,
-                                                OwnedAssets, SelectedHelperSkin, SelectedHelperAccessory)
+                                                OwnedAssets, SelectedHelperSkin, SelectedHelperAccessory, Xp, DoubleXpUntil)
                           VALUES ($id, $name, $streakStart, $streakLength, $coins, $streakFreezes, $freezeDays,
-                                  $ownedAssets, $selectedHelperSkin, $selectedHelperAccessory)
+                                  $ownedAssets, $selectedHelperSkin, $selectedHelperAccessory, $xp, $doubleXpUntil)
                           ON CONFLICT(Id) DO UPDATE SET
                               Name = excluded.Name,
                               StreakStart = excluded.StreakStart,
@@ -129,7 +133,9 @@ public sealed class AccountStore : IAccountStore
                               FreezeDays = excluded.FreezeDays,
                               OwnedAssets = excluded.OwnedAssets,
                               SelectedHelperSkin = excluded.SelectedHelperSkin,
-                              SelectedHelperAccessory = excluded.SelectedHelperAccessory;
+                              SelectedHelperAccessory = excluded.SelectedHelperAccessory,
+                              Xp = excluded.Xp,
+                              DoubleXpUntil = excluded.DoubleXpUntil;
                           """;
         cmd.Parameters.AddWithValue("$id", account.Id.ToString());
         cmd.Parameters.AddWithValue("$name", account.Name);
@@ -141,6 +147,8 @@ public sealed class AccountStore : IAccountStore
         cmd.Parameters.AddWithValue("$ownedAssets", FormatOwnedAssets(account.OwnedAssets));
         cmd.Parameters.AddWithValue("$selectedHelperSkin", account.SelectedHelperSkin);
         cmd.Parameters.AddWithValue("$selectedHelperAccessory", account.SelectedHelperAccessory ?? string.Empty);
+        cmd.Parameters.AddWithValue("$xp", account.Xp);
+        cmd.Parameters.AddWithValue("$doubleXpUntil", FormatTimestamp(account.DoubleXpUntilUtc));
         cmd.ExecuteNonQuery();
     }
 
@@ -168,20 +176,32 @@ public sealed class AccountStore : IAccountStore
         string[] ownedAssets = ParseOwnedAssets(reader.GetString(7));
         string selectedHelperSkin = reader.GetString(8);
         string selectedHelperAccessory = reader.GetString(9);
+        long xp = reader.GetInt64(10);
+        DateTimeOffset? doubleXpUntilUtc = ParseTimestamp(reader.GetString(11));
 
         return new Account(
             id,
             name,
             streak,
             coins,
+            (int)xp,
             streakFreezes,
             ownedAssets,
             selectedHelperSkin,
-            selectedHelperAccessory);
+            selectedHelperAccessory,
+            doubleXpUntilUtc);
     }
 
     private static string FormatDate(DateOnly date) =>
         date.ToString("O", CultureInfo.InvariantCulture);
+
+    private static string FormatTimestamp(DateTimeOffset? timestamp) =>
+        timestamp?.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture) ?? string.Empty;
+
+    private static DateTimeOffset? ParseTimestamp(string value) =>
+        string.IsNullOrWhiteSpace(value)
+            ? null
+            : DateTimeOffset.Parse(value, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind).ToUniversalTime();
 
     private static string FormatFreezeDays(IEnumerable<DateOnly> days) =>
         string.Join(",", days.Select(FormatDate));

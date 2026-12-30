@@ -9,7 +9,9 @@ public sealed record AccountInfo(
     Streak Streak,
     int Coins,
     int StreakFreezes,
-    DateOnly Today)
+    DateOnly Today,
+    long Xp = 0,
+    DateTimeOffset? DoubleXpUntilUtc = null)
 {
     public int StreakLength => Streak.Length;
 }

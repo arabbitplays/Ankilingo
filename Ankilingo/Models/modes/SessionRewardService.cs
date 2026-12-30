@@ -1,5 +1,7 @@
 using System;
 using Ankilingo.Models.accounts;
+using Ankilingo.Models.events;
+using Ankilingo.Models.progression;
 
 namespace Ankilingo.Models.session;
 
@@ -9,20 +11,25 @@ public sealed class SessionRewardService
     public const int StandardSessionCompletionCoins = 100;
     public const int HardModeSessionCompletionCoins = 20;
 
-    private readonly AccountService _accountService;
+    public const long StandardSessionCompletionXp = 180;
+    public const long HardModeSessionCompletionXp = 70;
 
-    public SessionRewardService(AccountService accountService)
+    private readonly AccountService _accountService;
+    private readonly EventMessageQueue? _events;
+
+    public SessionRewardService(AccountService accountService, EventMessageQueue? events = null)
     {
         _accountService = accountService ?? throw new ArgumentNullException(nameof(accountService));
+        _events = events;
     }
 
     /// <summary>Awards the standard session completion reward, or zero if no account exists.</summary>
     public int AwardStandardSessionCompletion()
     {
-        return Award(StandardSessionCompletionCoins);
+        return Award(StandardSessionCompletionCoins, StandardSessionCompletionXp);
     }
 
-    /// <summary>Awards matching session coins based on pairs matched and longest streak.</summary>
+    /// <summary>Awards matching session coins and XP based on pairs matched and longest streak.</summary>
     public int AwardMatchingPairs(int matchedPairs, int longestStreak)
     {
         if (matchedPairs < 0)
@@ -30,13 +37,15 @@ public sealed class SessionRewardService
         if (longestStreak < 0)
             throw new ArgumentOutOfRangeException(nameof(longestStreak), longestStreak, "Longest streak cannot be negative.");
 
-        return Award(checked(matchedPairs / 4 + longestStreak));
+        int coins = checked(matchedPairs / 4 + longestStreak);
+        long baseXp = checked(matchedPairs / 2 + longestStreak);
+        return Award(coins, baseXp);
     }
 
     /// <summary>Awards the hard mode completion reward, or zero if no account exists.</summary>
-    public int AwardHardModeSessionCompletion() => Award(HardModeSessionCompletionCoins);
+    public int AwardHardModeSessionCompletion() => Award(HardModeSessionCompletionCoins, HardModeSessionCompletionXp);
 
-    private int Award(int coins)
+    private int Award(int coins, long baseXp)
     {
         Account? account = _accountService.GetAccount();
         if (account is null)
@@ -44,7 +53,19 @@ public sealed class SessionRewardService
             return 0;
         }
 
-        _accountService.AddCoins(account, coins);
+        bool isDoubleXp = _accountService.IsDoubleXpActive(account);
+        long xpGranted = isDoubleXp ? checked(baseXp * 2) : baseXp;
+        long previousXp = account.Xp;
+        int previousLevel = LevelProgression.GetLevel(previousXp);
+        int newLevel = LevelProgression.GetLevel(previousXp + xpGranted);
+        int levelsGained = Math.Max(0, newLevel - previousLevel);
+        TimeSpan doubleXpBonus = levelsGained > 0
+            ? LevelProgression.LevelUpDoubleXpBonus * levelsGained
+            : TimeSpan.Zero;
+        int bonusHours = (int)doubleXpBonus.TotalHours;
+
+        _accountService.AddSessionReward(account, coins, xpGranted, doubleXpBonus);
+        _events?.Publish(new XpGained(coins, xpGranted, previousXp, account.Xp, baseXp, isDoubleXp, bonusHours));
         return coins;
     }
 }

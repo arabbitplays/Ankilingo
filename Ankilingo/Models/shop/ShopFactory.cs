@@ -14,6 +14,9 @@ public sealed class ShopFactory
     public const string YellowCatSkinName = "YellowCat";
     public const string StreakFreezeName = "Streak freeze";
     public const int StreakFreezePrize = 200;
+    public const string DoubleXpBoostName = "Double XP (8h)";
+    public const int DoubleXpBoostPrize = 150;
+    public static readonly TimeSpan DoubleXpBoostDuration = TimeSpan.FromHours(8);
 
     private static readonly CatalogEntry[] Catalog =
     [
@@ -24,6 +27,7 @@ public sealed class ShopFactory
         new(ItemType.HelperSkin, CalicoCatSkinName, "Calico Cat", 5000, 1),
         new(ItemType.HelperSkin, BlueCatSkinName, "Blue Cat", 10000, 1),
         new(ItemType.Consumable, StreakFreezeName, "Streak Freeze", StreakFreezePrize, Account.MaxStreakFreezes),
+        new(ItemType.Consumable, DoubleXpBoostName, "Double XP (8h)", DoubleXpBoostPrize, 1),
     ];
 
     private readonly AccountService _accountService;
@@ -66,14 +70,23 @@ public sealed class ShopFactory
                 entry.MaxOwnedCount,
                 () => _accountService.GetOwnedAssetCount(account, entry.Name),
                 () => _accountService.SetHelperAccessory(account, entry.Name)),
-            ItemType.Consumable => new ShopItem(
-                entry.ItemType,
-                entry.Name,
-                entry.DisplayName,
-                entry.Prize,
-                entry.MaxOwnedCount,
-                () => _accountService.GetStreakFreezeCount(account),
-                () => _accountService.AddStreakFreezes(account, 1)),
+            ItemType.Consumable => entry.Name == DoubleXpBoostName
+                ? new ShopItem(
+                    entry.ItemType,
+                    entry.Name,
+                    entry.DisplayName,
+                    entry.Prize,
+                    entry.MaxOwnedCount,
+                    () => _accountService.IsDoubleXpActive(account) ? 1 : 0,
+                    () => _accountService.AddDoubleXpDuration(account, DoubleXpBoostDuration))
+                : new ShopItem(
+                    entry.ItemType,
+                    entry.Name,
+                    entry.DisplayName,
+                    entry.Prize,
+                    entry.MaxOwnedCount,
+                    () => _accountService.GetStreakFreezeCount(account),
+                    () => _accountService.AddStreakFreezes(account, 1)),
             _ => throw new ArgumentOutOfRangeException(nameof(entry), entry.ItemType, "Unsupported item type."),
         };
     }

@@ -354,7 +354,8 @@ public class PersistenceStoreTests
             42,
             3,
             ["WhiteCat", "Midnight"],
-            "Midnight");
+            "Midnight",
+            xp: 275);
 
         _accountStore.Upsert(account);
 
@@ -364,17 +365,23 @@ public class PersistenceStoreTests
         Assert.That(loaded.Streak, Is.EqualTo(account.Streak));
         Assert.That(loaded.Coins, Is.EqualTo(42));
         Assert.That(loaded.StreakFreezes, Is.EqualTo(3));
+        Assert.That(loaded.Xp, Is.EqualTo(275));
         Assert.That(loaded.OwnedAssets, Is.EqualTo(new[] { "WhiteCat", "Midnight" }));
         Assert.That(loaded.SelectedHelperSkin, Is.EqualTo("Midnight"));
         Assert.That(loaded.SelectedHelperAccessory, Is.Null);
         Assert.That(_accountStore.ReadAll(), Has.Length.EqualTo(1));
 
+        var accountService = new AccountService(_accountStore);
+        Assert.That(accountService.GetAccountInfo()!.Xp, Is.EqualTo(275));
+
         account.AddCoins(8);
+        account.AddXp(180);
         account.SetStreak(account.Streak.CheckOff(new DateOnly(2026, 12, 26)));
         _accountStore.Upsert(account);
 
         loaded = _accountStore.Read(account.Id);
         Assert.That(loaded!.Coins, Is.EqualTo(50));
+        Assert.That(loaded.Xp, Is.EqualTo(455));
         Assert.That(
             loaded.Streak,
             Is.EqualTo(new Streak(
@@ -386,6 +393,20 @@ public class PersistenceStoreTests
         _accountStore.Delete(account.Id);
         Assert.That(_accountStore.Read(account.Id), Is.Null);
         Assert.That(_accountStore.ReadAll(), Is.Empty);
+
+        using var conn = new SqliteConnection($"Data Source={_dbPath}");
+        conn.Open();
+        using var pragma = conn.CreateCommand();
+        pragma.CommandText = "PRAGMA table_info(Accounts);";
+        var columns = new List<string>();
+        using var reader = pragma.ExecuteReader();
+        while (reader.Read())
+        {
+            columns.Add(reader.GetString(1));
+        }
+        Assert.That(columns, Does.Contain("Xp"));
+        Assert.That(columns, Does.Not.Contain("Level"));
+        Assert.That(columns, Does.Not.Contain("Tier"));
     }
 
     [Test]
