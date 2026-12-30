@@ -296,5 +296,40 @@
         ]
       }
     ]
+  },
+  {
+    "Id": "level_up",
+    "CanBeMuted": false,
+    "ShowOnce": false,
+    "States": [
+      {
+        "Sprite": "XD",
+        "Text": "LEVEL UP! You're officially smarter than the cards now. Okay, maybe not all of them, but still, huge! Keep that momentum going!",
+        "Buttons": [
+          { "Text": "Let's go!", "Type": "CLOSE" }
+        ]
+      },
+      {
+        "Sprite": "LOVE",
+        "Text": "Look at you, leveling up! I'm so proud I could purr. Every card you review feeds that big brain of yours.",
+        "Buttons": [
+          { "Text": "Aww, thanks!", "Type": "CLOSE" }
+        ]
+      },
+      {
+        "Sprite": "COOL",
+        "Text": "New level unlocked. The cards are starting to get nervous around you.",
+        "Buttons": [
+          { "Text": "Naturally", "Type": "CLOSE" }
+        ]
+      },
+      {
+        "Sprite": "SMILE",
+        "Text": "Ding! You reached a new level. Every expert was once a beginner who kept reviewing. Keep it up!",
+        "Buttons": [
+          { "Text": "Keep going", "Type": "CLOSE" }
+        ]
+      }
+    ]
   }
 ]

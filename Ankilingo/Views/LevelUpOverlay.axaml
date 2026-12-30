@@ -1,0 +1,92 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Ankilingo.ViewModels"
+             xmlns:views="using:Ankilingo.Views"
+             x:Class="Ankilingo.Views.LevelUpOverlay"
+             x:DataType="vm:LevelUpViewModel"
+             IsVisible="{Binding IsVisible}">
+
+    <UserControl.Resources>
+        <views:LevelTierBrushConverter x:Key="TierBrush" />
+        <views:LevelTierBorderImageConverter x:Key="TierBorderImage" />
+    </UserControl.Resources>
+
+    <Border Background="#80000000">
+        <Border HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Width="420"
+                Padding="24"
+                Background="#FF202020"
+                BorderBrush="Gray"
+                BorderThickness="1"
+                CornerRadius="10">
+            <StackPanel Spacing="14" HorizontalAlignment="Center">
+                <TextBlock Text="Level Up!"
+                           FontSize="26"
+                           FontWeight="Bold"
+                           HorizontalAlignment="Center"
+                           TextAlignment="Center" />
+
+                <!-- 128x128 ornate border frame over an 80x80 circular inner badge (50/80 = 0.625 ratio). -->
+                <Grid x:Name="LevelBadge"
+                      Width="128"
+                      Height="128"
+                      HorizontalAlignment="Center"
+                      RenderTransformOrigin="0.5,0.5">
+                    <Grid.RenderTransform>
+                        <ScaleTransform ScaleX="1" ScaleY="1" />
+                    </Grid.RenderTransform>
+
+                    <Border Width="80"
+                            Height="80"
+                            CornerRadius="40"
+                            Background="#FF262B36"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center">
+                        <TextBlock x:Name="LevelNumberText"
+                                   Text="{Binding FinalLevel}"
+                                   FontSize="32"
+                                   FontWeight="Bold"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" />
+                    </Border>
+
+                    <Image x:Name="LevelBorderImage"
+                           Width="128"
+                           Height="128"
+                           Source="{Binding FinalLevel, Converter={StaticResource TierBorderImage}}"
+                           Stretch="Uniform"
+                           IsHitTestVisible="False"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center" />
+                </Grid>
+
+                <TextBlock Text="{Binding GainText}"
+                           FontSize="16"
+                           FontWeight="SemiBold"
+                           Opacity="0.9"
+                           HorizontalAlignment="Center" />
+
+                <ProgressBar x:Name="LevelProgressBar"
+                             Minimum="0"
+                             Maximum="100"
+                             Value="0"
+                             Height="12"
+                             Width="320"
+                             Foreground="{Binding FinalLevel, Converter={StaticResource TierBrush}}"
+                             HorizontalAlignment="Center" />
+
+                <TextBlock x:Name="ProgressLabel"
+                           Text="{Binding ProgressText}"
+                           FontSize="13"
+                           Opacity="0.78"
+                           HorizontalAlignment="Center" />
+
+                <Button Content="Awesome!"
+                        Command="{Binding DismissCommand}"
+                        HorizontalAlignment="Center"
+                        Margin="0,6,0,0" />
+            </StackPanel>
+        </Border>
+    </Border>
+</UserControl>

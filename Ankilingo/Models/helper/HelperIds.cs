@@ -11,4 +11,5 @@ public static class HelperIds
     public const string Registration = "registration";
     public const string PatchNotes = "patch_notes";
     public const string QuestReward = "quest_reward";
+    public const string LevelUp = "level_up";
 }
