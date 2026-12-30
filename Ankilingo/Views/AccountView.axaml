@@ -9,6 +9,11 @@
         <vm:AccountViewModel />
     </Design.DataContext>
 
+    <UserControl.Resources>
+        <views:LevelTierBrushConverter x:Key="TierBrush" />
+        <views:LevelTierBorderImageConverter x:Key="TierBorderImage" />
+    </UserControl.Resources>
+
     <UserControl.Styles>
         <Style Selector="views|NinePatchBorder.statCard">
             <Setter Property="Padding" Value="14,12" />
@@ -112,18 +117,30 @@
                         Orientation="Horizontal"
                         Spacing="14">
                 <Button Content="← Learning" Command="{Binding GoBackCommand}" VerticalAlignment="Center" />
-                <Border Width="40"
-                        Height="40"
-                        CornerRadius="20"
-                        Background="#FF5A2B14"
-                        BorderBrush="#FF9E4A20"
-                        BorderThickness="1">
-                    <TextBlock Text="{Binding Initial}"
-                               FontSize="18"
-                               FontWeight="Bold"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center" />
-                </Border>
+                <!-- 80x80 border frame over a 40x40 circular avatar (48/96 = 0.50 ratio for 64px base ring). -->
+                <Grid Width="80"
+                      Height="80"
+                      VerticalAlignment="Center">
+                    <Border Width="40"
+                            Height="40"
+                            CornerRadius="20"
+                            Background="#FF5A2B14"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Initial}"
+                                   FontSize="18"
+                                   FontWeight="Bold"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" />
+                    </Border>
+                    <Image Width="80"
+                           Height="80"
+                           Source="{Binding Level, Converter={StaticResource TierBorderImage}}"
+                           Stretch="Uniform"
+                           IsHitTestVisible="False"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center" />
+                </Grid>
                 <TextBlock Text="{Binding Name}"
                            FontSize="24"
                            FontWeight="Bold"
@@ -142,6 +159,55 @@
         <ScrollViewer VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled">
           <StackPanel Spacing="0">
+            <views:NinePatchBorder Classes="statCard" Margin="0,0,0,16">
+                <StackPanel Spacing="8">
+                    <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8">
+                        <TextBlock Grid.Column="0"
+                                   Text="Level"
+                                   FontSize="15"
+                                   FontWeight="SemiBold"
+                                   VerticalAlignment="Center" />
+                        <Border Grid.Column="1"
+                                Background="{Binding Level, Converter={StaticResource TierBrush}}"
+                                CornerRadius="10"
+                                Padding="8,2"
+                                VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Level}"
+                                       FontSize="13"
+                                       FontWeight="Bold"
+                                       Foreground="#FF15181E" />
+                        </Border>
+                        <Border Grid.Column="2"
+                                IsVisible="{Binding IsDoubleXpActive}"
+                                Background="#FF3B2E12"
+                                BorderBrush="#FFFACC15"
+                                BorderThickness="1"
+                                CornerRadius="10"
+                                Padding="8,2"
+                                HorizontalAlignment="Left"
+                                VerticalAlignment="Center">
+                            <TextBlock Text="{Binding DoubleXpBadgeText}"
+                                       FontSize="11"
+                                       FontWeight="SemiBold"
+                                       Foreground="#FFFACC15" />
+                        </Border>
+                        <TextBlock Grid.Column="3"
+                                   Text="{Binding XpProgressText}"
+                                   FontSize="13"
+                                   Opacity="0.85"
+                                   VerticalAlignment="Center" />
+                    </Grid>
+                    <ProgressBar Minimum="0"
+                                 Maximum="100"
+                                 Value="{Binding XpProgressPercent}"
+                                 Height="10"
+                                 Foreground="{Binding Level, Converter={StaticResource TierBrush}}" />
+                    <TextBlock Text="{Binding XpRemainingText}"
+                               FontSize="12"
+                               Opacity="0.72" />
+                </StackPanel>
+            </views:NinePatchBorder>
+
             <Grid ColumnDefinitions="*,*,*"
                   ColumnSpacing="12"
                   Margin="0,0,0,20">

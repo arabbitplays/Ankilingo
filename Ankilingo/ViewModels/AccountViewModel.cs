@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using Ankilingo.Models.accounts;
 using Ankilingo.Models.helper;
+using Ankilingo.Models.progression;
 using Ankilingo.Models.quests;
 using Ankilingo.Services.Helper;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -75,6 +76,23 @@ public partial class AccountViewModel : ViewModelBase
     public string StreakFreezesDisplay => $"{StreakFreezes}/{Account.MaxStreakFreezes}";
     public bool HasMaxStreakFreezes => StreakFreezes >= Account.MaxStreakFreezes;
 
+    public int Level => LevelProgression.GetProgress(_accountInfo.Xp).Level;
+    public int LevelTier => LevelProgression.GetTierIndex(Level);
+    public long XpIntoLevel => LevelProgression.GetProgress(_accountInfo.Xp).XpIntoLevel;
+    public long XpForNextLevel => LevelProgression.GetProgress(_accountInfo.Xp).XpForNextLevel;
+    public double XpProgressPercent => LevelProgression.GetProgress(_accountInfo.Xp).Fraction * 100d;
+    public string XpProgressText => $"{XpIntoLevel} / {XpForNextLevel} XP";
+    public string XpRemainingText => $"{Math.Max(0, XpForNextLevel - XpIntoLevel)} XP to level {Level + 1}";
+
+    private TimeSpan RemainingDoubleXp => _accountInfo.DoubleXpUntilUtc is { } until
+        ? (_accountService is { } svc ? until - svc.UtcNow : TimeSpan.Zero)
+        : TimeSpan.Zero;
+
+    public bool IsDoubleXpActive => RemainingDoubleXp > TimeSpan.Zero;
+    public string DoubleXpBadgeText => IsDoubleXpActive
+        ? $"⚡ x2 XP · {LevelProgression.FormatBoostRemaining(RemainingDoubleXp)} left"
+        : string.Empty;
+
     public string MonthTitle => DisplayedMonth.ToString("MMMM yyyy", CultureInfo.CurrentCulture);
 
     public bool CanGoToPreviousMonth => DisplayedMonth > new DateOnly(1, 1, 1);
@@ -100,6 +118,15 @@ public partial class AccountViewModel : ViewModelBase
             OnPropertyChanged(nameof(StreakFreezes));
             OnPropertyChanged(nameof(StreakFreezesDisplay));
             OnPropertyChanged(nameof(HasMaxStreakFreezes));
+            OnPropertyChanged(nameof(Level));
+            OnPropertyChanged(nameof(LevelTier));
+            OnPropertyChanged(nameof(XpIntoLevel));
+            OnPropertyChanged(nameof(XpForNextLevel));
+            OnPropertyChanged(nameof(XpProgressPercent));
+            OnPropertyChanged(nameof(XpProgressText));
+            OnPropertyChanged(nameof(XpRemainingText));
+            OnPropertyChanged(nameof(IsDoubleXpActive));
+            OnPropertyChanged(nameof(DoubleXpBadgeText));
             RebuildCalendar();
             RefreshQuests();
         }

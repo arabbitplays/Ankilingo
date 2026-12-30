@@ -31,7 +31,7 @@ public sealed class ShopItemViewModel : ViewModelBase
     {
         ItemType.HelperSkin => "🐱",
         ItemType.HelperAccessory => "🎩",
-        ItemType.Consumable => "❄️",
+        ItemType.Consumable => Item.Name == ShopFactory.DoubleXpBoostName ? "⚡" : "❄️",
         _ => "🛍️",
     };
     public bool IsConsumable => Item.ItemType == ItemType.Consumable;
@@ -73,7 +73,12 @@ public sealed class ShopItemViewModel : ViewModelBase
     {
         get
         {
-            if (IsConsumable) return IsMaxed ? "Maxed" : "Buy";
+            if (IsConsumable)
+            {
+                if (Item.Name == ShopFactory.DoubleXpBoostName)
+                    return IsMaxed ? "Active" : "Buy";
+                return IsMaxed ? "Maxed" : "Buy";
+            }
             if (IsSelected) return "Selected";
             return IsOwned ? "Select" : "Buy";
         }

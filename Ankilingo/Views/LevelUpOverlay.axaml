@@ -27,33 +27,33 @@
                            HorizontalAlignment="Center"
                            TextAlignment="Center" />
 
-                <!-- 128x128 ornate border frame over an 80x80 circular inner badge (50/80 = 0.625 ratio). -->
+                <!-- 144x144 border frame over a 72x72 circular inner badge (48/96 = 0.50 ratio for 64px base ring). -->
                 <Grid x:Name="LevelBadge"
-                      Width="128"
-                      Height="128"
+                      Width="144"
+                      Height="144"
                       HorizontalAlignment="Center"
                       RenderTransformOrigin="0.5,0.5">
                     <Grid.RenderTransform>
                         <ScaleTransform ScaleX="1" ScaleY="1" />
                     </Grid.RenderTransform>
 
-                    <Border Width="80"
-                            Height="80"
-                            CornerRadius="40"
+                    <Border Width="72"
+                            Height="72"
+                            CornerRadius="36"
                             Background="#FF262B36"
                             HorizontalAlignment="Center"
                             VerticalAlignment="Center">
                         <TextBlock x:Name="LevelNumberText"
                                    Text="{Binding FinalLevel}"
-                                   FontSize="32"
+                                   FontSize="30"
                                    FontWeight="Bold"
                                    HorizontalAlignment="Center"
                                    VerticalAlignment="Center" />
                     </Border>
 
                     <Image x:Name="LevelBorderImage"
-                           Width="128"
-                           Height="128"
+                           Width="144"
+                           Height="144"
                            Source="{Binding FinalLevel, Converter={StaticResource TierBorderImage}}"
                            Stretch="Uniform"
                            IsHitTestVisible="False"
@@ -61,10 +61,31 @@
                            VerticalAlignment="Center" />
                 </Grid>
 
-                <TextBlock Text="{Binding GainText}"
-                           FontSize="16"
+                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                    <TextBlock Text="{Binding GainText}"
+                               FontSize="16"
+                               FontWeight="SemiBold"
+                               Opacity="0.9"
+                               VerticalAlignment="Center" />
+                    <Border IsVisible="{Binding IsDoubleXp}"
+                            Background="#FF3B2E12"
+                            BorderBrush="#FFFACC15"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="6,2"
+                            VerticalAlignment="Center">
+                        <TextBlock Text="x2"
+                                   FontSize="12"
+                                   FontWeight="Bold"
+                                   Foreground="#FFFACC15" />
+                    </Border>
+                </StackPanel>
+
+                <TextBlock Text="{Binding BoostBonusText}"
+                           IsVisible="{Binding HasBoostBonus}"
+                           FontSize="13"
                            FontWeight="SemiBold"
-                           Opacity="0.9"
+                           Foreground="#FFFACC15"
                            HorizontalAlignment="Center" />
 
                 <ProgressBar x:Name="LevelProgressBar"

@@ -5,11 +5,13 @@ using Ankilingo.Import;
 using Ankilingo.Models.accounts;
 using Ankilingo.Models.cards;
 using Ankilingo.Models.collection;
+using Ankilingo.Models.events;
 using Ankilingo.Models.hard;
 using Ankilingo.Models.helper;
 using Ankilingo.Models.matching;
 using Ankilingo.Models.notes;
 using Ankilingo.Models.progress;
+using Ankilingo.Models.progression;
 using Ankilingo.Models.quests;
 using Ankilingo.Models.session;
 using Ankilingo.Models.shop;
@@ -36,10 +38,13 @@ public partial class MainViewModel : ViewModelBase
     private readonly ShopFactory? _shopFactory;
     private readonly HelperService? _helperService;
     private readonly QuestService? _questService;
+    private readonly EventMessageQueue? _eventQueue;
     private readonly ProgramOptions _programOptions;
     private readonly TimeProvider _timeProvider;
     private readonly Stack<ViewModelBase> _backStack = new();
     private LearningViewModel? _learningViewModel;
+    private XpAwardResult? _pendingLevelUp;
+    private XpAwardResult? _lastSessionXp;
 
     public MainViewModel()
     {
@@ -50,6 +55,8 @@ public partial class MainViewModel : ViewModelBase
         CurrentViewModel = _deckMainViewModel;
         ImportDialogViewModel = new ImportViewModel();
         IsLoggedIn = true;
+        Celebration.Dismissed += OnCelebrationDismissed;
+        LevelUp.Dismissed += OnLevelUpDismissed;
     }
 
     public MainViewModel(CollectionService collectionService, ProgressService progressService)
@@ -70,7 +77,8 @@ public partial class MainViewModel : ViewModelBase
         ShopFactory? shopFactory = null,
         QuestService? questService = null,
         HardModeService? hardModeService = null,
-        NoteService? noteService = null)
+        NoteService? noteService = null,
+        EventMessageQueue? eventQueue = null)
     {
         _collectionService = collectionService;
         _progressService = progressService;
@@ -85,6 +93,10 @@ public partial class MainViewModel : ViewModelBase
         _shopFactory = shopFactory ?? (accountService is not null ? new ShopFactory(accountService) : null);
         _helperService = helperService;
         _questService = questService;
+        _eventQueue = eventQueue;
+        _eventQueue?.Subscribe(OnXpGained, typeof(XpGained));
+        Celebration.Dismissed += OnCelebrationDismissed;
+        LevelUp.Dismissed += OnLevelUpDismissed;
         _deckMainViewModel = new DeckMainViewModel(
             collectionService,
             OpenDeck,
@@ -116,8 +128,12 @@ public partial class MainViewModel : ViewModelBase
     }
 
     public CelebrationViewModel Celebration { get; } = new();
+    public LevelUpViewModel LevelUp { get; } = new();
 
     public string Version => VersionManager.DisplayVersion;
+
+    [ObservableProperty]
+    public partial int CurrentLevel { get; private set; } = 1;
 
     [ObservableProperty]
     public partial ViewModelBase CurrentViewModel { get; private set; } = null!;
@@ -142,6 +158,12 @@ public partial class MainViewModel : ViewModelBase
 
     public bool HandleEscape()
     {
+        if (LevelUp.IsVisible)
+        {
+            LevelUp.Dismiss();
+            return true;
+        }
+
         if (Celebration.IsVisible)
         {
             Celebration.Dismiss();
@@ -280,10 +302,14 @@ public partial class MainViewModel : ViewModelBase
                     message += $"\n+{rewardCoins} Marx";
                 }
 
+                message += ConsumeSessionXpLine();
+
                 ShowCelebration(
                     "Learning session complete!",
                     message);
             }
+
+            ScheduleLevelUpAfterCelebration();
         }, _programOptions, _helperService,
         card => EditStandardCard(card, game),
         card => DeleteStandardCard(card, game));
@@ -314,6 +340,7 @@ public partial class MainViewModel : ViewModelBase
         if (sessionRewardCoins > 0)
         {
             message += $"\n+{sessionRewardCoins} Marx";
+            message += ConsumeSessionXpLine();
         }
 
         ShowStreakCelebration(
@@ -343,10 +370,14 @@ public partial class MainViewModel : ViewModelBase
                     summary += $"\n+{runner.RewardCoinsGranted} Marx";
                 }
 
+                summary += ConsumeSessionXpLine();
+
                 ShowCelebration(
                     completed ? "All pairs matched!" : "Matching session finished",
                     summary);
             }
+
+            ScheduleLevelUpAfterCelebration();
         }, OpenLearning, _programOptions));
     }
 
@@ -375,10 +406,14 @@ public partial class MainViewModel : ViewModelBase
                     message += $"\n+{runner.RewardCoinsGranted} Marx";
                 }
 
+                message += ConsumeSessionXpLine();
+
                 ShowCelebration(
                     "Hard mode complete!",
                     message);
             }
+
+            ScheduleLevelUpAfterCelebration();
         },
         card => EditHardModeCard(card, game),
         card => DeleteHardModeCard(card, game),
@@ -442,6 +477,103 @@ public partial class MainViewModel : ViewModelBase
         Celebration.Show(title, message, useFlameAnimation: true);
     }
 
+    private void OnXpGained(EventMessage message)
+    {
+        if (message is not XpGained gained)
+        {
+            return;
+        }
+
+        var result = new XpAwardResult(
+            gained.Coins,
+            gained.XpAmount,
+            gained.PreviousXp,
+            gained.NewXp,
+            gained.BaseXp,
+            gained.IsDoubleXp,
+            gained.DoubleXpHoursAdded);
+        _lastSessionXp = result;
+        CurrentLevel = result.NewLevel;
+        if (result.LevelsGained > 0)
+        {
+            _pendingLevelUp = _pendingLevelUp is null
+                ? result
+                : new XpAwardResult(
+                    _pendingLevelUp.Coins + result.Coins,
+                    _pendingLevelUp.XpGained + result.XpGained,
+                    _pendingLevelUp.PreviousXp,
+                    result.NewXp,
+                    _pendingLevelUp.DisplayBaseXp + result.DisplayBaseXp,
+                    _pendingLevelUp.IsDoubleXp || result.IsDoubleXp,
+                    _pendingLevelUp.DoubleXpHoursAdded + result.DoubleXpHoursAdded);
+        }
+    }
+
+    private string ConsumeSessionXpLine()
+    {
+        if (_lastSessionXp is not { } xp)
+        {
+            return string.Empty;
+        }
+
+        _lastSessionXp = null;
+        if (xp.XpGained <= 0)
+        {
+            return string.Empty;
+        }
+
+        return xp.IsDoubleXp
+            ? $"\n+{xp.DisplayBaseXp} XP  x2"
+            : $"\n+{xp.DisplayBaseXp} XP";
+    }
+
+    private void OnCelebrationDismissed()
+    {
+        if (_pendingLevelUp is not null)
+        {
+            PresentLevelUp();
+        }
+    }
+
+    private void ScheduleLevelUpAfterCelebration()
+    {
+        if (_pendingLevelUp is null)
+        {
+            return;
+        }
+
+        if (!Celebration.IsVisible)
+        {
+            PresentLevelUp();
+        }
+    }
+
+    private void PresentLevelUp()
+    {
+        if (_pendingLevelUp is not { } reward)
+        {
+            return;
+        }
+
+        _pendingLevelUp = null;
+        CurrentLevel = reward.NewLevel;
+        LevelUp.Show(reward);
+    }
+
+    private void OnLevelUpDismissed()
+    {
+        RefreshLevel();
+        _helperService?.Show(HelperIds.LevelUp);
+    }
+
+    private void RefreshLevel()
+    {
+        if (_accountService?.GetAccount() is { } account)
+        {
+            CurrentLevel = LevelProgression.GetLevel(account.Xp);
+        }
+    }
+
     [RelayCommand]
     private void ShowAccount()
     {
@@ -500,6 +632,7 @@ public partial class MainViewModel : ViewModelBase
     private void LogIn(AccountInfo info)
     {
         CurrentAccountName = info.Name;
+        CurrentLevel = LevelProgression.GetLevel(info.Xp);
         IsLoggedIn = true;
         Account? account = _accountService?.GetAccount();
         if (account is not null)

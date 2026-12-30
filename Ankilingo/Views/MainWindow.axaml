@@ -55,22 +55,41 @@
                 BorderBrush="#FF343943"
                 BorderThickness="0,0,0,1">
             <DockPanel>
-                <Button DockPanel.Dock="Right"
-                        Width="38" Height="38"
-                        Padding="0"
-                        CornerRadius="19"
-                        Background="#FF5A2B14"
-                        BorderBrush="#FF9E4A20"
-                        BorderThickness="1"
-                        Command="{Binding ShowAccountCommand}"
-                        IsVisible="{Binding IsLoggedIn}"
-                        ToolTip.Tip="Account">
-                    <TextBlock Text="{Binding CurrentAccountInitial}"
-                               FontSize="16"
-                               FontWeight="Bold"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center" />
-                </Button>
+                <StackPanel DockPanel.Dock="Right"
+                            Orientation="Horizontal"
+                            Spacing="10"
+                            VerticalAlignment="Center">
+                    <Border IsVisible="{Binding IsLoggedIn}"
+                            VerticalAlignment="Center"
+                            Background="#FF262B36"
+                            BorderBrush="#FF3A404B"
+                            BorderThickness="1"
+                            CornerRadius="14"
+                            Padding="10,5">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <TextBlock Text="⭐" FontSize="13" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding CurrentLevel, StringFormat='Lv {0}'}"
+                                       FontSize="13"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                    <Button Width="38" Height="38"
+                            Padding="0"
+                            CornerRadius="19"
+                            Background="#FF5A2B14"
+                            BorderBrush="#FF9E4A20"
+                            BorderThickness="1"
+                            Command="{Binding ShowAccountCommand}"
+                            IsVisible="{Binding IsLoggedIn}"
+                            ToolTip.Tip="Account">
+                        <TextBlock Text="{Binding CurrentAccountInitial}"
+                                   FontSize="16"
+                                   FontWeight="Bold"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" />
+                    </Button>
+                </StackPanel>
 
                 <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                     <Button Classes="appTitle"
@@ -130,6 +149,8 @@
             <views:HelperOverlay />
 
             <views:CelebrationOverlay DataContext="{Binding Celebration}" />
+
+            <views:LevelUpOverlay DataContext="{Binding LevelUp}" />
         </Grid>
     </DockPanel>
 </Window>

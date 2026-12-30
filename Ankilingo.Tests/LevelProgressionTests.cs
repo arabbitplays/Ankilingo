@@ -84,25 +84,30 @@ public class LevelProgressionTests
     [TestCase(21, 2)]
     [TestCase(91, 9)]
     [TestCase(100, 9)]
-    [TestCase(150, 9)]
-    public void GetTierIndex_MapsTenLevelsPerTierAndClampsAtTen(int level, int expectedTier)
+    [TestCase(101, 10)]
+    [TestCase(190, 18)]
+    [TestCase(191, 19)]
+    [TestCase(200, 19)]
+    [TestCase(250, 19)]
+    public void GetTierIndex_MapsTenLevelsPerTierAndClampsAtTwenty(int level, int expectedTier)
     {
         Assert.That(LevelProgression.GetTierIndex(level), Is.EqualTo(expectedTier));
     }
 
     [Test]
-    public void LevelTiers_HasTenColorsAndAllBorderAssetsExist()
+    public void LevelTiers_HasTwentyColorsAndAllBorderAssetsExist()
     {
-        Assert.That(LevelTiers.HexColors, Has.Length.EqualTo(LevelProgression.TierCount));
-        Assert.That(LevelTiers.BorderAssetUris, Has.Length.EqualTo(LevelProgression.TierCount));
+        Assert.That(LevelTiers.HexColors, Has.Length.EqualTo(20));
+        Assert.That(LevelTiers.BorderAssetUris, Has.Length.EqualTo(20));
 
         string repoBordersDir = Path.GetFullPath(
             Path.Combine(TestContext.CurrentContext.TestDirectory, "..", "..", "..", "..", "Ankilingo", "Assets", "AccountBorders"));
 
-        foreach (string uri in LevelTiers.BorderAssetUris)
+        for (int tier = 1; tier <= 20; tier++)
         {
-            string fileName = Path.GetFileName(uri);
-            Assert.That(File.Exists(Path.Combine(repoBordersDir, fileName)), Is.True, $"Missing border asset: {fileName}");
+            string expectedName = $"account_border_{tier}.png";
+            Assert.That(LevelTiers.BorderAssetUris[tier - 1], Does.EndWith("/" + expectedName));
+            Assert.That(File.Exists(Path.Combine(repoBordersDir, expectedName)), Is.True, $"Missing border asset: {expectedName}");
         }
     }
 
