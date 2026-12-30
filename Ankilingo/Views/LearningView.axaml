@@ -134,60 +134,11 @@
                                TextWrapping="Wrap"
                                TextAlignment="Center" />
 
-                    <Grid Width="120" Height="140" HorizontalAlignment="Center" Margin="0,8,0,0">
-                        <TextBlock x:Name="LockIcon"
-                                   Text="🔒"
-                                   FontSize="96"
-                                   HorizontalAlignment="Center"
-                                   VerticalAlignment="Center"
-                                   Opacity="1"
-                                   RenderTransformOrigin="0.5,0.5">
-                            <TextBlock.RenderTransform>
-                                <TransformGroup>
-                                    <ScaleTransform ScaleX="1" ScaleY="1" />
-                                    <RotateTransform Angle="0" />
-                                    <TranslateTransform X="0" Y="0" />
-                                </TransformGroup>
-                            </TextBlock.RenderTransform>
-                        </TextBlock>
-
-                        <Canvas x:Name="Shards"
-                                IsVisible="False"
-                                Opacity="0">
-                            <TextBlock x:Name="Shard1" Text="✕" FontSize="28" Canvas.Left="20" Canvas.Top="18" RenderTransformOrigin="0.5,0.5">
-                                <TextBlock.RenderTransform>
-                                    <TransformGroup>
-                                        <RotateTransform Angle="0" />
-                                        <TranslateTransform X="0" Y="0" />
-                                    </TransformGroup>
-                                </TextBlock.RenderTransform>
-                            </TextBlock>
-                            <TextBlock x:Name="Shard2" Text="◆" FontSize="18" Canvas.Left="68" Canvas.Top="30" RenderTransformOrigin="0.5,0.5">
-                                <TextBlock.RenderTransform>
-                                    <TransformGroup>
-                                        <RotateTransform Angle="0" />
-                                        <TranslateTransform X="0" Y="0" />
-                                    </TransformGroup>
-                                </TextBlock.RenderTransform>
-                            </TextBlock>
-                            <TextBlock x:Name="Shard3" Text="▲" FontSize="20" Canvas.Left="44" Canvas.Top="82" RenderTransformOrigin="0.5,0.5">
-                                <TextBlock.RenderTransform>
-                                    <TransformGroup>
-                                        <RotateTransform Angle="0" />
-                                        <TranslateTransform X="0" Y="0" />
-                                    </TransformGroup>
-                                </TextBlock.RenderTransform>
-                            </TextBlock>
-                            <TextBlock x:Name="Shard4" Text="●" FontSize="14" Canvas.Left="82" Canvas.Top="78" RenderTransformOrigin="0.5,0.5">
-                                <TextBlock.RenderTransform>
-                                    <TransformGroup>
-                                        <RotateTransform Angle="0" />
-                                        <TranslateTransform X="0" Y="0" />
-                                    </TransformGroup>
-                                </TextBlock.RenderTransform>
-                            </TextBlock>
-                        </Canvas>
-                    </Grid>
+                    <Grid x:Name="LockAnimationHost"
+                          Width="144"
+                          Height="144"
+                          HorizontalAlignment="Center"
+                          Margin="0,8,0,0" />
 
                     <Button Content="Continue"
                             Command="{Binding CloseUnlockPopupCommand}"

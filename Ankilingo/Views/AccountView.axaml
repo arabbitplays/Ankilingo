@@ -62,6 +62,17 @@
         <Style Selector="Button.questRow:disabled">
             <Setter Property="Opacity" Value="1" />
         </Style>
+        <!-- A quest row stays a disabled button until its reward is claimable. The
+             theme's disabled foreground cascades grey into every text block; the
+             in-progress (not completed) text should stay white and readable. -->
+        <Style Selector="Button.questRow TextBlock">
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+        <!-- Claimed quests are finished: keep their original muted grey text, the
+             .claimed card opacity dims the whole row further. -->
+        <Style Selector="views|NinePatchBorder.questCard.claimed TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource ButtonForegroundDisabled}" />
+        </Style>
         <Style Selector="views|NinePatchBorder.questCard">
             <Setter Property="Padding" Value="12" />
         </Style>

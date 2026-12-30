@@ -66,13 +66,7 @@ public partial class MatchingGameView : UserControl
 
     private void OnMatchedPairAnimationRequested(MatchingPairTransition transition)
     {
-        foreach (MatchingSlotViewModel slot in transition.RefilledSlots)
-        {
-            _ = AnimateRefilledSlotAsync(slot);
-        }
-
-        _ = AnimateMatchedSlotAsync(transition.Front);
-        _ = AnimateMatchedSlotAsync(transition.Back);
+        _ = PlayMatchedTransitionAsync(transition);
     }
 
     private void OnWrongMatchAnimationRequested(MatchingSlotViewModel front, MatchingSlotViewModel back)
@@ -80,110 +74,178 @@ public partial class MatchingGameView : UserControl
         _ = AnimateWrongMatchAsync(front, back);
     }
 
-    private async Task AnimateRefilledSlotAsync(MatchingSlotViewModel slot)
+    /// <summary>
+    /// Plays a matched-pair transition as one coordinated sequence.
+    /// <para>
+    /// The two matched buttons sweep and fade out together. The slots refilled from
+    /// the reserve (the pair opened by the previous match) stay parked on an empty,
+    /// hidden presentation. Only once <b>both</b> matched fade-outs have finished are
+    /// the replacement cards committed to every affected slot and faded in as one
+    /// seamless batch. This keeps the fade-out of the second pair from being cut
+    /// off by the refill and avoids cards popping in mid-animation.
+    /// </para>
+    /// </summary>
+    private async Task PlayMatchedTransitionAsync(MatchingPairTransition transition)
     {
-        Button? button = FindSlotButton(slot);
-        if (button is null)
+        MatchingSlotViewModel[] outgoing = [transition.Front, transition.Back];
+        List<MatchingSlotViewModel> incoming = transition.RefilledSlots
+            .Where(slot => !ReferenceEquals(slot, transition.Front) &&
+                           !ReferenceEquals(slot, transition.Back))
+            .Distinct()
+            .ToList();
+        List<MatchingSlotViewModel> allSlots = outgoing.Concat(incoming).Distinct().ToList();
+
+        var owned = new Dictionary<MatchingSlotViewModel, CancellationTokenSource>();
+        foreach (MatchingSlotViewModel slot in allSlots)
         {
-            slot.SyncDisplayFromLogical();
-            return;
+            owned[slot] = BeginSlotAnimation(slot);
         }
 
-        // A refill can arrive while the slot is still fading out from its previous match.
-        CancellationTokenSource animation = BeginSlotAnimation(slot);
-        slot.SyncDisplayFromLogical();
         try
         {
-            button.ClearValue(OpacityProperty);
-            button.Opacity = 0;
-            await ViewAnimations.FadeInAsync(button, cancellationToken: animation.Token);
+            // The refilled slots belong to the pair matched just before this one.
+            // Their previous fade-out may still be running, so take them over and
+            // park them on a clean empty/hidden state until the commit phase. The
+            // view model has already placed the new cards in the logical state.
+            foreach (MatchingSlotViewModel slot in incoming)
+            {
+                slot.RestoreDisplay(hasCard: false, text: string.Empty, isSelected: false);
+                if (FindSlotButton(slot) is { } refillButton)
+                {
+                    refillButton.ClearValue(OpacityProperty);
+                    refillButton.Opacity = 0;
+                }
+            }
+
+            // Phase 1: shine + slow fade-out on the matched pair, simultaneously.
+            Task frontFadeOut = FadeOutMatchedSlotAsync(transition.Front, owned[transition.Front].Token);
+            Task backFadeOut = FadeOutMatchedSlotAsync(transition.Back, owned[transition.Back].Token);
+            await Task.WhenAll(frontFadeOut, backFadeOut);
+
+            if (!IsCurrentSlotAnimation(transition.Front, owned[transition.Front]) ||
+                !IsCurrentSlotAnimation(transition.Back, owned[transition.Back]))
+            {
+                // The view was unloaded or a newer transition took over.
+                return;
+            }
+
+            // Phase 2: both fade-outs are done. Commit the new logical cards and
+            // fade every filled slot (the matched pair's replacements plus the
+            // refilled pair) in together, so the grid fills seamlessly.
+            var fillTasks = new List<Task>();
+            foreach (MatchingSlotViewModel slot in allSlots)
+            {
+                if (!owned.TryGetValue(slot, out CancellationTokenSource? cts) ||
+                    !IsCurrentSlotAnimation(slot, cts))
+                {
+                    continue;
+                }
+
+                fillTasks.Add(CommitAndFadeInSlotAsync(slot, cts.Token));
+            }
+
+            await Task.WhenAll(fillTasks);
         }
         catch (OperationCanceledException)
         {
-            // A newer transition took over this slot.
+            // The view was unloaded or a newer transition took over a slot.
         }
         catch
         {
-            // Animation failures should never block gameplay.
+            // Animation failures must never leave the grid out of sync.
+            foreach ((MatchingSlotViewModel slot, CancellationTokenSource cts) in owned)
+            {
+                if (IsCurrentSlotAnimation(slot, cts))
+                {
+                    slot.SyncDisplayFromLogical();
+                }
+            }
         }
         finally
         {
-            if (IsCurrentSlotAnimation(slot, animation))
+            foreach ((MatchingSlotViewModel slot, CancellationTokenSource cts) in owned)
             {
-                button.ClearValue(OpacityProperty);
-                EndSlotAnimation(slot, animation);
-            }
-            else
-            {
-                animation.Dispose();
+                if (IsCurrentSlotAnimation(slot, cts))
+                {
+                    slot.SyncDisplayFromLogical();
+                    if (FindSlotButton(slot) is { } button)
+                    {
+                        button.ClearValue(OpacityProperty);
+                    }
+
+                    EndSlotAnimation(slot, cts);
+                }
+                else
+                {
+                    cts.Dispose();
+                }
             }
         }
     }
 
-    private async Task AnimateMatchedSlotAsync(MatchingSlotViewModel slot)
+    /// <summary>Shines a matched button and fades it out, without swapping its content yet.</summary>
+    private async Task FadeOutMatchedSlotAsync(MatchingSlotViewModel slot, CancellationToken cancellationToken)
     {
         Button? button = FindSlotButton(slot);
         if (button is null)
         {
-            slot.SyncDisplayFromLogical();
             return;
         }
 
-        CancellationTokenSource animation = BeginSlotAnimation(slot);
-        bool displaySynced = false;
         try
         {
             button.ClearValue(OpacityProperty);
 
-            // First sweep a shine across the matched button, then fade the whole button out slowly.
-            await PlayShineAsync(button, animation.Token);
-            animation.Token.ThrowIfCancellationRequested();
-            await ViewAnimations.FadeOutAsync(button, cancellationToken: animation.Token);
-            animation.Token.ThrowIfCancellationRequested();
+            // Sweep a shine across the matched button, then fade the whole button out slowly.
+            await PlayShineAsync(button, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            await ViewAnimations.FadeOutAsync(button, cancellationToken: cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch
+        {
+            // A failure on one button must not block the paired fade or the refill.
+        }
+    }
 
-            if (!IsCurrentSlotAnimation(slot, animation))
-            {
-                return;
-            }
+    /// <summary>Commits the logical card to the display after fade-out and fades the slot in.</summary>
+    private async Task CommitAndFadeInSlotAsync(MatchingSlotViewModel slot, CancellationToken cancellationToken)
+    {
+        Button? button = FindSlotButton(slot);
 
-            slot.SyncDisplayFromLogical();
-            displaySynced = true;
+        // The fade-out has finished, so it is now safe to reveal the replacement card.
+        slot.SyncDisplayFromLogical();
 
-            // Fade the replacement button back in quickly, if the slot was refilled.
+        if (button is null)
+        {
+            return;
+        }
+
+        try
+        {
             if (slot.DisplayedHasCard)
             {
+                button.ClearValue(OpacityProperty);
                 button.Opacity = 0;
-                await ViewAnimations.FadeInAsync(button, cancellationToken: animation.Token);
+                await ViewAnimations.FadeInAsync(button, cancellationToken: cancellationToken);
+            }
+            else
+            {
+                // No replacement: hand opacity back to the .empty style (which hides the slot).
+                button.ClearValue(OpacityProperty);
             }
         }
         catch (OperationCanceledException)
         {
-            // A refill animation replaced this transition.
+            throw;
         }
         catch
         {
-            if (IsCurrentSlotAnimation(slot, animation) && !displaySynced)
-            {
-                slot.SyncDisplayFromLogical();
-                displaySynced = true;
-            }
-        }
-        finally
-        {
-            if (IsCurrentSlotAnimation(slot, animation))
-            {
-                if (!displaySynced)
-                {
-                    slot.SyncDisplayFromLogical();
-                }
-
-                button.ClearValue(OpacityProperty);
-                EndSlotAnimation(slot, animation);
-            }
-            else
-            {
-                animation.Dispose();
-            }
+            // Animation failures should never block gameplay.
         }
     }
 
