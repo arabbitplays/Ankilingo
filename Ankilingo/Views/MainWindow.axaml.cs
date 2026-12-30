@@ -1,6 +1,7 @@
 using Ankilingo.ViewModels;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
 using System;
 
@@ -16,6 +17,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         _menuCloseTimer.Tick += CloseMenus;
+        AddHandler(KeyDownEvent, OnWindowKeyDown, RoutingStrategies.Tunnel);
     }
 
     public MainWindow(MainViewModel viewModel) : this()
@@ -53,6 +55,28 @@ public partial class MainWindow : Window
 
         FileMenuPopup.IsOpen = false;
         ViewMenuPopup.IsOpen = false;
+    }
+
+    private void OnWindowKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape)
+        {
+            return;
+        }
+
+        if (FileMenuPopup.IsOpen || ViewMenuPopup.IsOpen)
+        {
+            _menuCloseTimer.Stop();
+            FileMenuPopup.IsOpen = false;
+            ViewMenuPopup.IsOpen = false;
+            e.Handled = true;
+            return;
+        }
+
+        if (DataContext is MainViewModel viewModel && viewModel.HandleEscape())
+        {
+            e.Handled = true;
+        }
     }
 
     private bool IsPointerOverMenuRegion() =>

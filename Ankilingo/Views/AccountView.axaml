@@ -137,16 +137,10 @@
             <views:NinePatchBorder Grid.Column="0" Classes="statCard">
                 <StackPanel Spacing="4">
                     <StackPanel Orientation="Horizontal" Spacing="6">
-                        <Panel Width="28" Height="28">
-                            <TextBlock Text="{Binding StreakIcon}"
-                                       FontSize="18"
-                                       HorizontalAlignment="Center"
-                                       VerticalAlignment="Center"
-                                       IsVisible="{Binding !HasStreak}" />
-                            <views:FlameAnimationControl Width="28"
-                                                         Height="28"
-                                                         IsVisible="{Binding HasStreak}" />
-                        </Panel>
+                        <TextBlock Text="{Binding StreakIcon}"
+                                   FontSize="18"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" />
                         <TextBlock Classes="statLabel" Text="Streak" VerticalAlignment="Center" />
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Bottom">

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Ankilingo.Import;
 using Ankilingo.Models.accounts;
@@ -37,6 +38,7 @@ public partial class MainViewModel : ViewModelBase
     private readonly QuestService? _questService;
     private readonly ProgramOptions _programOptions;
     private readonly TimeProvider _timeProvider;
+    private readonly Stack<ViewModelBase> _backStack = new();
     private LearningViewModel? _learningViewModel;
 
     public MainViewModel()
@@ -138,6 +140,59 @@ public partial class MainViewModel : ViewModelBase
 
     public bool IsDarkMode => Application.Current?.RequestedThemeVariant != ThemeVariant.Light;
 
+    public bool HandleEscape()
+    {
+        if (Celebration.IsVisible)
+        {
+            Celebration.Dismiss();
+            return true;
+        }
+
+        if (_learningViewModel?.IsUnlockPopupOpen == true)
+        {
+            _learningViewModel.CloseUnlockPopupCommand.Execute(null);
+            return true;
+        }
+
+        return NavigateBack();
+    }
+
+    private void NavigateTo(ViewModelBase viewModel)
+    {
+        if (!ReferenceEquals(CurrentViewModel, viewModel))
+        {
+            _backStack.Push(CurrentViewModel);
+            CurrentViewModel = viewModel;
+        }
+    }
+
+    private void NavigateToRoot(ViewModelBase viewModel)
+    {
+        _backStack.Clear();
+        CurrentViewModel = viewModel;
+    }
+
+    private bool NavigateBack()
+    {
+        if (!_backStack.TryPop(out ViewModelBase? previous))
+        {
+            return false;
+        }
+
+        CurrentViewModel = previous;
+        return true;
+    }
+
+    private void NavigateBackTo(ViewModelBase viewModel)
+    {
+        if (_backStack.Count > 0)
+        {
+            _backStack.Pop();
+        }
+
+        CurrentViewModel = viewModel;
+    }
+
     partial void OnIsLoggedInChanged(bool value)
     {
         OnPropertyChanged(nameof(CurrentAccountInitial));
@@ -159,7 +214,7 @@ public partial class MainViewModel : ViewModelBase
             OnImportCommitted,
             CloseImport);
         IsImportPopupOpen = false;
-        CurrentViewModel = ImportDialogViewModel;
+        NavigateTo(ImportDialogViewModel);
     }
 
     [RelayCommand]
@@ -172,7 +227,7 @@ public partial class MainViewModel : ViewModelBase
 
         if (_sessionService is null || _matchingService is null)
         {
-            CurrentViewModel = _deckMainViewModel;
+            NavigateToRoot(_deckMainViewModel);
             return;
         }
 
@@ -188,7 +243,7 @@ public partial class MainViewModel : ViewModelBase
             StartHardModeGame);
 
         _learningViewModel.RefreshSessionState();
-        CurrentViewModel = _learningViewModel;
+        NavigateToRoot(_learningViewModel);
     }
 
     [RelayCommand]
@@ -234,7 +289,7 @@ public partial class MainViewModel : ViewModelBase
         card => DeleteStandardCard(card, game));
 
         game.CardsAnswered += () => TryCheckStreak(runner);
-        CurrentViewModel = game;
+        NavigateTo(game);
     }
 
     private bool TryCheckStreak(SessionRunner runner, int sessionRewardCoins = 0)
@@ -269,7 +324,7 @@ public partial class MainViewModel : ViewModelBase
 
     private void StartMatchingGame(MatchingRunner runner)
     {
-        CurrentViewModel = new MatchingGameViewModel(runner, () =>
+        NavigateTo(new MatchingGameViewModel(runner, () =>
         {
             bool completed = runner.IsFinished() && runner.MatchedCount >= runner.TotalPairs;
             if (completed)
@@ -292,7 +347,7 @@ public partial class MainViewModel : ViewModelBase
                     completed ? "All pairs matched!" : "Matching session finished",
                     summary);
             }
-        }, OpenLearning, _programOptions);
+        }, OpenLearning, _programOptions));
     }
 
     private void StartHardModeGame(HardModeRunner runner)
@@ -328,7 +383,7 @@ public partial class MainViewModel : ViewModelBase
         card => EditHardModeCard(card, game),
         card => DeleteHardModeCard(card, game),
         _helperService);
-        CurrentViewModel = game;
+        NavigateTo(game);
     }
 
     private void EditStandardCard(Card card, StandardGameViewModel game)
@@ -369,12 +424,12 @@ public partial class MainViewModel : ViewModelBase
             return;
 
         Note? note = _noteService.GetNote(card.NoteId);
-        CurrentViewModel = new NoteEditViewModel(
+        NavigateTo(new NoteEditViewModel(
             card,
             note,
             _noteService,
             savedNote => onSaved?.Invoke(savedNote),
-            () => CurrentViewModel = getReturnAfterSave?.Invoke() ?? returnView);
+            () => NavigateBackTo(getReturnAfterSave?.Invoke() ?? returnView)));
     }
 
     private void ShowCelebration(string title, string message)
@@ -398,19 +453,19 @@ public partial class MainViewModel : ViewModelBase
         AccountInfo? info = _accountService.GetAccountInfo();
         if (info is null)
         {
-            CurrentViewModel = new RegisterViewModel(_accountService, LogIn);
+            NavigateToRoot(new RegisterViewModel(_accountService, LogIn));
             IsLoggedIn = false;
             _helperService?.Show(HelperIds.Registration);
             return;
         }
 
-        CurrentViewModel = new AccountViewModel(
+        NavigateTo(new AccountViewModel(
             _accountService,
             info,
             OpenLearning,
             OpenShop,
             _questService,
-            _helperService);
+            _helperService));
     }
 
     private void OpenShop()
@@ -426,11 +481,20 @@ public partial class MainViewModel : ViewModelBase
             return;
         }
 
-        CurrentViewModel = new ShopViewModel(
+        NavigateTo(new ShopViewModel(
             _shopFactory.CreateShop(account),
             _accountService,
             _helperService,
-            ShowAccount);
+            ReturnFromShop));
+    }
+
+    private void ReturnFromShop()
+    {
+        NavigateBack();
+        if (CurrentViewModel is AccountViewModel accountViewModel)
+        {
+            accountViewModel.Refresh();
+        }
     }
 
     private void LogIn(AccountInfo info)
@@ -450,7 +514,7 @@ public partial class MainViewModel : ViewModelBase
     private void CloseImport()
     {
         IsImportPopupOpen = false;
-        OpenLearning();
+        NavigateBack();
     }
 
     private void OnImportCommitted()
@@ -469,7 +533,7 @@ public partial class MainViewModel : ViewModelBase
 
     private void OpenDeck(Deck deck)
     {
-        CurrentViewModel = CreateDeckViewModel(deck);
+        NavigateTo(CreateDeckViewModel(deck));
     }
 
     private DeckViewModel CreateDeckViewModel(Deck deck)
@@ -520,6 +584,6 @@ public partial class MainViewModel : ViewModelBase
         }
 
         _deckMainViewModel.Refresh();
-        CurrentViewModel = _deckMainViewModel;
+        NavigateTo(_deckMainViewModel);
     }
 }
