@@ -10,6 +10,7 @@ using Ankilingo.Models.collection;
 using Ankilingo.Models.events;
 using Ankilingo.Models.helper;
 using Ankilingo.Models.hard;
+using Ankilingo.Models.highscores;
 using Ankilingo.Models.matching;
 using Ankilingo.Models.notes;
 using Ankilingo.Models.progress;
@@ -85,6 +86,13 @@ public static class ServiceConfig
             return store;
         });
 
+        services.AddSingleton<IHighscoreStore>(_ =>
+        {
+            var store = new HighscoreStore(dbPath);
+            store.Initialize();
+            return store;
+        });
+
         AddApplicationServices(
             services,
             options ?? new ProgramOptions(),
@@ -125,13 +133,15 @@ public static class ServiceConfig
         services.AddSingleton<Collection>();
         services.AddSingleton<CollectionService>();
         services.AddSingleton<SessionRewardService>();
+        services.AddSingleton<HighscoreService>();
         services.AddSingleton<SessionService>();
         services.AddSingleton<MatchingService>(provider => new MatchingService(
             provider.GetRequiredService<CollectionService>(),
             provider.GetRequiredService<TimeProvider>(),
             matchingRandomFactory(),
             provider.GetRequiredService<EventMessageQueue>(),
-            provider.GetRequiredService<SessionRewardService>()));
+            provider.GetRequiredService<SessionRewardService>(),
+            provider.GetRequiredService<HighscoreService>()));
         services.AddSingleton<HardModeService>(provider => new HardModeService(
             provider.GetRequiredService<CollectionService>(),
             hardModeRandomFactory(),

@@ -5,6 +5,7 @@ using Ankilingo.Models.collection;
 using Ankilingo.Models.events;
 using Ankilingo.Models.helper;
 using Ankilingo.Models.hard;
+using Ankilingo.Models.highscores;
 using Ankilingo.Models.matching;
 using Ankilingo.Models.notes;
 using Ankilingo.Models.quests;
@@ -63,6 +64,7 @@ internal static class TestServiceConfig
         services.AddSingleton<IAccountStore>(provider => provider.GetRequiredService<InMemoryStores>());
         services.AddSingleton<IMutedHelperStore>(provider => provider.GetRequiredService<InMemoryStores>());
         services.AddSingleton<IQuestStore>(provider => provider.GetRequiredService<InMemoryStores>());
+        services.AddSingleton<IHighscoreStore>(provider => provider.GetRequiredService<InMemoryStores>());
 
         ServiceConfig.AddApplicationServices(
             services,

@@ -54,10 +54,10 @@
         </Grid>
 
         <Border DockPanel.Dock="Top"
-                MaxWidth="720"
+                MaxWidth="864"
                 HorizontalAlignment="Center"
                 Margin="0,0,0,16">
-            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
+            <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="12">
                 <views:NinePatchBorder Grid.Column="0" Classes="matchStat">
                     <StackPanel Orientation="Horizontal"
                                 HorizontalAlignment="Center"
@@ -104,6 +104,19 @@
                                    Opacity="0.75"
                                    VerticalAlignment="Center" />
                         <TextBlock Text="{Binding CurrentStreakText}"
+                                   FontSize="20"
+                                   FontWeight="Bold"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                </views:NinePatchBorder>
+                <views:NinePatchBorder Grid.Column="3" Classes="matchStat">
+                    <StackPanel Orientation="Horizontal"
+                                HorizontalAlignment="Center"
+                                Spacing="8">
+                        <TextBlock Text="Highscore"
+                                   Opacity="0.75"
+                                   VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding HighscoreText}"
                                    FontSize="20"
                                    FontWeight="Bold"
                                    VerticalAlignment="Center" />

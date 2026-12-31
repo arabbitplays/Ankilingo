@@ -194,6 +194,10 @@ public partial class MatchingGameViewModel : ViewModelBase
     private int _totalPairs;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HighscoreText))]
+    private int _highscore;
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CurrentStreakText))]
     [NotifyPropertyChangedFor(nameof(CurrentStreakBorderSource))]
     private int _currentStreak;
@@ -205,6 +209,7 @@ public partial class MatchingGameViewModel : ViewModelBase
     public bool ShowTotalPairs => _debugMode;
     public string MatchesText => MatchedCount.ToString();
     public string TotalPairsText => TotalPairs.ToString();
+    public string HighscoreText => Highscore.ToString();
     public string CurrentStreakText => CurrentStreak.ToString();
     public string CurrentStreakBorderSource => CurrentStreak switch
     {
@@ -427,6 +432,11 @@ public partial class MatchingGameViewModel : ViewModelBase
 
         MatchedCount = _runner.MatchedCount;
         TotalPairs = _runner.TotalPairs;
+        if (_runner.Highscore > Highscore)
+        {
+            Highscore = _runner.Highscore;
+        }
+
         var nextStreak = _runner.CurrentStreak;
         if (CurrentStreak >= BurningStreakThreshold)
         {

@@ -20,6 +20,7 @@ public class MatchingRunner
 {
     private readonly EventMessageQueue? _eventQueue;
     private readonly Func<int, int, int>? _onSessionFinished;
+    private readonly Action<int>? _onHighscoreChanged;
     private readonly MatchingSession _session;
     private bool _finishPublished;
     private int _currentStreak;
@@ -28,15 +29,20 @@ public class MatchingRunner
     public MatchingRunner(
         MatchingSession session,
         EventMessageQueue? eventQueue = null,
-        Func<int, int, int>? onSessionFinished = null)
+        Func<int, int, int>? onSessionFinished = null,
+        int highscore = 0,
+        Action<int>? onHighscoreChanged = null)
     {
         _session = session ?? throw new ArgumentNullException(nameof(session));
         _eventQueue = eventQueue;
         _onSessionFinished = onSessionFinished;
+        _onHighscoreChanged = onHighscoreChanged;
+        Highscore = Math.Max(0, highscore);
     }
 
     public TimeSpan RemainingTime => _session.RemainingTime;
     public int MatchedCount => _session.MatchedCount;
+    public int Highscore { get; private set; }
     public int TotalPairs => _session.TotalPairs;
     public int Mistakes => _session.Mistakes;
     public int CurrentStreak => _currentStreak;
@@ -69,6 +75,7 @@ public class MatchingRunner
         _session.MarkMatched(frontCardId);
         _currentStreak++;
         _longestStreak = Math.Max(_longestStreak, _currentStreak);
+        UpdateHighscore();
         _eventQueue?.Publish(new MatchingPairMatched());
         if (_session.IsFinished)
         {
@@ -83,6 +90,14 @@ public class MatchingRunner
     {
         if (_session.IsFinished) PublishFinished();
         return _session.IsFinished;
+    }
+
+    private void UpdateHighscore()
+    {
+        if (MatchedCount <= Highscore) return;
+
+        Highscore = MatchedCount;
+        _onHighscoreChanged?.Invoke(Highscore);
     }
 
     private void PublishFinished()

@@ -4,6 +4,7 @@ using System.Linq;
 using Ankilingo.Models.cards;
 using Ankilingo.Models.collection;
 using Ankilingo.Models.events;
+using Ankilingo.Models.highscores;
 using Ankilingo.Models.progress;
 using Ankilingo.Models.session;
 using NLog;
@@ -23,6 +24,7 @@ public class MatchingService
 
     private readonly CollectionService _collectionService;
     private readonly EventMessageQueue _eventQueue;
+    private readonly HighscoreService? _highscoreService;
     private readonly Random _random;
     private readonly SessionRewardService _sessionRewardService;
     private readonly TimeProvider _timeProvider;
@@ -32,13 +34,15 @@ public class MatchingService
         TimeProvider timeProvider,
         Random random,
         EventMessageQueue eventQueue,
-        SessionRewardService sessionRewardService)
+        SessionRewardService sessionRewardService,
+        HighscoreService? highscoreService = null)
     {
         _collectionService = collectionService ?? throw new ArgumentNullException(nameof(collectionService));
         _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
         _random = random ?? throw new ArgumentNullException(nameof(random));
         _eventQueue = eventQueue ?? throw new ArgumentNullException(nameof(eventQueue));
         _sessionRewardService = sessionRewardService ?? throw new ArgumentNullException(nameof(sessionRewardService));
+        _highscoreService = highscoreService;
     }
 
     /// <summary>
@@ -55,10 +59,13 @@ public class MatchingService
         }
 
         Logger.Info("Matching session started with {0} pairs.", session.TotalPairs);
+        int highscore = _highscoreService?.GetHighscore(HighscoreService.MatchingGameId) ?? 0;
         return new MatchingRunner(
             session,
             _eventQueue,
-            (matchedPairs, longestStreak) => _sessionRewardService.AwardMatchingPairs(matchedPairs, longestStreak));
+            (matchedPairs, longestStreak) => _sessionRewardService.AwardMatchingPairs(matchedPairs, longestStreak),
+            highscore,
+            score => _highscoreService?.RecordHighscore(HighscoreService.MatchingGameId, score));
     }
 
     /// <summary>

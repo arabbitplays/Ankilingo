@@ -7,13 +7,14 @@ using Ankilingo.Models.backlog;
 using Ankilingo.Models.cards;
 using Ankilingo.Models.collection;
 using Ankilingo.Models.helper;
+using Ankilingo.Models.highscores;
 using Ankilingo.Models.notes;
 using Ankilingo.Models.progress;
 using Ankilingo.Models.quests;
 
 namespace Ankilingo.Tests;
 
-internal sealed class InMemoryStores : ICardStore, INoteStore, IDeckStore, IAnkiIdStore, IAccountStore, IMutedHelperStore, IQuestStore
+internal sealed class InMemoryStores : ICardStore, INoteStore, IDeckStore, IAnkiIdStore, IAccountStore, IMutedHelperStore, IQuestStore, IHighscoreStore
 {
     public Dictionary<Guid, Card> Cards { get; } = new();
     public Dictionary<Guid, Note> Notes { get; } = new();
@@ -22,6 +23,7 @@ internal sealed class InMemoryStores : ICardStore, INoteStore, IDeckStore, IAnki
     public Dictionary<Guid, Account> Accounts { get; } = new();
     public Dictionary<Guid, HashSet<string>> MutedHelpers { get; } = new();
     public Dictionary<DateOnly, List<StoredQuestInstance>> QuestInstances { get; } = new();
+    public Dictionary<(Guid AccountId, string GameId), int> Highscores { get; } = new();
 
     Card? ICardStore.Read(Guid id) => Cards.GetValueOrDefault(id);
 
@@ -95,6 +97,12 @@ internal sealed class InMemoryStores : ICardStore, INoteStore, IDeckStore, IAnki
 
     void IQuestStore.SaveWeek(DateOnly weekStart, IReadOnlyList<StoredQuestInstance> instances) =>
         QuestInstances[weekStart] = instances.ToList();
+
+    int IHighscoreStore.Read(Guid accountId, string gameId) =>
+        Highscores.TryGetValue((accountId, gameId), out int highscore) ? highscore : 0;
+
+    void IHighscoreStore.Upsert(Guid accountId, string gameId, int highscore) =>
+        Highscores[(accountId, gameId)] = highscore;
 
     public AnkiImporter CreateImporter() => new(
         new ProgressService(),
