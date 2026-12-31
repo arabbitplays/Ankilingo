@@ -113,47 +113,53 @@
         <Grid DockPanel.Dock="Top"
               ColumnDefinitions="Auto,*,Auto"
               Margin="0,0,0,20">
-            <StackPanel Grid.Column="0"
-                        Orientation="Horizontal"
-                        Spacing="14">
-                <Button Content="← Learning" Command="{Binding GoBackCommand}" VerticalAlignment="Center" />
-                <!-- 80x80 border frame over a 40x40 circular avatar (48/96 = 0.50 ratio for 64px base ring). -->
-                <Grid Width="80"
-                      Height="80"
-                      VerticalAlignment="Center">
-                    <Border Width="40"
-                            Height="40"
-                            CornerRadius="20"
+            <Button Grid.Column="0"
+                    Content="← Learning"
+                    Command="{Binding GoBackCommand}"
+                    VerticalAlignment="Top" />
+            <Button Grid.Column="2"
+                    Command="{Binding OpenShopCommand}"
+                    VerticalAlignment="Top">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock Text="🛒" FontSize="17" VerticalAlignment="Center" />
+                    <TextBlock Text="Shop" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+            <StackPanel Grid.Column="1"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Spacing="10">
+                <!-- 160x160 border frame over an 80x80 circular avatar (48/96 = 0.50 ratio for 64px base ring). -->
+                <Grid Width="160"
+                      Height="160"
+                      HorizontalAlignment="Center">
+                    <Border Width="80"
+                            Height="80"
+                            CornerRadius="40"
                             Background="#FF5A2B14"
                             HorizontalAlignment="Center"
                             VerticalAlignment="Center">
                         <TextBlock Text="{Binding Initial}"
-                                   FontSize="18"
+                                   FontSize="34"
                                    FontWeight="Bold"
                                    HorizontalAlignment="Center"
                                    VerticalAlignment="Center" />
                     </Border>
-                    <Image Width="80"
-                           Height="80"
+                    <Image Width="160"
+                           Height="160"
                            Source="{Binding Level, Converter={StaticResource TierBorderImage}}"
+                                   RenderOptions.BitmapInterpolationMode="None"
+                                   RenderOptions.EdgeMode="Aliased"
                            Stretch="Uniform"
                            IsHitTestVisible="False"
                            HorizontalAlignment="Center"
                            VerticalAlignment="Center" />
                 </Grid>
                 <TextBlock Text="{Binding Name}"
-                           FontSize="24"
+                           FontSize="28"
                            FontWeight="Bold"
-                           VerticalAlignment="Center" />
+                           HorizontalAlignment="Center" />
             </StackPanel>
-            <Button Grid.Column="2"
-                    Command="{Binding OpenShopCommand}"
-                    VerticalAlignment="Center">
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                    <TextBlock Text="🛒" FontSize="17" VerticalAlignment="Center" />
-                    <TextBlock Text="Shop" VerticalAlignment="Center" />
-                </StackPanel>
-            </Button>
         </Grid>
 
         <ScrollViewer VerticalScrollBarVisibility="Auto"
@@ -186,25 +192,77 @@
                                 Padding="8,2"
                                 HorizontalAlignment="Left"
                                 VerticalAlignment="Center">
-                            <TextBlock Text="{Binding DoubleXpBadgeText}"
-                                       FontSize="11"
-                                       FontWeight="SemiBold"
-                                       Foreground="#FFFACC15" />
+                            <StackPanel Orientation="Horizontal"
+                                        Spacing="5"
+                                        VerticalAlignment="Center">
+                                <TextBlock Text="⚡"
+                                           FontSize="11"
+                                           Foreground="#FFFACC15"
+                                           VerticalAlignment="Center" />
+                                <Grid Width="24"
+                                      Height="18"
+                                      VerticalAlignment="Center">
+                                    <Image Source="avares://Ankilingo/Assets/Icons/Asprite/xp_frame.png"
+                                           Width="24"
+                                           Height="24"
+                                           Opacity="0.35"
+                                           Stretch="Uniform"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center" />
+                                    <TextBlock Text="x2"
+                                               FontSize="11"
+                                               FontWeight="Bold"
+                                               Foreground="#FFFACC15"
+                                               HorizontalAlignment="Center"
+                                               VerticalAlignment="Center" />
+                                </Grid>
+                                <TextBlock Text="{Binding DoubleXpRemainingText}"
+                                           FontSize="11"
+                                           FontWeight="SemiBold"
+                                           Foreground="#FFFACC15"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
                         </Border>
-                        <TextBlock Grid.Column="3"
-                                   Text="{Binding XpProgressText}"
-                                   FontSize="13"
-                                   Opacity="0.85"
-                                   VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="3"
+                                    Orientation="Horizontal"
+                                    Spacing="4"
+                                    VerticalAlignment="Center">
+                            <TextBlock Text="{Binding XpProgressNumbers}"
+                                       FontSize="13"
+                                       Opacity="0.85"
+                                       VerticalAlignment="Center" />
+                            <Image Source="avares://Ankilingo/Assets/Icons/xp.png"
+                                   Width="18"
+                                   Height="18"
+                                   Stretch="Uniform"
+                                   VerticalAlignment="Center"
+                                   RenderOptions.BitmapInterpolationMode="None"
+                                   RenderOptions.EdgeMode="Aliased" />
+                        </StackPanel>
                     </Grid>
                     <ProgressBar Minimum="0"
                                  Maximum="100"
                                  Value="{Binding XpProgressPercent}"
                                  Height="10"
                                  Foreground="{Binding Level, Converter={StaticResource TierBrush}}" />
-                    <TextBlock Text="{Binding XpRemainingText}"
-                               FontSize="12"
-                               Opacity="0.72" />
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="4">
+                        <TextBlock Text="{Binding XpRemainingAmount}"
+                                   FontSize="12"
+                                   Opacity="0.72"
+                                   VerticalAlignment="Center" />
+                        <Image Source="avares://Ankilingo/Assets/Icons/xp.png"
+                               Width="14"
+                               Height="14"
+                               Stretch="Uniform"
+                               VerticalAlignment="Center"
+                               RenderOptions.BitmapInterpolationMode="None"
+                               RenderOptions.EdgeMode="Aliased" />
+                        <TextBlock Text="{Binding XpRemainingSuffix}"
+                                   FontSize="12"
+                                   Opacity="0.72"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
                 </StackPanel>
             </views:NinePatchBorder>
 

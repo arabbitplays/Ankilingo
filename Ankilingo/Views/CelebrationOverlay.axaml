@@ -25,12 +25,81 @@
                            HorizontalAlignment="Center"
                            TextAlignment="Center"
                            TextWrapping="Wrap" />
-                <TextBlock Text="{Binding Message}"
+                <TextBlock Text="{Binding Description}"
                            FontSize="15"
                            Opacity="0.85"
                            HorizontalAlignment="Center"
                            TextAlignment="Center"
                            TextWrapping="Wrap" />
+                <StackPanel Orientation="Horizontal"
+                            Spacing="12"
+                            HorizontalAlignment="Center"
+                            IsVisible="{Binding HasRewards}">
+                    <Border IsVisible="{Binding HasCoinReward}"
+                            Background="#FF2F353F"
+                            BorderBrush="#FF3A404B"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="8,4">
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <Border Width="24"
+                                    Height="24"
+                                    CornerRadius="12"
+                                    Background="White"
+                                    ClipToBounds="True">
+                                <Image Source="avares://Ankilingo/Assets/Icons/coin.png"
+                                       Stretch="UniformToFill" />
+                            </Border>
+                            <TextBlock Text="{Binding CoinRewardText}"
+                                       FontSize="15"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                    <Border IsVisible="{Binding HasXpReward}"
+                            Background="#FF2F353F"
+                            BorderBrush="#FF3A404B"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="8,4">
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <Image Source="avares://Ankilingo/Assets/Icons/xp.png"
+                                   Width="24"
+                                   Height="24"
+                                   Stretch="Uniform"
+                                   VerticalAlignment="Center"
+                                   RenderOptions.BitmapInterpolationMode="None"
+                                   RenderOptions.EdgeMode="Aliased" />
+                            <TextBlock Text="{Binding XpRewardText}"
+                                       FontSize="15"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center" />
+                            <Border IsVisible="{Binding IsDoubleXp}"
+                                    Background="#FF3B2E12"
+                                    BorderBrush="#FFFACC15"
+                                    BorderThickness="1"
+                                    CornerRadius="6"
+                                    Padding="6,1"
+                                    VerticalAlignment="Center">
+                                <Grid Width="26" Height="20">
+                                    <Image Source="avares://Ankilingo/Assets/Icons/Asprite/xp_frame.png"
+                                           Width="24"
+                                           Height="24"
+                                           Opacity="0.35"
+                                           Stretch="Uniform"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center" />
+                                    <TextBlock Text="x2"
+                                               FontSize="12"
+                                               FontWeight="Bold"
+                                               Foreground="#FFFACC15"
+                                               HorizontalAlignment="Center"
+                                               VerticalAlignment="Center" />
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
                 <Button Content="Continue"
                         Command="{Binding DismissCommand}"
                         HorizontalAlignment="Center"

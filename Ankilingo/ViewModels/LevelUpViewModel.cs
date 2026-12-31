@@ -27,6 +27,9 @@ public partial class LevelUpViewModel : ViewModelBase
     public partial string GainText { get; private set; } = string.Empty;
 
     [ObservableProperty]
+    public partial string GainAmountText { get; private set; } = string.Empty;
+
+    [ObservableProperty]
     public partial bool IsDoubleXp { get; private set; }
 
     [ObservableProperty]
@@ -37,6 +40,9 @@ public partial class LevelUpViewModel : ViewModelBase
 
     [ObservableProperty]
     public partial string ProgressText { get; private set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string ProgressNumbers { get; private set; } = string.Empty;
 
     public IReadOnlyList<LevelUpStep> Sequence { get; private set; } = [];
 
@@ -56,12 +62,14 @@ public partial class LevelUpViewModel : ViewModelBase
         FinalProgressPercent = finalProgress.Fraction * 100d;
         IsDoubleXp = reward.IsDoubleXp;
         GainText = $"+{reward.DisplayBaseXp} XP";
+        GainAmountText = $"+{reward.DisplayBaseXp}";
         int bonusHours = reward.DoubleXpHoursAdded > 0
             ? reward.DoubleXpHoursAdded
             : Math.Max(0, reward.LevelsGained) * (int)LevelProgression.LevelUpDoubleXpBonus.TotalHours;
         HasBoostBonus = bonusHours > 0;
-        BoostBonusText = bonusHours > 0 ? $"⚡ +{bonusHours}h Double XP!" : string.Empty;
+        BoostBonusText = bonusHours > 0 ? $"⚡ +{bonusHours}h Double" : string.Empty;
         ProgressText = $"{finalProgress.XpIntoLevel} / {finalProgress.XpForNextLevel} XP";
+        ProgressNumbers = $"{finalProgress.XpIntoLevel} / {finalProgress.XpForNextLevel}";
         IsAnimationComplete = false;
         IsVisible = true;
     }

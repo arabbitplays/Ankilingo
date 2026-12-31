@@ -55,6 +55,8 @@
                            Width="144"
                            Height="144"
                            Source="{Binding FinalLevel, Converter={StaticResource TierBorderImage}}"
+                                   RenderOptions.BitmapInterpolationMode="None"
+                                   RenderOptions.EdgeMode="Aliased"
                            Stretch="Uniform"
                            IsHitTestVisible="False"
                            HorizontalAlignment="Center"
@@ -62,31 +64,67 @@
                 </Grid>
 
                 <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
-                    <TextBlock Text="{Binding GainText}"
-                               FontSize="16"
-                               FontWeight="SemiBold"
-                               Opacity="0.9"
-                               VerticalAlignment="Center" />
+                    <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding GainAmountText}"
+                                   FontSize="16"
+                                   FontWeight="SemiBold"
+                                   Opacity="0.9"
+                                   VerticalAlignment="Center" />
+                        <Image Source="avares://Ankilingo/Assets/Icons/xp.png"
+                               Width="18"
+                               Height="18"
+                               Stretch="Uniform"
+                               VerticalAlignment="Center"
+                               RenderOptions.BitmapInterpolationMode="None"
+                               RenderOptions.EdgeMode="Aliased" />
+                    </StackPanel>
                     <Border IsVisible="{Binding IsDoubleXp}"
                             Background="#FF3B2E12"
                             BorderBrush="#FFFACC15"
                             BorderThickness="1"
                             CornerRadius="8"
-                            Padding="6,2"
+                            Padding="8,1"
                             VerticalAlignment="Center">
-                        <TextBlock Text="x2"
-                                   FontSize="12"
-                                   FontWeight="Bold"
-                                   Foreground="#FFFACC15" />
+                        <Grid Width="26" Height="20">
+                            <Image Source="avares://Ankilingo/Assets/Icons/Asprite/xp_frame.png"
+                                   Width="24"
+                                   Height="24"
+                                   Opacity="0.35"
+                                   Stretch="Uniform"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" />
+                            <TextBlock Text="x2"
+                                       FontSize="12"
+                                       FontWeight="Bold"
+                                       Foreground="#FFFACC15"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" />
+                        </Grid>
                     </Border>
                 </StackPanel>
 
-                <TextBlock Text="{Binding BoostBonusText}"
-                           IsVisible="{Binding HasBoostBonus}"
-                           FontSize="13"
-                           FontWeight="SemiBold"
-                           Foreground="#FFFACC15"
-                           HorizontalAlignment="Center" />
+                <StackPanel Orientation="Horizontal"
+                            Spacing="4"
+                            IsVisible="{Binding HasBoostBonus}"
+                            HorizontalAlignment="Center">
+                    <TextBlock Text="{Binding BoostBonusText}"
+                               FontSize="13"
+                               FontWeight="SemiBold"
+                               Foreground="#FFFACC15"
+                               VerticalAlignment="Center" />
+                    <Image Source="avares://Ankilingo/Assets/Icons/xp.png"
+                           Width="15"
+                           Height="15"
+                           Stretch="Uniform"
+                           VerticalAlignment="Center"
+                           RenderOptions.BitmapInterpolationMode="None"
+                           RenderOptions.EdgeMode="Aliased" />
+                    <TextBlock Text="boost!"
+                               FontSize="13"
+                               FontWeight="SemiBold"
+                               Foreground="#FFFACC15"
+                               VerticalAlignment="Center" />
+                </StackPanel>
 
                 <ProgressBar x:Name="LevelProgressBar"
                              Minimum="0"
@@ -97,11 +135,22 @@
                              Foreground="{Binding FinalLevel, Converter={StaticResource TierBrush}}"
                              HorizontalAlignment="Center" />
 
-                <TextBlock x:Name="ProgressLabel"
-                           Text="{Binding ProgressText}"
-                           FontSize="13"
-                           Opacity="0.78"
-                           HorizontalAlignment="Center" />
+                <StackPanel Orientation="Horizontal"
+                            Spacing="4"
+                            HorizontalAlignment="Center">
+                    <TextBlock x:Name="ProgressLabel"
+                               Text="{Binding ProgressNumbers}"
+                               FontSize="13"
+                               Opacity="0.78"
+                               VerticalAlignment="Center" />
+                    <Image Source="avares://Ankilingo/Assets/Icons/xp.png"
+                           Width="15"
+                           Height="15"
+                           Stretch="Uniform"
+                           VerticalAlignment="Center"
+                           RenderOptions.BitmapInterpolationMode="None"
+                           RenderOptions.EdgeMode="Aliased" />
+                </StackPanel>
 
                 <Button Content="Awesome!"
                         Command="{Binding DismissCommand}"

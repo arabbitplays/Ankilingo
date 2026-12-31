@@ -14,6 +14,10 @@
         <vm:MainViewModel />
     </Design.DataContext>
 
+    <Window.Resources>
+        <views:LevelTierBorderImageConverter x:Key="TierBorderImage" />
+    </Window.Resources>
+
     <Window.Styles>
         <Style Selector="Border.headerMenu">
             <Setter Property="CornerRadius" Value="6" />
@@ -74,20 +78,37 @@
                                        VerticalAlignment="Center" />
                         </StackPanel>
                     </Border>
-                    <Button Width="38" Height="38"
+                    <Button Width="64" Height="64"
                             Padding="0"
-                            CornerRadius="19"
-                            Background="#FF5A2B14"
-                            BorderBrush="#FF9E4A20"
-                            BorderThickness="1"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            CornerRadius="32"
                             Command="{Binding ShowAccountCommand}"
                             IsVisible="{Binding IsLoggedIn}"
                             ToolTip.Tip="Account">
-                        <TextBlock Text="{Binding CurrentAccountInitial}"
-                                   FontSize="16"
-                                   FontWeight="Bold"
+                        <Grid Width="64" Height="64">
+                            <Border Width="32"
+                                    Height="32"
+                                    CornerRadius="16"
+                                    Background="#FF5A2B14"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center">
+                                <TextBlock Text="{Binding CurrentAccountInitial}"
+                                           FontSize="14"
+                                           FontWeight="Bold"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center" />
+                            </Border>
+                            <Image Width="64"
+                                   Height="64"
+                                   Source="{Binding CurrentLevel, Converter={StaticResource TierBorderImage}}"
+                                   RenderOptions.BitmapInterpolationMode="None"
+                                   RenderOptions.EdgeMode="Aliased"
+                                   Stretch="Uniform"
+                                   IsHitTestVisible="False"
                                    HorizontalAlignment="Center"
                                    VerticalAlignment="Center" />
+                        </Grid>
                     </Button>
                 </StackPanel>
 

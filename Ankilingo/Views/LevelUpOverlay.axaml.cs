@@ -148,7 +148,7 @@ public partial class LevelUpOverlay : UserControl
     {
         ApplyLevelVisuals(viewModel.FinalLevel);
         LevelProgressBar.Value = viewModel.FinalProgressPercent;
-        ProgressLabel.Text = viewModel.ProgressText;
+        ProgressLabel.Text = viewModel.ProgressNumbers;
         ResetBadgeScale();
         viewModel.SnapToFinal();
     }

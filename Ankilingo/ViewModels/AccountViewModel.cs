@@ -82,7 +82,10 @@ public partial class AccountViewModel : ViewModelBase
     public long XpForNextLevel => LevelProgression.GetProgress(_accountInfo.Xp).XpForNextLevel;
     public double XpProgressPercent => LevelProgression.GetProgress(_accountInfo.Xp).Fraction * 100d;
     public string XpProgressText => $"{XpIntoLevel} / {XpForNextLevel} XP";
+    public string XpProgressNumbers => $"{XpIntoLevel} / {XpForNextLevel}";
     public string XpRemainingText => $"{Math.Max(0, XpForNextLevel - XpIntoLevel)} XP to level {Level + 1}";
+    public string XpRemainingAmount => $"{Math.Max(0, XpForNextLevel - XpIntoLevel)}";
+    public string XpRemainingSuffix => $"to level {Level + 1}";
 
     private TimeSpan RemainingDoubleXp => _accountInfo.DoubleXpUntilUtc is { } until
         ? (_accountService is { } svc ? until - svc.UtcNow : TimeSpan.Zero)
@@ -91,6 +94,9 @@ public partial class AccountViewModel : ViewModelBase
     public bool IsDoubleXpActive => RemainingDoubleXp > TimeSpan.Zero;
     public string DoubleXpBadgeText => IsDoubleXpActive
         ? $"⚡ x2 XP · {LevelProgression.FormatBoostRemaining(RemainingDoubleXp)} left"
+        : string.Empty;
+    public string DoubleXpRemainingText => IsDoubleXpActive
+        ? $"· {LevelProgression.FormatBoostRemaining(RemainingDoubleXp)} left"
         : string.Empty;
 
     public string MonthTitle => DisplayedMonth.ToString("MMMM yyyy", CultureInfo.CurrentCulture);
@@ -124,9 +130,13 @@ public partial class AccountViewModel : ViewModelBase
             OnPropertyChanged(nameof(XpForNextLevel));
             OnPropertyChanged(nameof(XpProgressPercent));
             OnPropertyChanged(nameof(XpProgressText));
+            OnPropertyChanged(nameof(XpProgressNumbers));
             OnPropertyChanged(nameof(XpRemainingText));
+            OnPropertyChanged(nameof(XpRemainingAmount));
+            OnPropertyChanged(nameof(XpRemainingSuffix));
             OnPropertyChanged(nameof(IsDoubleXpActive));
             OnPropertyChanged(nameof(DoubleXpBadgeText));
+            OnPropertyChanged(nameof(DoubleXpRemainingText));
             RebuildCalendar();
             RefreshQuests();
         }

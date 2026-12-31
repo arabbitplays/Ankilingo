@@ -260,7 +260,7 @@ public partial class MainViewModel : ViewModelBase
             StartStandardGame,
             StartMatchingGame,
             _accountService,
-            ShowCelebration,
+            (title, message) => ShowCelebration(title, message),
             _hardModeService,
             StartHardModeGame);
 
@@ -297,16 +297,13 @@ public partial class MainViewModel : ViewModelBase
             if (completed && !streakCelebrationShown)
             {
                 string message = "You finished all cards in this session. Great work!";
-                if (rewardCoins > 0)
-                {
-                    message += $"\n+{rewardCoins} Marx";
-                }
-
-                message += ConsumeSessionXpLine();
+                XpAwardResult? xp = ConsumeSessionXp();
 
                 ShowCelebration(
                     "Learning session complete!",
-                    message);
+                    message,
+                    rewardCoins,
+                    xp);
             }
 
             ScheduleLevelUpAfterCelebration();
@@ -337,15 +334,13 @@ public partial class MainViewModel : ViewModelBase
 
         _helperService?.Show(HelperIds.StreakComplete);
         string message = "You reached your daily goal. Your streak is safe!";
-        if (sessionRewardCoins > 0)
-        {
-            message += $"\n+{sessionRewardCoins} Marx";
-            message += ConsumeSessionXpLine();
-        }
+        XpAwardResult? xp = sessionRewardCoins > 0 ? ConsumeSessionXp() : null;
 
         ShowStreakCelebration(
             "Streak checked!",
-            message);
+            message,
+            sessionRewardCoins,
+            xp);
         return true;
     }
 
@@ -365,16 +360,13 @@ public partial class MainViewModel : ViewModelBase
                 string summary = completed
                     ? $"You matched all {runner.TotalPairs} pairs. Awesome!"
                     : $"You matched {runner.MatchedCount} pairs before time ran out.";
-                if (runner.RewardCoinsGranted > 0)
-                {
-                    summary += $"\n+{runner.RewardCoinsGranted} Marx";
-                }
-
-                summary += ConsumeSessionXpLine();
+                XpAwardResult? xp = ConsumeSessionXp();
 
                 ShowCelebration(
                     completed ? "All pairs matched!" : "Matching session finished",
-                    summary);
+                    summary,
+                    runner.RewardCoinsGranted,
+                    xp);
             }
 
             ScheduleLevelUpAfterCelebration();
@@ -401,16 +393,13 @@ public partial class MainViewModel : ViewModelBase
                 string message = runner.FalseAnswers == 0
                     ? $"You completed all {runner.CompletedCards} hard cards without a single false answer. Perfect!"
                     : $"You completed all {runner.CompletedCards} hard cards with {falseAnswers}.";
-                if (runner.RewardCoinsGranted > 0)
-                {
-                    message += $"\n+{runner.RewardCoinsGranted} Marx";
-                }
-
-                message += ConsumeSessionXpLine();
+                XpAwardResult? xp = ConsumeSessionXp();
 
                 ShowCelebration(
                     "Hard mode complete!",
-                    message);
+                    message,
+                    runner.RewardCoinsGranted,
+                    xp);
             }
 
             ScheduleLevelUpAfterCelebration();
@@ -467,14 +456,34 @@ public partial class MainViewModel : ViewModelBase
             () => NavigateBackTo(getReturnAfterSave?.Invoke() ?? returnView)));
     }
 
-    private void ShowCelebration(string title, string message)
+    private void ShowCelebration(
+        string title,
+        string message,
+        int coinReward = 0,
+        XpAwardResult? xpReward = null)
     {
-        Celebration.Show(title, message);
+        Celebration.Show(
+            title,
+            message,
+            useFlameAnimation: false,
+            coinReward: coinReward,
+            xpReward: xpReward?.DisplayBaseXp ?? 0,
+            isDoubleXp: xpReward?.IsDoubleXp ?? false);
     }
 
-    private void ShowStreakCelebration(string title, string message)
+    private void ShowStreakCelebration(
+        string title,
+        string message,
+        int coinReward = 0,
+        XpAwardResult? xpReward = null)
     {
-        Celebration.Show(title, message, useFlameAnimation: true);
+        Celebration.Show(
+            title,
+            message,
+            useFlameAnimation: true,
+            coinReward: coinReward,
+            xpReward: xpReward?.DisplayBaseXp ?? 0,
+            isDoubleXp: xpReward?.IsDoubleXp ?? false);
     }
 
     private void OnXpGained(EventMessage message)
@@ -509,22 +518,15 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
-    private string ConsumeSessionXpLine()
+    private XpAwardResult? ConsumeSessionXp()
     {
         if (_lastSessionXp is not { } xp)
         {
-            return string.Empty;
+            return null;
         }
 
         _lastSessionXp = null;
-        if (xp.XpGained <= 0)
-        {
-            return string.Empty;
-        }
-
-        return xp.IsDoubleXp
-            ? $"\n+{xp.DisplayBaseXp} XP  x2"
-            : $"\n+{xp.DisplayBaseXp} XP";
+        return xp.XpGained > 0 ? xp : null;
     }
 
     private void OnCelebrationDismissed()

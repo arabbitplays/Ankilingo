@@ -23,7 +23,34 @@ public partial class CelebrationViewModel : ViewModelBase
     [ObservableProperty]
     public partial string Message { get; private set; } = string.Empty;
 
-    public void Show(string title, string message, bool useFlameAnimation = false)
+    [ObservableProperty]
+    public partial string Description { get; private set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial bool HasCoinReward { get; private set; }
+
+    [ObservableProperty]
+    public partial string CoinRewardText { get; private set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial bool HasXpReward { get; private set; }
+
+    [ObservableProperty]
+    public partial string XpRewardText { get; private set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial bool IsDoubleXp { get; private set; }
+
+    [ObservableProperty]
+    public partial bool HasRewards { get; private set; }
+
+    public void Show(
+        string title,
+        string message,
+        bool useFlameAnimation = false,
+        int coinReward = 0,
+        long xpReward = 0,
+        bool isDoubleXp = false)
     {
         // Reset first so a repeated celebration with the same animation restarts playback.
         if (IsVisible)
@@ -33,7 +60,27 @@ public partial class CelebrationViewModel : ViewModelBase
 
         UseFlameAnimation = useFlameAnimation;
         Title = title;
-        Message = message;
+        Description = message;
+        HasCoinReward = coinReward > 0;
+        CoinRewardText = coinReward > 0 ? $"+{coinReward}" : string.Empty;
+        HasXpReward = xpReward > 0;
+        XpRewardText = xpReward > 0 ? $"+{xpReward}" : string.Empty;
+        IsDoubleXp = xpReward > 0 && isDoubleXp;
+        HasRewards = HasCoinReward || HasXpReward;
+
+        // Keep the plain-text summary for callers/tests that inspect the message directly.
+        string legacyMessage = message;
+        if (coinReward > 0)
+        {
+            legacyMessage += $"\n+{coinReward} Marx";
+        }
+
+        if (xpReward > 0)
+        {
+            legacyMessage += isDoubleXp ? $"\n+{xpReward} XP  x2" : $"\n+{xpReward} XP";
+        }
+
+        Message = legacyMessage;
         IsVisible = true;
     }
 

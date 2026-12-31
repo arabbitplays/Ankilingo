@@ -80,7 +80,7 @@ public class Account
             name,
             Streak.Empty,
             0,
-            0,
+            4000,
             MaxStreakFreezes,
             [StandardHelperSkin]);
     }
