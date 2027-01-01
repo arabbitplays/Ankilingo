@@ -2,50 +2,30 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="Ankilingo.App"
              xmlns:local="using:Ankilingo"
-             xmlns:views="using:Ankilingo.Views"
              RequestedThemeVariant="Dark">
-             <!-- Dark mode is forced for the app. -->
+    <!-- Dark by default; the user's choice from the sidebar is restored at startup. -->
 
     <Application.DataTemplates>
         <local:ViewLocator />
     </Application.DataTemplates>
 
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="avares://Ankilingo/Styles/Tokens.axaml" />
+                <ResourceInclude Source="avares://Ankilingo/Styles/Icons.axaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
+
     <Application.Styles>
-        <Fluent2Theme />
-        <Style Selector="views|NinePatchButton">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderBrush" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-        </Style>
-        <Style Selector="views|NinePatchButton /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderBrush" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-        </Style>
-        <Style Selector="views|NinePatchButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderBrush" Value="Transparent" />
-        </Style>
-        <Style Selector="views|NinePatchButton:pressed /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderBrush" Value="Transparent" />
-        </Style>
-        <Style Selector="views|NinePatchButton.mode-button">
-            <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
-            <Setter Property="Transitions">
-                <Transitions>
-                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.16" />
-                </Transitions>
-            </Setter>
-        </Style>
-        <Style Selector="views|NinePatchButton.mode-button:pointerover">
-            <Setter Property="RenderTransform" Value="scale(1.03)" />
-        </Style>
-        <Style Selector="views|NinePatchButton.mode-button:pressed">
-            <Setter Property="RenderTransform" Value="scale(0.97)" />
-        </Style>
-        <Style Selector="views|NinePatchButton.mode-button:disabled">
-            <Setter Property="RenderTransform" Value="none" />
-        </Style>
+        <Fluent2Theme>
+            <!-- Built-in controls (check boxes, sliders, focus rings) use the app's accent. -->
+            <Fluent2Theme.Palettes>
+                <ColorPaletteResources x:Key="Dark" Accent="#FF8B6CF6" />
+                <ColorPaletteResources x:Key="Light" Accent="#FF6D4AE6" />
+            </Fluent2Theme.Palettes>
+        </Fluent2Theme>
+        <StyleInclude Source="avares://Ankilingo/Styles/Controls.axaml" />
     </Application.Styles>
 </Application>

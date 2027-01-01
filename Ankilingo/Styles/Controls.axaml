@@ -1,0 +1,654 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="using:Ankilingo.Views">
+    <!--
+        Shared control styles. Colors come from Tokens.axaml; views pick a look with classes
+        (Button.primary, Border.card, TextBlock.pageTitle, ...) instead of local setters.
+    -->
+
+    <!-- ============================== Surfaces ============================== -->
+
+    <Style Selector="Window">
+        <Setter Property="Background" Value="{DynamicResource AkAppBackgroundBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AkTextBrush}" />
+    </Style>
+
+    <!-- Every page fades and slides in when it is shown. -->
+    <Style Selector="UserControl.page">
+        <Style.Animations>
+            <Animation Duration="0:0:0.32" Easing="CubicEaseOut" FillMode="Forward">
+                <KeyFrame Cue="0%">
+                    <Setter Property="Opacity" Value="0" />
+                    <Setter Property="TranslateTransform.Y" Value="14" />
+                </KeyFrame>
+                <KeyFrame Cue="100%">
+                    <Setter Property="Opacity" Value="1" />
+                    <Setter Property="TranslateTransform.Y" Value="0" />
+                </KeyFrame>
+            </Animation>
+        </Style.Animations>
+    </Style>
+
+    <Style Selector="Border.card">
+        <Setter Property="Background" Value="{DynamicResource AkSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AkBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource AkRadiusLarge}" />
+        <Setter Property="Padding" Value="20" />
+        <Setter Property="BoxShadow" Value="0 2 10 0 #14000000" />
+    </Style>
+    <Style Selector="Border.card.compact">
+        <Setter Property="Padding" Value="14,12" />
+        <Setter Property="CornerRadius" Value="{DynamicResource AkRadius}" />
+    </Style>
+    <!-- Cards that react to the pointer: they lift a little and show a stronger border. -->
+    <Style Selector="Border.card.interactive">
+        <Setter Property="RenderTransform" Value="none" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="BorderBrush" Duration="0:0:0.15" />
+                <BrushTransition Property="Background" Duration="0:0:0.15" />
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18" Easing="CubicEaseOut" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Border.card.interactive:pointerover">
+        <Setter Property="BorderBrush" Value="{DynamicResource AkBorderStrongBrush}" />
+        <Setter Property="Background" Value="{DynamicResource AkSurfaceRaisedBrush}" />
+        <Setter Property="RenderTransform" Value="translateY(-1px)" />
+    </Style>
+
+    <Style Selector="Border.inset">
+        <Setter Property="Background" Value="{DynamicResource AkInsetBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AkBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource AkRadius}" />
+        <Setter Property="Padding" Value="14" />
+    </Style>
+    <Style Selector="Border.divider">
+        <Setter Property="Height" Value="1" />
+        <Setter Property="Background" Value="{DynamicResource AkBorderBrush}" />
+    </Style>
+
+    <!-- Callouts: a tinted box for warnings and errors. -->
+    <Style Selector="Border.callout">
+        <Setter Property="CornerRadius" Value="{DynamicResource AkRadius}" />
+        <Setter Property="Padding" Value="14,12" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Border.callout.warning">
+        <Setter Property="Background" Value="{DynamicResource AkWarningSoftBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AkWarningBrush}" />
+    </Style>
+    <Style Selector="Border.callout.danger">
+        <Setter Property="Background" Value="{DynamicResource AkDangerSoftBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AkDangerBrush}" />
+    </Style>
+
+    <!-- Chips: small pill labels for counts and states. -->
+    <Style Selector="Border.chip">
+        <Setter Property="CornerRadius" Value="999" />
+        <Setter Property="Padding" Value="9,3" />
+        <Setter Property="Background" Value="{DynamicResource AkInsetBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AkBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.chip > TextBlock, Border.chip > StackPanel > TextBlock">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.chip.accent">
+        <Setter Property="Background" Value="{DynamicResource AkAccentSoftBrush}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource AkAccentTextBrush}" />
+    </Style>
+    <Style Selector="Border.chip.success">
+        <Setter Property="Background" Value="{DynamicResource AkSuccessSoftBrush}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource AkSuccessBrush}" />
+    </Style>
+    <Style Selector="Border.chip.info">
+        <Setter Property="Background" Value="{DynamicResource AkInfoSoftBrush}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource AkInfoBrush}" />
+    </Style>
+    <Style Selector="Border.chip.danger">
+        <Setter Property="Background" Value="{DynamicResource AkDangerSoftBrush}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource AkDangerBrush}" />
+    </Style>
+    <Style Selector="Border.chip.gold">
+        <Setter Property="Background" Value="{DynamicResource AkGoldSoftBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AkGoldBrush}" />
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource AkGoldBrush}" />
+    </Style>
+
+    <!-- ============================== Typography ============================== -->
+
+    <Style Selector="TextBlock.pageTitle">
+        <Setter Property="FontSize" Value="28" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="LetterSpacing" Value="-0.4" />
+        <Setter Property="Foreground" Value="{DynamicResource AkTextBrush}" />
+    </Style>
+    <Style Selector="TextBlock.pageSubtitle">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="Foreground" Value="{DynamicResource AkTextSecondaryBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.h2">
+        <Setter Property="FontSize" Value="19" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.h3">
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.label">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource AkTextSecondaryBrush}" />
+    </Style>
+    <Style Selector="TextBlock.overline">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="LetterSpacing" Value="0.8" />
+        <Setter Property="Foreground" Value="{DynamicResource AkTextMutedBrush}" />
+    </Style>
+    <Style Selector="TextBlock.secondary">
+        <Setter Property="Foreground" Value="{DynamicResource AkTextSecondaryBrush}" />
+    </Style>
+    <Style Selector="TextBlock.caption">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{DynamicResource AkTextSecondaryBrush}" />
+    </Style>
+    <Style Selector="TextBlock.muted">
+        <Setter Property="Foreground" Value="{DynamicResource AkTextMutedBrush}" />
+    </Style>
+    <Style Selector="TextBlock.error">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Foreground" Value="{DynamicResource AkDangerBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.kbd">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Opacity" Value="0.6" />
+    </Style>
+
+    <!-- ============================== Inputs ============================== -->
+
+    <Style Selector="TextBox">
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="MinHeight" Value="36" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBox[AcceptsReturn=True]">
+        <Setter Property="VerticalContentAlignment" Value="Top" />
+        <Setter Property="Padding" Value="10,8" />
+    </Style>
+    <Style Selector="ComboBox">
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="MinHeight" Value="36" />
+    </Style>
+
+    <Style Selector="ProgressBar">
+        <Setter Property="MinHeight" Value="8" />
+        <Setter Property="Height" Value="8" />
+        <Setter Property="CornerRadius" Value="999" />
+        <Setter Property="Background" Value="{DynamicResource AkBorderBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AkAccentBrush}" />
+    </Style>
+    <Style Selector="ProgressBar.smooth">
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition Property="Value" Duration="0:0:0.45" Easing="CubicEaseOut" />
+            </Transitions>
+        </Setter>
+    </Style>
+
+    <!-- ============================== Buttons ============================== -->
+
+    <Style Selector="Button">
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="14,8" />
+        <Setter Property="RenderTransformOrigin" Value="50%,50%" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.1" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Button:pressed">
+        <Setter Property="RenderTransform" Value="scale(0.97)" />
+    </Style>
+
+    <!-- Primary: the one main action of a screen. -->
+    <Style Selector="Button.primary">
+        <Setter Property="Background" Value="{DynamicResource AkAccentGradientBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AkOnAccentBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AkAccentGradientHoverBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AkOnAccentBrush}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.primary:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AkAccentPressedBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AkOnAccentBrush}" />
+    </Style>
+    <Style Selector="Button.primary:disabled /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AkAccentGradientBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AkOnAccentBrush}" />
+        <Setter Property="Opacity" Value="0.45" />
+    </Style>
+
+    <!-- Secondary: a quiet bordered button for the other actions. -->
+    <Style Selector="Button.secondary">
+        <Setter Property="Background" Value="{DynamicResource AkSurfaceBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AkTextBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AkBorderStrongBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Button.secondary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AkSurfaceHoverBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AkTextBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AkBorderStrongBrush}" />
+    </Style>
+    <Style Selector="Button.secondary:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AkInsetBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AkTextBrush}" />
+    </Style>
+    <Style Selector="Button.secondary:disabled /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AkSurfaceBrush}" />
+        <Setter Property="Opacity" Value="0.5" />
+    </Style>
+
+    <!-- Ghost: no chrome until hovered; for back links and toolbar actions. -->
+    <Style Selector="Button.ghost, Button.icon">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource AkTextSecondaryBrush}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Button.ghost:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.icon:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AkSurfaceHoverBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AkTextBrush}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.ghost:pressed /template/ ContentPresenter#PART_ContentPresenter, Button.icon:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AkInsetBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AkTextBrush}" />
+    </Style>
+    <Style Selector="Button.ghost:disabled /template/ ContentPresenter#PART_ContentPresenter, Button.icon:disabled /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Opacity" Value="0.4" />
+    </Style>
+    <Style Selector="Button.ghost">
+        <Setter Property="Padding" Value="8,6" />
+    </Style>
+    <Style Selector="Button.ghost PathIcon">
+        <Setter Property="Width" Value="16" />
+        <Setter Property="Height" Value="16" />
+    </Style>
+    <Style Selector="Button.icon">
+        <Setter Property="Width" Value="34" />
+        <Setter Property="Height" Value="34" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.icon PathIcon">
+        <Setter Property="Width" Value="18" />
+        <Setter Property="Height" Value="18" />
+    </Style>
+    <Style Selector="Button.icon.danger:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AkDangerSoftBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AkDangerBrush}" />
+    </Style>
+
+    <!-- Danger and success: destructive and confirming actions. -->
+    <Style Selector="Button.danger:not(.icon)">
+        <Setter Property="Background" Value="{DynamicResource AkDangerBrush}" />
+        <Setter Property="Foreground" Value="White" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.danger:not(.icon):pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AkDangerHoverBrush}" />
+        <Setter Property="Foreground" Value="White" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.danger:not(.icon):pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AkDangerBrush}" />
+        <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="Button.danger:not(.icon):disabled /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AkDangerBrush}" />
+        <Setter Property="Foreground" Value="White" />
+        <Setter Property="Opacity" Value="0.4" />
+    </Style>
+    <!-- A danger action that only turns red on hover, for rows of secondary actions. -->
+    <Style Selector="Button.dangerSoft">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource AkDangerBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AkBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Button.dangerSoft:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AkDangerSoftBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AkDangerBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AkDangerBrush}" />
+    </Style>
+    <Style Selector="Button.dangerSoft:disabled /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Opacity" Value="0.4" />
+    </Style>
+    <Style Selector="Button.success">
+        <Setter Property="Background" Value="{DynamicResource AkSuccessBrush}" />
+        <Setter Property="Foreground" Value="White" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.success:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AkSuccessHoverBrush}" />
+        <Setter Property="Foreground" Value="White" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.success:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AkSuccessBrush}" />
+        <Setter Property="Foreground" Value="White" />
+    </Style>
+
+    <!-- Segmented control: Border.segmented with Button.segment children, one marked .active. -->
+    <Style Selector="Border.segmented">
+        <Setter Property="Background" Value="{DynamicResource AkInsetBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AkBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="3" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <Style Selector="Button.segment">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource AkTextSecondaryBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="7" />
+        <Setter Property="Padding" Value="14,6" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.segment:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AkSurfaceHoverBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AkTextBrush}" />
+    </Style>
+    <Style Selector="Button.segment.active">
+        <Setter Property="Background" Value="{DynamicResource AkSurfaceBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AkTextBrush}" />
+    </Style>
+    <Style Selector="Button.segment.active /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="BoxShadow" Value="0 1 3 0 #22000000" />
+    </Style>
+    <Style Selector="Button.segment.active:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AkSurfaceBrush}" />
+    </Style>
+
+    <!-- ============================== Study answers ============================== -->
+
+    <!-- Answer buttons in the games: tinted by a tone class, lifting on hover. -->
+    <Style Selector="Button.answer">
+        <Setter Property="MinWidth" Value="128" />
+        <Setter Property="Padding" Value="14,10" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="BorderThickness" Value="1.5" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.14" Easing="CubicEaseOut" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Button.answer:pointerover">
+        <Setter Property="RenderTransform" Value="translateY(-3px)" />
+    </Style>
+    <Style Selector="Button.answer:pressed">
+        <Setter Property="RenderTransform" Value="scale(0.96)" />
+    </Style>
+    <Style Selector="Button.answer TextBlock.answerLabel">
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+
+    <Style Selector="Button.answer.toneDanger">
+        <Setter Property="Background" Value="{DynamicResource AkDangerSoftBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AkDangerBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AkDangerBrush}" />
+    </Style>
+    <Style Selector="Button.answer.toneWarning">
+        <Setter Property="Background" Value="{DynamicResource AkWarningSoftBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AkWarningBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AkWarningBrush}" />
+    </Style>
+    <Style Selector="Button.answer.toneSuccess">
+        <Setter Property="Background" Value="{DynamicResource AkSuccessSoftBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AkSuccessBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AkSuccessBrush}" />
+    </Style>
+    <Style Selector="Button.answer.toneInfo">
+        <Setter Property="Background" Value="{DynamicResource AkInfoSoftBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AkInfoBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AkInfoBrush}" />
+    </Style>
+    <!-- Keep the tint on hover instead of Fluent's grey. -->
+    <Style Selector="Button.answer:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.answer:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{Binding $parent[Button].Background}" />
+        <Setter Property="BorderBrush" Value="{Binding $parent[Button].BorderBrush}" />
+        <Setter Property="Foreground" Value="{Binding $parent[Button].Foreground}" />
+        <Setter Property="BoxShadow" Value="0 6 16 0 #26000000" />
+    </Style>
+
+    <Style Selector="Border.keycap">
+        <Setter Property="MinWidth" Value="20" />
+        <Setter Property="Height" Value="20" />
+        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="Padding" Value="5,0" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AkBorderStrongBrush}" />
+        <Setter Property="Background" Value="{DynamicResource AkSurfaceBrush}" />
+    </Style>
+    <Style Selector="Border.keycap > TextBlock">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="{DynamicResource AkTextSecondaryBrush}" />
+    </Style>
+
+    <!-- ============================== Sidebar ============================== -->
+
+    <Style Selector="Button.nav">
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource AkTextSecondaryBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="10,8" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.nav PathIcon">
+        <Setter Property="Width" Value="18" />
+        <Setter Property="Height" Value="18" />
+    </Style>
+    <Style Selector="Button.nav:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AkSurfaceHoverBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AkTextBrush}" />
+    </Style>
+    <Style Selector="Button.nav:pressed">
+        <Setter Property="RenderTransform" Value="scale(0.98)" />
+    </Style>
+    <Style Selector="Button.nav.active">
+        <Setter Property="Background" Value="{DynamicResource AkAccentSoftBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AkAccentTextBrush}" />
+    </Style>
+    <Style Selector="Button.nav.active:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AkAccentSoftHoverBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AkAccentTextBrush}" />
+    </Style>
+    <Style Selector="Button.nav Border.navIndicator">
+        <Setter Property="Width" Value="3" />
+        <Setter Property="Height" Value="18" />
+        <Setter Property="CornerRadius" Value="2" />
+        <Setter Property="Margin" Value="-10,0,0,0" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="Background" Value="{DynamicResource AkAccentGradientBrush}" />
+        <Setter Property="Opacity" Value="0" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition Property="Opacity" Duration="0:0:0.15" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Button.nav.active Border.navIndicator">
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+
+    <!-- ============================== Dialogs ============================== -->
+
+    <Style Selector="Border.scrim">
+        <Setter Property="Background" Value="{DynamicResource AkScrimBrush}" />
+    </Style>
+    <Style Selector="Border.scrim.open">
+        <Style.Animations>
+            <Animation Duration="0:0:0.2" FillMode="Forward">
+                <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0" /></KeyFrame>
+                <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+            </Animation>
+        </Style.Animations>
+    </Style>
+    <Style Selector="Border.dialog">
+        <Setter Property="Background" Value="{DynamicResource AkSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AkBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="20" />
+        <Setter Property="Padding" Value="28" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="BoxShadow" Value="0 24 64 0 #59000000" />
+    </Style>
+    <Style Selector="Border.dialog.open">
+        <Style.Animations>
+            <Animation Duration="0:0:0.36" Easing="BackEaseOut" FillMode="Forward">
+                <KeyFrame Cue="0%">
+                    <Setter Property="Opacity" Value="0" />
+                    <Setter Property="ScaleTransform.ScaleX" Value="0.9" />
+                    <Setter Property="ScaleTransform.ScaleY" Value="0.9" />
+                </KeyFrame>
+                <KeyFrame Cue="45%">
+                    <Setter Property="Opacity" Value="1" />
+                </KeyFrame>
+                <KeyFrame Cue="100%">
+                    <Setter Property="Opacity" Value="1" />
+                    <Setter Property="ScaleTransform.ScaleX" Value="1" />
+                    <Setter Property="ScaleTransform.ScaleY" Value="1" />
+                </KeyFrame>
+            </Animation>
+        </Style.Animations>
+    </Style>
+
+    <!-- ============================== Pixel-art frames ============================== -->
+
+    <!--
+        The nine-patch frames are dark pixel art in both themes, so everything drawn on them
+        uses the fixed AkOnPixel* brushes instead of the theme's text and control colors.
+    -->
+    <Style Selector="views|NinePatchBorder">
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource AkOnPixelBrush}" />
+    </Style>
+    <Style Selector="views|NinePatchButton">
+        <Setter Property="Foreground" Value="{DynamicResource AkOnPixelBrush}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="views|NinePatchButton /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="views|NinePatchButton:pointerover /template/ ContentPresenter#PART_ContentPresenter, views|NinePatchButton:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource AkOnPixelBrush}" />
+    </Style>
+    <Style Selector="views|NinePatchButton:disabled /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Foreground" Value="{DynamicResource AkOnPixelBrush}" />
+    </Style>
+    <Style Selector="views|NinePatchBorder TextBlock.onPixelMuted, views|NinePatchButton TextBlock.onPixelMuted">
+        <Setter Property="Foreground" Value="{DynamicResource AkOnPixelMutedBrush}" />
+    </Style>
+    <Style Selector="views|NinePatchBorder Border.pixelInset">
+        <Setter Property="Background" Value="{DynamicResource AkPixelInsetBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AkPixelDividerBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+    </Style>
+    <Style Selector="views|NinePatchBorder ProgressBar">
+        <Setter Property="Background" Value="{DynamicResource AkPixelControlHoverBrush}" />
+    </Style>
+
+    <!-- Plain buttons on a pixel frame: translucent white, readable in both themes. -->
+    <Style Selector="views|NinePatchBorder Button.pixel">
+        <Setter Property="Background" Value="{DynamicResource AkPixelControlBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AkOnPixelBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AkPixelControlBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="views|NinePatchBorder Button.pixel:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AkPixelControlHoverBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AkOnPixelBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AkPixelControlBorderBrush}" />
+    </Style>
+    <Style Selector="views|NinePatchBorder Button.pixel:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AkPixelControlPressedBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AkOnPixelBrush}" />
+    </Style>
+    <Style Selector="views|NinePatchBorder Button.pixel:disabled /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AkPixelControlBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AkOnPixelMutedBrush}" />
+        <Setter Property="Opacity" Value="0.5" />
+    </Style>
+
+    <!-- Learn page mode tiles: lift on hover, settle on press. -->
+    <Style Selector="views|NinePatchButton.mode-button">
+        <Setter Property="RenderTransformOrigin" Value="50%,50%" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18" Easing="CubicEaseOut" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="views|NinePatchButton.mode-button:pointerover">
+        <Setter Property="RenderTransform" Value="translateY(-4px)" />
+    </Style>
+    <Style Selector="views|NinePatchButton.mode-button:pressed">
+        <Setter Property="RenderTransform" Value="translateY(-1px) scale(0.98)" />
+    </Style>
+    <Style Selector="views|NinePatchButton.mode-button:disabled">
+        <Setter Property="RenderTransform" Value="none" />
+    </Style>
+    <Style Selector="views|NinePatchButton.mode-button Image.modeIcon">
+        <Setter Property="RenderTransformOrigin" Value="50%,50%" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.22" Easing="BackEaseOut" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="views|NinePatchButton.mode-button:pointerover Image.modeIcon">
+        <Setter Property="RenderTransform" Value="scale(1.06) rotate(-3deg)" />
+    </Style>
+</Styles>

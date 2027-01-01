@@ -3,7 +3,8 @@
              xmlns:vm="using:Ankilingo.ViewModels"
              xmlns:views="using:Ankilingo.Views"
              x:Class="Ankilingo.Views.AccountView"
-             x:DataType="vm:AccountViewModel">
+             x:DataType="vm:AccountViewModel"
+             Classes="page">
 
     <Design.DataContext>
         <vm:AccountViewModel />
@@ -22,20 +23,20 @@
             <Setter Property="Padding" Value="16" />
         </Style>
         <Style Selector="Border.day">
-            <Setter Property="Background" Value="#FF2F353F" />
+            <Setter Property="Background" Value="{DynamicResource AkPixelDayBrush}" />
             <Setter Property="BorderBrush" Value="Transparent" />
             <Setter Property="BorderThickness" Value="1" />
         </Style>
         <Style Selector="Border.day.flame">
-            <Setter Property="Background" Value="#FF5A2B14" />
-            <Setter Property="BorderBrush" Value="#FF9E4A20" />
+            <Setter Property="Background" Value="{DynamicResource AkPixelFlameBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AkPixelFlameBorderBrush}" />
         </Style>
         <Style Selector="Border.day.frozen">
-            <Setter Property="Background" Value="#FF1D3D5A" />
-            <Setter Property="BorderBrush" Value="#FF3F85B8" />
+            <Setter Property="Background" Value="{DynamicResource AkPixelFrozenBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AkPixelFrozenBorderBrush}" />
         </Style>
         <Style Selector="Border.day.today">
-            <Setter Property="BorderBrush" Value="DodgerBlue" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AkPixelTodayBrush}" />
             <Setter Property="BorderThickness" Value="2" />
         </Style>
         <Style Selector="TextBlock.statValue">
@@ -44,12 +45,14 @@
         </Style>
         <Style Selector="TextBlock.statLabel">
             <Setter Property="FontSize" Value="12" />
-            <Setter Property="Opacity" Value="0.72" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource AkOnPixelMutedBrush}" />
         </Style>
         <Style Selector="TextBlock.dayLabel">
             <Setter Property="HorizontalAlignment" Value="Center" />
             <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="FontSize" Value="16" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
         <Style Selector="TextBlock.weekday">
             <Setter Property="HorizontalAlignment" Value="Center" />
@@ -71,12 +74,21 @@
              theme's disabled foreground cascades grey into every text block; the
              in-progress (not completed) text should stay white and readable. -->
         <Style Selector="Button.questRow TextBlock">
-            <Setter Property="Foreground" Value="White" />
+            <Setter Property="Foreground" Value="{DynamicResource AkOnPixelBrush}" />
+        </Style>
+        <Style Selector="Button.questRow">
+            <Setter Property="RenderTransformOrigin" Value="50%,50%" />
+        </Style>
+        <Style Selector="Button.questRow:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Button.questRow:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
         </Style>
         <!-- Claimed quests are finished: keep their original muted grey text, the
              .claimed card opacity dims the whole row further. -->
         <Style Selector="views|NinePatchBorder.questCard.claimed TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource ButtonForegroundDisabled}" />
+            <Setter Property="Foreground" Value="{DynamicResource AkOnPixelMutedBrush}" />
         </Style>
         <Style Selector="views|NinePatchBorder.questCard">
             <Setter Property="Padding" Value="12" />
@@ -91,80 +103,65 @@
             <Setter Property="Width" Value="64" />
             <Setter Property="Height" Value="64" />
             <Setter Property="CornerRadius" Value="10" />
-            <Setter Property="Background" Value="#FF22262D" />
-            <Setter Property="BorderBrush" Value="#FF3A404B" />
+            <Setter Property="Background" Value="{DynamicResource AkPixelInsetBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AkPixelDividerBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="ClipToBounds" Value="True" />
         </Style>
         <Style Selector="Border.questStatus">
-            <Setter Property="Background" Value="#FF2F353F" />
-            <Setter Property="BorderBrush" Value="#FF3A404B" />
+            <Setter Property="Background" Value="{DynamicResource AkPixelControlBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AkPixelControlBorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="CornerRadius" Value="999" />
             <Setter Property="Padding" Value="8,4" />
         </Style>
         <Style Selector="Border.questStatus.claimable">
             <Setter Property="Background" Value="#FF1D4D36" />
-            <Setter Property="BorderBrush" Value="#FF4CAF7A" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AkPixelSuccessBrush}" />
         </Style>
     </UserControl.Styles>
 
-    <DockPanel Margin="24" MaxWidth="640" HorizontalAlignment="Center">
-        <Grid DockPanel.Dock="Top"
-              ColumnDefinitions="Auto,*,Auto"
-              Margin="0,0,0,20">
-            <Button Grid.Column="0"
-                    Content="← Learning"
-                    Command="{Binding GoBackCommand}"
-                    VerticalAlignment="Top" />
-            <Button Grid.Column="2"
-                    Command="{Binding OpenShopCommand}"
-                    VerticalAlignment="Top">
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                    <TextBlock Text="🛒" FontSize="17" VerticalAlignment="Center" />
-                    <TextBlock Text="Shop" VerticalAlignment="Center" />
+    <DockPanel Margin="40,32,40,24" MaxWidth="980">
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="18" Margin="0,0,0,22">
+            <!-- Tier ring over the avatar. -->
+            <Grid Grid.Column="0" Width="112" Height="112">
+                <Border Width="56"
+                        Height="56"
+                        CornerRadius="28"
+                        Background="{DynamicResource AkAvatarBrush}"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Initial}"
+                               FontSize="24"
+                               FontWeight="Bold"
+                               Foreground="{DynamicResource AkOnAvatarBrush}"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center" />
+                </Border>
+                <Image Width="112"
+                       Height="112"
+                       Source="{Binding Level, Converter={StaticResource TierBorderImage}}"
+                       RenderOptions.BitmapInterpolationMode="None"
+                       RenderOptions.EdgeMode="Aliased"
+                       Stretch="Uniform"
+                       IsHitTestVisible="False" />
+            </Grid>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
+                <TextBlock Classes="overline" Text="PROFILE" />
+                <TextBlock Classes="pageTitle" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Classes="pageSubtitle" Text="{Binding Level, StringFormat='Level {0}'}" />
+            </StackPanel>
+            <Button Grid.Column="2" Classes="primary" Command="{Binding OpenShopCommand}" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <PathIcon Data="{StaticResource IconShop}" Width="16" Height="16" />
+                    <TextBlock Text="Shop" />
                 </StackPanel>
             </Button>
-            <StackPanel Grid.Column="1"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center"
-                        Spacing="10">
-                <!-- 160x160 border frame over an 80x80 circular avatar (48/96 = 0.50 ratio for 64px base ring). -->
-                <Grid Width="160"
-                      Height="160"
-                      HorizontalAlignment="Center">
-                    <Border Width="80"
-                            Height="80"
-                            CornerRadius="40"
-                            Background="#FF5A2B14"
-                            HorizontalAlignment="Center"
-                            VerticalAlignment="Center">
-                        <TextBlock Text="{Binding Initial}"
-                                   FontSize="34"
-                                   FontWeight="Bold"
-                                   HorizontalAlignment="Center"
-                                   VerticalAlignment="Center" />
-                    </Border>
-                    <Image Width="160"
-                           Height="160"
-                           Source="{Binding Level, Converter={StaticResource TierBorderImage}}"
-                                   RenderOptions.BitmapInterpolationMode="None"
-                                   RenderOptions.EdgeMode="Aliased"
-                           Stretch="Uniform"
-                           IsHitTestVisible="False"
-                           HorizontalAlignment="Center"
-                           VerticalAlignment="Center" />
-                </Grid>
-                <TextBlock Text="{Binding Name}"
-                           FontSize="28"
-                           FontWeight="Bold"
-                           HorizontalAlignment="Center" />
-            </StackPanel>
         </Grid>
 
         <ScrollViewer VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled">
-          <StackPanel Spacing="0">
+          <StackPanel Spacing="0" Margin="0,0,0,130">
             <views:NinePatchBorder Classes="statCard" Margin="0,0,0,16">
                 <StackPanel Spacing="8">
                     <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8">
@@ -185,8 +182,8 @@
                         </Border>
                         <Border Grid.Column="2"
                                 IsVisible="{Binding IsDoubleXpActive}"
-                                Background="#FF3B2E12"
-                                BorderBrush="#FFFACC15"
+                                Background="#FF2E2350"
+                                BorderBrush="#FFC9B2FF"
                                 BorderThickness="1"
                                 CornerRadius="10"
                                 Padding="8,2"
@@ -197,7 +194,7 @@
                                         VerticalAlignment="Center">
                                 <TextBlock Text="⚡"
                                            FontSize="11"
-                                           Foreground="#FFFACC15"
+                                           Foreground="#FFC9B2FF"
                                            VerticalAlignment="Center" />
                                 <Grid Width="24"
                                       Height="18"
@@ -212,14 +209,14 @@
                                     <TextBlock Text="x2"
                                                FontSize="11"
                                                FontWeight="Bold"
-                                               Foreground="#FFFACC15"
+                                               Foreground="#FFC9B2FF"
                                                HorizontalAlignment="Center"
                                                VerticalAlignment="Center" />
                                 </Grid>
                                 <TextBlock Text="{Binding DoubleXpRemainingText}"
                                            FontSize="11"
                                            FontWeight="SemiBold"
-                                           Foreground="#FFFACC15"
+                                           Foreground="#FFC9B2FF"
                                            VerticalAlignment="Center" />
                             </StackPanel>
                         </Border>
@@ -240,7 +237,8 @@
                                    RenderOptions.EdgeMode="Aliased" />
                         </StackPanel>
                     </Grid>
-                    <ProgressBar Minimum="0"
+                    <ProgressBar Classes="smooth"
+                                 Minimum="0"
                                  Maximum="100"
                                  Value="{Binding XpProgressPercent}"
                                  Height="10"
@@ -268,7 +266,7 @@
 
             <Grid ColumnDefinitions="*,*,*"
                   ColumnSpacing="12"
-                  Margin="0,0,0,20">
+                  Margin="0,0,0,16">
             <views:NinePatchBorder Grid.Column="0" Classes="statCard">
                 <StackPanel Spacing="4">
                     <StackPanel Orientation="Horizontal" Spacing="6">
@@ -308,13 +306,17 @@
             </views:NinePatchBorder>
             </Grid>
 
-            <views:NinePatchBorder Classes="calendarCard" HorizontalAlignment="Center" Width="460">
+            <Grid ColumnDefinitions="400,*" ColumnSpacing="20">
+            <views:NinePatchBorder Grid.Column="0" Classes="calendarCard" VerticalAlignment="Top">
             <StackPanel Spacing="10">
                 <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
                     <Button Grid.Column="0"
-                            Content="◀"
+                            Classes="icon pixel"
                             Command="{Binding PreviousMonthCommand}"
-                            IsEnabled="{Binding CanGoToPreviousMonth}" />
+                            IsEnabled="{Binding CanGoToPreviousMonth}"
+                            ToolTip.Tip="Previous month">
+                        <PathIcon Data="{StaticResource IconBack}" Width="14" Height="14" />
+                    </Button>
                     <TextBlock Grid.Column="1"
                                Text="{Binding MonthTitle}"
                                HorizontalAlignment="Center"
@@ -322,9 +324,12 @@
                                FontSize="16"
                                FontWeight="SemiBold" />
                     <Button Grid.Column="2"
-                            Content="▶"
+                            Classes="icon pixel"
                             Command="{Binding NextMonthCommand}"
-                            IsEnabled="{Binding CanGoToNextMonth}" />
+                            IsEnabled="{Binding CanGoToNextMonth}"
+                            ToolTip.Tip="Next month">
+                        <PathIcon Data="{StaticResource IconChevronRight}" Width="14" Height="14" />
+                    </Button>
                 </Grid>
 
                 <UniformGrid Columns="7" Margin="0,4,0,0">
@@ -361,18 +366,16 @@
             </StackPanel>
             </views:NinePatchBorder>
 
-            <StackPanel Margin="0,20,0,8"
+            <StackPanel Grid.Column="1"
                         Spacing="10"
                         IsVisible="{Binding HasQuests}">
                 <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Text="Weekly Quests"
-                               FontSize="20"
-                               FontWeight="Bold"
+                    <TextBlock Classes="h2"
+                               Text="Weekly quests"
                                VerticalAlignment="Center" />
                     <TextBlock Grid.Column="1"
+                               Classes="caption"
                                Text="{Binding QuestResetText}"
-                               FontSize="13"
-                               Opacity="0.75"
                                VerticalAlignment="Center" />
                 </Grid>
 
@@ -421,7 +424,8 @@
                                                        FontSize="12"
                                                        Opacity="0.8"
                                                        TextWrapping="Wrap" />
-                                            <ProgressBar Minimum="0"
+                                            <ProgressBar Classes="smooth"
+                                                         Minimum="0"
                                                          Maximum="{Binding Goal}"
                                                          Value="{Binding Progress}"
                                                          Height="6"
@@ -465,6 +469,7 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
             </StackPanel>
+            </Grid>
           </StackPanel>
         </ScrollViewer>
     </DockPanel>

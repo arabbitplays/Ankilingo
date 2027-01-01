@@ -2,77 +2,87 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Ankilingo.ViewModels"
              x:Class="Ankilingo.Views.ExportView"
-             x:DataType="vm:ExportViewModel">
+             x:DataType="vm:ExportViewModel"
+             Classes="page">
 
     <Design.DataContext>
         <vm:ExportViewModel />
     </Design.DataContext>
 
-    <Grid HorizontalAlignment="Center" VerticalAlignment="Stretch" Margin="24" MaxWidth="760"
-          RowDefinitions="Auto,*">
-        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="14" Margin="0,0,0,18">
-            <Button Content="← Back" Command="{Binding BackCommand}" VerticalAlignment="Center" />
-            <TextBlock Text="Export to CSV" FontSize="24" FontWeight="Bold" VerticalAlignment="Center" />
+    <DockPanel Margin="40,32,40,24" MaxWidth="820">
+        <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,22">
+            <TextBlock Classes="pageTitle" Text="Export to CSV" />
+            <TextBlock Classes="pageSubtitle"
+                       Text="Only notes are exported, not progress. Re-importing the file updates those notes instead of duplicating them." />
         </StackPanel>
 
-        <Border Grid.Row="1" Background="#FF282C34" BorderBrush="#FF3A404B" BorderThickness="1"
-                CornerRadius="10" Padding="20">
-            <Grid RowDefinitions="Auto,*,Auto" RowSpacing="16">
-                <StackPanel Grid.Row="0" Spacing="6">
-                    <TextBlock Text="Choose decks" FontSize="19" FontWeight="Bold" />
-                    <TextBlock Text="Only notes are exported. With no decks selected, the file contains only the column headers."
-                               TextWrapping="Wrap" Opacity="0.78" />
-                </StackPanel>
-
-                <StackPanel Grid.Row="1" Spacing="12">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <Button Content="Select all" Command="{Binding SelectAllDecksCommand}" />
-                        <Button Content="Clear" Command="{Binding ClearDeckSelectionCommand}" />
+        <Border Classes="card" Margin="0,0,0,120" VerticalAlignment="Top">
+            <Grid RowDefinitions="Auto,*,Auto,Auto" RowSpacing="18">
+                <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="4">
+                        <TextBlock Classes="h2" Text="Choose decks" />
+                        <TextBlock Classes="caption"
+                                   Text="With no decks selected, the file contains only the column headers." />
                     </StackPanel>
+                    <Border Grid.Column="1" Classes="segmented" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="2">
+                            <Button Classes="segment" Content="Select all" Command="{Binding SelectAllDecksCommand}" />
+                            <Button Classes="segment" Content="Clear" Command="{Binding ClearDeckSelectionCommand}" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
 
-                    <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="260">
+                <Border Grid.Row="1" Classes="inset" Padding="6">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="300">
                         <ItemsControl ItemsSource="{Binding Decks}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:ExportDeckOptionViewModel">
-                                    <Border BorderBrush="#FF3A404B" BorderThickness="0,0,0,1" Padding="0,4">
-                                        <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}">
-                                            <StackPanel Spacing="1">
-                                                <TextBlock Text="{Binding DisplayName}" />
-                                                <TextBlock Text="{Binding CardCountText}"
-                                                           FontSize="12"
-                                                           Opacity="0.65" />
-                                            </StackPanel>
-                                        </CheckBox>
-                                    </Border>
+                                    <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                              Padding="10,0,0,0"
+                                              Margin="8,2">
+                                        <StackPanel Spacing="1" Margin="0,4">
+                                            <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" />
+                                            <TextBlock Classes="caption" Text="{Binding CardCountText}" />
+                                        </StackPanel>
+                                    </CheckBox>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </ScrollViewer>
+                </Border>
 
-                    <StackPanel Spacing="6">
-                        <TextBlock Text="Export file" FontSize="12" Opacity="0.7" />
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                            <TextBox Grid.Column="0"
-                                     Text="{Binding ExportPath, Mode=TwoWay}"
-                                     PlaceholderText="Choose a .csv file..." />
-                            <Button Grid.Column="1" Content="Browse..." Click="PickFile_Click" />
-                        </Grid>
-                    </StackPanel>
-
-                    <TextBlock Text="{Binding StatusMessage}"
+                <StackPanel Grid.Row="2" Spacing="6">
+                    <TextBlock Classes="label" Text="Export file" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <TextBox Grid.Column="0"
+                                 Text="{Binding ExportPath, Mode=TwoWay}"
+                                 PlaceholderText="Choose a .csv file…" />
+                        <Button Grid.Column="1" Classes="secondary" Click="PickFile_Click">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <PathIcon Data="{StaticResource IconFile}" Width="14" Height="14" />
+                                <TextBlock Text="Browse…" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                    <TextBlock Classes="secondary"
+                               Text="{Binding StatusMessage}"
                                TextWrapping="Wrap"
-                               Opacity="0.78" />
-                    <TextBlock IsVisible="{Binding HasError}"
-                               Text="{Binding ErrorMessage}"
-                               Foreground="#FFE06C6C"
-                               TextWrapping="Wrap" />
+                               IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <TextBlock Classes="error"
+                               IsVisible="{Binding HasError}"
+                               Text="{Binding ErrorMessage}" />
                 </StackPanel>
 
-                <Button Grid.Row="2"
-                        Content="Export CSV"
+                <Button Grid.Row="3"
+                        Classes="primary"
                         Command="{Binding ExportCommand}"
-                        HorizontalAlignment="Right" />
+                        HorizontalAlignment="Right">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Data="{StaticResource IconExport}" Width="14" Height="14" />
+                        <TextBlock Text="Export CSV" />
+                    </StackPanel>
+                </Button>
             </Grid>
         </Border>
-    </Grid>
+    </DockPanel>
 </UserControl>

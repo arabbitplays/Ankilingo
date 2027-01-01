@@ -3,7 +3,8 @@
              xmlns:vm="using:Ankilingo.ViewModels"
              xmlns:views="using:Ankilingo.Views"
              x:Class="Ankilingo.Views.MatchingGameView"
-             x:DataType="vm:MatchingGameViewModel">
+             x:DataType="vm:MatchingGameViewModel"
+             Classes="page">
 
     <Design.DataContext>
         <vm:MatchingGameViewModel />
@@ -18,108 +19,113 @@
             <Setter Property="VerticalContentAlignment" Value="Center" />
             <Setter Property="Margin" Value="0,0,0,8" />
             <Setter Property="Padding" Value="12,8" />
+            <Setter Property="RenderTransformOrigin" Value="50%,50%" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.25" />
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.14" Easing="CubicEaseOut" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="views|NinePatchButton.match-slot:pointerover">
+            <Setter Property="RenderTransform" Value="scale(1.015)" />
+        </Style>
+        <Style Selector="views|NinePatchButton.match-slot:pressed">
+            <Setter Property="RenderTransform" Value="scale(0.98)" />
         </Style>
         <Style Selector="views|NinePatchButton.match-slot.selected">
             <Setter Property="Foreground" Value="#FFEAF4FF" />
+            <Setter Property="RenderTransform" Value="scale(1.02)" />
         </Style>
         <Style Selector="views|NinePatchButton.match-slot.empty">
             <Setter Property="Opacity" Value="0" />
+            <Setter Property="RenderTransform" Value="scale(0.96)" />
+        </Style>
+        <Style Selector="Border.slotKey">
+            <Setter Property="MinWidth" Value="26" />
+            <Setter Property="Height" Value="26" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Background" Value="{DynamicResource AkPixelInsetBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AkPixelDividerBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.slotKey > TextBlock">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource AkOnPixelMutedBrush}" />
         </Style>
         <Style Selector="views|NinePatchBorder.matchStat">
             <Setter Property="Padding" Value="14,10" />
         </Style>
+        <Style Selector="TextBlock.statLabel">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="LetterSpacing" Value="0.6" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="TextBlock.statValue">
+            <Setter Property="FontSize" Value="22" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+        </Style>
     </UserControl.Styles>
 
-    <DockPanel Margin="24">
-        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,16">
-            <Button Grid.Column="0" Content="← Learning" Command="{Binding GoBackCommand}" />
-            <Border Grid.Column="1"
-                    Width="112"
-                    Height="112"
-                    Padding="8"
-                    HorizontalAlignment="Center"
-                    CornerRadius="28"
-                    ClipToBounds="True"
-                    Background="#FF22262D"
-                    BorderBrush="#FF4FA3E3"
-                    BorderThickness="1">
+    <DockPanel Margin="32,22,32,24">
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="20" Margin="0,0,0,18">
+            <Button Grid.Column="0" Classes="ghost" Command="{Binding GoBackCommand}" VerticalAlignment="Center"
+                    ToolTip.Tip="End the round">
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                    <PathIcon Data="{StaticResource IconBack}" />
+                    <TextBlock Text="Learn" />
+                </StackPanel>
+            </Button>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10"
+                        HorizontalAlignment="Center" VerticalAlignment="Center">
                 <Image Source="avares://Ankilingo/Assets/Icons/matching_game.png"
-                       Width="96"
-                       Height="96"
-                       Stretch="Uniform"
+                       Width="32" Height="32"
                        RenderOptions.BitmapInterpolationMode="None"
                        RenderOptions.EdgeMode="Aliased" />
-            </Border>
-            <Border Grid.Column="2" Width="96" />
+                <TextBlock Classes="h2" Text="Matching" VerticalAlignment="Center" />
+            </StackPanel>
+            <Border Grid.Column="2" Width="80" />
         </Grid>
 
         <Border DockPanel.Dock="Top"
                 MaxWidth="864"
-                HorizontalAlignment="Center"
-                Margin="0,0,0,16">
-            <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="12">
+                HorizontalAlignment="Stretch"
+                Margin="0,0,0,20">
+            <Grid ColumnDefinitions="*,*,*,*,Auto" ColumnSpacing="12">
                 <views:NinePatchBorder Grid.Column="0" Classes="matchStat">
-                    <StackPanel Orientation="Horizontal"
-                                HorizontalAlignment="Center"
-                                Spacing="8">
-                        <TextBlock Text="Matches"
-                                   Opacity="0.75"
-                                   VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding MatchesText}"
-                                   FontSize="20"
-                                   FontWeight="Bold"
-                                   VerticalAlignment="Center" />
-                        <TextBlock Text="Total pairs:"
-                                   Opacity="0.75"
-                                   VerticalAlignment="Center"
-                                   Margin="8,0,0,0"
-                                   IsVisible="{Binding ShowTotalPairs}" />
-                        <TextBlock Text="{Binding TotalPairsText}"
-                                   FontSize="20"
-                                   FontWeight="Bold"
-                                   VerticalAlignment="Center"
-                                   IsVisible="{Binding ShowTotalPairs}" />
+                    <StackPanel Spacing="2" HorizontalAlignment="Center">
+                        <TextBlock Classes="statLabel onPixelMuted" Text="MATCHES" />
+                        <TextBlock Classes="statValue" Text="{Binding MatchesText}" />
                     </StackPanel>
                 </views:NinePatchBorder>
                 <views:NinePatchBorder Grid.Column="1" Classes="matchStat">
-                    <StackPanel Orientation="Horizontal"
-                                HorizontalAlignment="Center"
-                                Spacing="8">
-                        <TextBlock Text="Time"
-                                   Opacity="0.75"
-                                   VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding RemainingTimeText}"
-                                   FontSize="20"
-                                   FontWeight="Bold"
-                                   VerticalAlignment="Center" />
+                    <StackPanel Spacing="2" HorizontalAlignment="Center">
+                        <TextBlock Classes="statLabel onPixelMuted" Text="TIME LEFT" />
+                        <TextBlock Classes="statValue" Text="{Binding RemainingTimeText}" />
                     </StackPanel>
                 </views:NinePatchBorder>
-                <views:NinePatchBorder Grid.Column="2"
-                                        Classes="matchStat"
-                                        Source="{Binding CurrentStreakBorderSource}">
-                    <StackPanel Orientation="Horizontal"
-                                HorizontalAlignment="Center"
-                                Spacing="8">
-                        <TextBlock Text="Correct streak"
-                                   Opacity="0.75"
-                                   VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding CurrentStreakText}"
-                                   FontSize="20"
-                                   FontWeight="Bold"
-                                   VerticalAlignment="Center" />
+                <views:NinePatchBorder Grid.Column="2" Classes="matchStat" Source="{Binding CurrentStreakBorderSource}">
+                    <StackPanel Spacing="2" HorizontalAlignment="Center">
+                        <TextBlock Classes="statLabel onPixelMuted" Text="STREAK" />
+                        <TextBlock Classes="statValue" Text="{Binding CurrentStreakText}" />
                     </StackPanel>
                 </views:NinePatchBorder>
                 <views:NinePatchBorder Grid.Column="3" Classes="matchStat">
-                    <StackPanel Orientation="Horizontal"
-                                HorizontalAlignment="Center"
-                                Spacing="8">
-                        <TextBlock Text="Highscore"
-                                   Opacity="0.75"
-                                   VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding HighscoreText}"
-                                   FontSize="20"
-                                   FontWeight="Bold"
-                                   VerticalAlignment="Center" />
+                    <StackPanel Spacing="2" HorizontalAlignment="Center">
+                        <TextBlock Classes="statLabel onPixelMuted" Text="HIGHSCORE" />
+                        <TextBlock Classes="statValue" Text="{Binding HighscoreText}" />
+                    </StackPanel>
+                </views:NinePatchBorder>
+                <views:NinePatchBorder Grid.Column="4" Classes="matchStat" IsVisible="{Binding ShowTotalPairs}">
+                    <StackPanel Spacing="2" HorizontalAlignment="Center">
+                        <TextBlock Classes="statLabel onPixelMuted" Text="PAIRS" />
+                        <TextBlock Classes="statValue" Text="{Binding TotalPairsText}" />
                     </StackPanel>
                 </views:NinePatchBorder>
             </Grid>
@@ -145,15 +151,12 @@
                                            TextAlignment="Center"
                                            TextWrapping="Wrap"
                                            Margin="20,0,8,0" />
-                                <TextBlock Grid.Column="1"
-                                           Text="{Binding Shortcut}"
-                                           FontSize="18"
-                                           FontWeight="SemiBold"
-                                           Opacity="0.65"
-                                           VerticalAlignment="Center"
-                                           HorizontalAlignment="Right"
-                                           Margin="0,0,8,0"
-                                           IsVisible="{Binding DisplayedHasCard}" />
+                                <Border Grid.Column="1"
+                                        Classes="slotKey"
+                                        Margin="0,0,4,0"
+                                        IsVisible="{Binding DisplayedHasCard}">
+                                    <TextBlock Text="{Binding Shortcut}" />
+                                </Border>
                                 <Border Grid.ColumnSpan="2"
                                         Classes="shineOverlay"
                                         Width="110"
@@ -197,15 +200,12 @@
                                 IsHitTestVisible="{Binding CanInteract}"
                                 Command="{Binding SelectCommand}">
                             <Grid ColumnDefinitions="Auto,*" ClipToBounds="True">
-                                <TextBlock Grid.Column="0"
-                                           Text="{Binding Shortcut}"
-                                           FontSize="18"
-                                           FontWeight="SemiBold"
-                                           Opacity="0.65"
-                                           VerticalAlignment="Center"
-                                           HorizontalAlignment="Left"
-                                           Margin="8,0,0,0"
-                                           IsVisible="{Binding DisplayedHasCard}" />
+                                <Border Grid.Column="0"
+                                        Classes="slotKey"
+                                        Margin="4,0,0,0"
+                                        IsVisible="{Binding DisplayedHasCard}">
+                                    <TextBlock Text="{Binding Shortcut}" />
+                                </Border>
                                 <TextBlock Grid.Column="1"
                                            Text="{Binding DisplayedText}"
                                            FontSize="17"

@@ -2,59 +2,63 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Ankilingo.ViewModels"
              x:Class="Ankilingo.Views.DeckEditView"
-             x:DataType="vm:DeckEditViewModel">
+             x:DataType="vm:DeckEditViewModel"
+             Classes="page">
 
     <Design.DataContext>
         <vm:DeckEditViewModel />
     </Design.DataContext>
 
-    <Grid HorizontalAlignment="Center" VerticalAlignment="Stretch" Margin="24"
-          MinWidth="560" MinHeight="360" MaxWidth="640"
-          RowDefinitions="Auto,*">
-        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="14" Margin="0,0,0,16">
-            <Button Content="← Back" Command="{Binding BackCommand}" VerticalAlignment="Center" />
-            <TextBlock Text="Edit Deck" FontSize="24" FontWeight="Bold" VerticalAlignment="Center" />
-        </StackPanel>
-
-        <Border Grid.Row="1" Background="#FF282C34" BorderBrush="#FF3A404B" BorderThickness="1"
-                CornerRadius="10" Padding="20" VerticalAlignment="Top">
-            <StackPanel Spacing="16">
-                <StackPanel Spacing="6">
-                    <TextBlock Text="Name" FontSize="12" Opacity="0.7" />
-                    <TextBox Text="{Binding Name, Mode=TwoWay}"
-                             PlaceholderText="Deck name" />
-                </StackPanel>
-
-                <StackPanel Spacing="6">
-                    <TextBlock Text="Parent deck" FontSize="12" Opacity="0.7" />
-                    <ComboBox ItemsSource="{Binding AvailableParents}"
-                              SelectedItem="{Binding SelectedParent, Mode=TwoWay}"
-                              HorizontalAlignment="Stretch">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate x:DataType="vm:ParentDeckOption">
-                                <TextBlock Text="{Binding DisplayName}" />
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
-                </StackPanel>
-
-                <StackPanel Spacing="4">
-                    <TextBlock Text="Deck path" FontSize="12" Opacity="0.7" />
-                    <TextBlock Text="{Binding DeckPath}"
-                               FontSize="13"
-                               FontWeight="SemiBold"
-                               TextWrapping="Wrap" />
-                </StackPanel>
-
-                <TextBlock Text="{Binding ErrorMessage}"
-                           Foreground="#FFE06C6C"
-                           FontSize="13"
-                           TextWrapping="Wrap" />
-
-                <Button Content="Save"
-                        Command="{Binding SaveCommand}"
-                        HorizontalAlignment="Right" />
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="40,24,40,140" MaxWidth="640" Spacing="22">
+            <StackPanel Spacing="10">
+                <Button Classes="ghost" Command="{Binding BackCommand}" HorizontalAlignment="Left" Margin="-8,0,0,0">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <PathIcon Data="{StaticResource IconBack}" />
+                        <TextBlock Text="Back" />
+                    </StackPanel>
+                </Button>
+                <TextBlock Classes="pageTitle" Text="Edit deck" />
+                <TextBlock Classes="pageSubtitle" Text="Rename the deck or move it under another one." />
             </StackPanel>
-        </Border>
-    </Grid>
+
+            <Border Classes="card">
+                <StackPanel Spacing="18">
+                    <StackPanel Spacing="6">
+                        <TextBlock Classes="label" Text="Name" />
+                        <TextBox Text="{Binding Name, Mode=TwoWay}" PlaceholderText="Deck name" />
+                    </StackPanel>
+
+                    <StackPanel Spacing="6">
+                        <TextBlock Classes="label" Text="Parent deck" />
+                        <ComboBox ItemsSource="{Binding AvailableParents}"
+                                  SelectedItem="{Binding SelectedParent, Mode=TwoWay}"
+                                  HorizontalAlignment="Stretch">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ParentDeckOption">
+                                    <TextBlock Text="{Binding DisplayName}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+
+                    <Border Classes="inset" Padding="12,10">
+                        <StackPanel Spacing="2">
+                            <TextBlock Classes="overline" Text="FULL PATH" />
+                            <TextBlock Text="{Binding DeckPath}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Classes="error"
+                               Text="{Binding ErrorMessage}"
+                               IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                    <Button Classes="primary"
+                            Content="Save changes"
+                            Command="{Binding SaveCommand}"
+                            HorizontalAlignment="Right" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
 </UserControl>

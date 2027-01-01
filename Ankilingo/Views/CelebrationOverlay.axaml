@@ -5,15 +5,8 @@
              x:DataType="vm:CelebrationViewModel"
              IsVisible="{Binding IsVisible}">
 
-    <Border Background="#80000000">
-        <Border HorizontalAlignment="Center"
-                VerticalAlignment="Center"
-                Width="440"
-                Padding="24"
-                Background="#FF202020"
-                BorderBrush="Gray"
-                BorderThickness="1"
-                CornerRadius="10">
+    <Border Classes="scrim" Classes.open="{Binding IsVisible}">
+        <Border Classes="dialog" Classes.open="{Binding IsVisible}" Width="440">
             <StackPanel Spacing="12" HorizontalAlignment="Center">
                 <Panel x:Name="AnimationHost"
                        Width="240"
@@ -27,7 +20,7 @@
                            TextWrapping="Wrap" />
                 <TextBlock Text="{Binding Description}"
                            FontSize="15"
-                           Opacity="0.85"
+                           Foreground="{DynamicResource AkTextSecondaryBrush}"
                            HorizontalAlignment="Center"
                            TextAlignment="Center"
                            TextWrapping="Wrap" />
@@ -36,11 +29,8 @@
                             HorizontalAlignment="Center"
                             IsVisible="{Binding HasRewards}">
                     <Border IsVisible="{Binding HasCoinReward}"
-                            Background="#FF2F353F"
-                            BorderBrush="#FF3A404B"
-                            BorderThickness="1"
-                            CornerRadius="8"
-                            Padding="8,4">
+                            Classes="chip"
+                            Padding="10,5">
                         <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                             <Border Width="24"
                                     Height="24"
@@ -57,11 +47,8 @@
                         </StackPanel>
                     </Border>
                     <Border IsVisible="{Binding HasXpReward}"
-                            Background="#FF2F353F"
-                            BorderBrush="#FF3A404B"
-                            BorderThickness="1"
-                            CornerRadius="8"
-                            Padding="8,4">
+                            Classes="chip"
+                            Padding="10,5">
                         <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                             <Image Source="avares://Ankilingo/Assets/Icons/xp.png"
                                    Width="24"
@@ -75,8 +62,8 @@
                                        FontWeight="SemiBold"
                                        VerticalAlignment="Center" />
                             <Border IsVisible="{Binding IsDoubleXp}"
-                                    Background="#FF3B2E12"
-                                    BorderBrush="#FFFACC15"
+                                    Background="{DynamicResource AkGoldSoftBrush}"
+                                    BorderBrush="{DynamicResource AkGoldBrush}"
                                     BorderThickness="1"
                                     CornerRadius="6"
                                     Padding="6,1"
@@ -92,7 +79,7 @@
                                     <TextBlock Text="x2"
                                                FontSize="12"
                                                FontWeight="Bold"
-                                               Foreground="#FFFACC15"
+                                               Foreground="{DynamicResource AkGoldBrush}"
                                                HorizontalAlignment="Center"
                                                VerticalAlignment="Center" />
                                 </Grid>
@@ -100,7 +87,9 @@
                         </StackPanel>
                     </Border>
                 </StackPanel>
-                <Button Content="Continue"
+                <Button Classes="primary"
+                        Content="Continue"
+                        Padding="28,10"
                         Command="{Binding DismissCommand}"
                         HorizontalAlignment="Center"
                         Margin="0,8,0,0" />

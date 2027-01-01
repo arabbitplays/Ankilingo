@@ -1,6 +1,7 @@
 using System;
 using Ankilingo.Models.Accounts;
 using Ankilingo.Services.Accounts;
+using Ankilingo.Util;
 using Ankilingo.ViewModels;
 using Ankilingo.Views;
 using Avalonia;
@@ -33,6 +34,9 @@ public partial class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            if (ThemePreference.Load() is { } theme)
+                RequestedThemeVariant = theme;
+
             var options = ProgramOptions.Parse(desktop.Args ?? []);
             ServiceProvider services = ServiceConfig.BuildServices(options);
             var accountRegistry = services.GetRequiredService<AccountRegistry>();

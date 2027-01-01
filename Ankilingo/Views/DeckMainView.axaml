@@ -3,210 +3,219 @@
              xmlns:vm="using:Ankilingo.ViewModels"
              xmlns:views="using:Ankilingo.Views"
              x:Class="Ankilingo.Views.DeckMainView"
-             x:DataType="vm:DeckMainViewModel">
+             x:DataType="vm:DeckMainViewModel"
+             Classes="page">
 
     <Design.DataContext>
         <vm:DeckMainViewModel />
     </Design.DataContext>
 
     <UserControl.Resources>
-        <views:DepthToIndentConverter x:Key="DepthIndent" />
+        <views:DepthToIndentConverter x:Key="DepthIndent" IndentWidth="28" />
     </UserControl.Resources>
 
     <UserControl.Styles>
-        <Style Selector="Border.deckBox">
-            <Setter Property="Background" Value="#FF262B36" />
-            <Setter Property="BorderBrush" Value="#FF3A404B" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="8" />
-            <Setter Property="Padding" Value="4" />
-        </Style>
-        <Style Selector="Border.deckBox:pointerover">
-            <Setter Property="BorderBrush" Value="#FF4A8199" />
-        </Style>
         <Style Selector="Button.deckOpen">
             <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderBrush" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Padding" Value="6,4" />
+            <Setter Property="Padding" Value="0" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
-            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
-        <Style Selector="Button.deckOpen:pointerover">
+        <Style Selector="Button.deckOpen:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.deckOpen:pressed /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="Transparent" />
         </Style>
-        <Style Selector="Button.treeChevron">
-            <Setter Property="Width" Value="26" />
-            <Setter Property="Height" Value="26" />
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="Margin" Value="0" />
-            <Setter Property="FontSize" Value="9" />
-            <Setter Property="Foreground" Value="#FFD7DCE3" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderBrush" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="HorizontalContentAlignment" Value="Center" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="VerticalAlignment" Value="Center" />
+        <Style Selector="Button.deckOpen:pressed">
+            <Setter Property="RenderTransform" Value="none" />
         </Style>
-        <Style Selector="Button.deckAdd">
-            <Setter Property="Width" Value="32" />
-            <Setter Property="Height" Value="32" />
-            <Setter Property="MinWidth" Value="0" />
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="CornerRadius" Value="6" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderBrush" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="HorizontalContentAlignment" Value="Center" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="VerticalAlignment" Value="Center" />
+        <Style Selector="PathIcon.chevron">
+            <Setter Property="Width" Value="12" />
+            <Setter Property="Height" Value="12" />
+            <Setter Property="RenderTransformOrigin" Value="50%,50%" />
+            <Setter Property="RenderTransform" Value="rotate(0deg)" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18" Easing="CubicEaseOut" />
+                </Transitions>
+            </Setter>
         </Style>
-        <Style Selector="Button.deckAdd:pointerover">
-            <Setter Property="Background" Value="#303F80ED" />
+        <Style Selector="PathIcon.chevron.expanded">
+            <Setter Property="RenderTransform" Value="rotate(90deg)" />
         </Style>
-        <Style Selector="Button.deleteConfirm">
-            <Setter Property="Padding" Value="8,2" />
-            <Setter Property="MinHeight" Value="0" />
-            <Setter Property="Height" Value="28" />
-            <Setter Property="Background" Value="#FF9B3B3B" />
-            <Setter Property="Foreground" Value="White" />
+        <Style Selector="Border.deckGlyph">
+            <Setter Property="Width" Value="36" />
+            <Setter Property="Height" Value="36" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Background" Value="{DynamicResource AkAccentSoftBrush}" />
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource AkAccentTextBrush}" />
         </Style>
-        <Style Selector="Button.deleteCancel">
-            <Setter Property="Padding" Value="8,2" />
-            <Setter Property="MinHeight" Value="0" />
-            <Setter Property="Height" Value="28" />
+        <Style Selector="Border.deckGlyph.locked">
+            <Setter Property="Background" Value="{DynamicResource AkInsetBrush}" />
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource AkTextMutedBrush}" />
+        </Style>
+        <Style Selector="Border.deckGlyph.folder">
+            <Setter Property="Background" Value="{DynamicResource AkInfoSoftBrush}" />
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource AkInfoBrush}" />
+        </Style>
+        <!-- Row actions fade in on hover so the list stays calm. -->
+        <Style Selector="StackPanel.rowActions">
+            <Setter Property="Opacity" Value="0.55" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.15" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.card:pointerover StackPanel.rowActions">
+            <Setter Property="Opacity" Value="1" />
         </Style>
     </UserControl.Styles>
 
-    <DockPanel Margin="16">
-        <StackPanel DockPanel.Dock="Top" Spacing="10" Margin="0,0,0,12">
-            <StackPanel Orientation="Horizontal" Spacing="14">
-                <Button Content="← Learning" Command="{Binding GoBackCommand}" VerticalAlignment="Center" />
-                <TextBlock Text="Decks" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" />
+    <DockPanel Margin="40,32,40,24" MaxWidth="960">
+        <!-- Header -->
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,24">
+            <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
+                <TextBlock Classes="pageTitle" Text="Decks" />
+                <TextBlock Classes="pageSubtitle"
+                           Text="Open a deck to browse its cards." />
             </StackPanel>
-            <StackPanel Orientation="Horizontal" Spacing="8">
-                <TextBox Width="240"
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="24,0,0,0">
+                <TextBox Width="220"
                          PlaceholderText="New deck name"
                          Text="{Binding NewDeckName, Mode=TwoWay}" />
-                <Button Content="+ Create deck"
-                        Command="{Binding CreateDeckCommand}" />
+                <Button Classes="primary" Command="{Binding CreateDeckCommand}" IsDefault="True">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Data="{StaticResource IconAdd}" Width="14" Height="14" />
+                        <TextBlock Text="New deck" />
+                    </StackPanel>
+                </Button>
             </StackPanel>
-        </StackPanel>
+        </Grid>
 
-        <ScrollViewer>
-            <ItemsControl ItemsSource="{Binding Decks}">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <ItemsControl ItemsSource="{Binding Decks}" Margin="0,0,0,120">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <StackPanel Spacing="6" />
+                        <StackPanel Spacing="8" />
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:DeckTreeRowViewModel">
-                        <Border Classes="deckBox"
+                        <Border Classes="card compact interactive"
+                                Padding="10,10,10,10"
                                 Margin="{Binding Depth, Converter={StaticResource DepthIndent}}">
-                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="4">
-                                <!-- Expand / collapse chevron for nodes with children, aligned with the title. -->
+                            <Grid ColumnDefinitions="28,*,Auto" ColumnSpacing="6">
+                                <!-- Expand / collapse for decks with sub-decks. -->
                                 <Button Grid.Column="0"
-                                        Classes="treeChevron"
+                                        Classes="icon"
+                                        Width="28" Height="28"
                                         IsVisible="{Binding HasChildren}"
-                                        Content="{Binding ChevronGlyph}"
-                                        Command="{Binding ToggleExpandCommand}" />
-                                <!-- Leaf spacer keeps deck titles aligned across levels. -->
-                                <Border Grid.Column="0"
-                                        Width="26"
-                                        Margin="0"
-                                        IsVisible="{Binding IsLeaf}" />
+                                        Command="{Binding ToggleExpandCommand}"
+                                        ToolTip.Tip="Show or hide sub-decks">
+                                    <PathIcon Classes="chevron"
+                                              Classes.expanded="{Binding IsExpanded}"
+                                              Data="{StaticResource IconChevronRight}" />
+                                </Button>
 
                                 <Button Grid.Column="1"
                                         Classes="deckOpen"
                                         Command="{Binding OpenDeckCommand}">
-                                    <StackPanel Spacing="2">
-                                        <TextBlock Text="{Binding Name}"
-                                                   FontWeight="SemiBold" />
-
-                                        <!-- Real deck: card count and lock state. -->
-                                        <StackPanel Orientation="Horizontal"
-                                                    Spacing="8"
-                                                    IsVisible="{Binding IsRealDeck}">
-                                            <TextBlock Text="{Binding CardCountText}"
-                                                       FontSize="12"
-                                                       Opacity="0.75" />
-                                            <TextBlock Text="•"
-                                                       FontSize="12"
-                                                       Opacity="0.75" />
-                                            <TextBlock Text="{Binding StateIcon}"
-                                                       FontSize="12"
-                                                       Opacity="0.75" />
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                        <Border Grid.Column="0"
+                                                Classes="deckGlyph"
+                                                Classes.locked="{Binding !IsUnlocked}"
+                                                Classes.folder="{Binding IsFolderOnly}">
+                                            <Panel>
+                                                <PathIcon Data="{StaticResource IconCollections}" Width="16" Height="16"
+                                                          IsVisible="{Binding IsFolderOnly}" />
+                                                <PathIcon Data="{StaticResource IconDecks}" Width="16" Height="16"
+                                                          IsVisible="{Binding IsUnlocked}" />
+                                                <PathIcon Data="{StaticResource IconLock}" Width="15" Height="15">
+                                                    <PathIcon.IsVisible>
+                                                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                                            <Binding Path="IsRealDeck" />
+                                                            <Binding Path="!IsUnlocked" />
+                                                        </MultiBinding>
+                                                    </PathIcon.IsVisible>
+                                                </PathIcon>
+                                            </Panel>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name}"
+                                                       FontSize="15"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource AkTextBrush}"
+                                                       TextTrimming="CharacterEllipsis" />
+                                            <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsRealDeck}">
+                                                <TextBlock Classes="caption" Text="{Binding CardCountText}" />
+                                                <TextBlock Classes="caption muted" Text="·" IsVisible="{Binding !IsUnlocked}" />
+                                                <TextBlock Classes="caption muted" Text="Locked" IsVisible="{Binding !IsUnlocked}" />
+                                            </StackPanel>
+                                            <TextBlock Classes="caption"
+                                                       Text="{Binding FolderSummary}"
+                                                       IsVisible="{Binding IsFolderOnly}" />
                                         </StackPanel>
-
-                                        <!-- Prefix-only folder: summarize the decks inside. -->
-                                        <TextBlock Text="{Binding FolderSummary}"
-                                                   FontSize="12"
-                                                   Opacity="0.75"
-                                                   IsVisible="{Binding IsFolderOnly}" />
-
-                                        <StackPanel Orientation="Horizontal"
-                                                    Spacing="6"
-                                                    IsVisible="{Binding ShowQueueCounts}">
-                                            <TextBlock Text="{Binding DueReviewCount}"
-                                                       Foreground="#FF4CAF50"
-                                                       FontSize="12"
-                                                       FontWeight="SemiBold" />
-                                            <TextBlock Text="{Binding UntouchedCount}"
-                                                       Foreground="#FF3498DB"
-                                                       FontSize="12"
-                                                       FontWeight="SemiBold" />
-                                        </StackPanel>
-                                    </StackPanel>
+                                    </Grid>
                                 </Button>
 
                                 <StackPanel Grid.Column="2"
                                             Orientation="Horizontal"
-                                            Spacing="2"
+                                            Spacing="6"
                                             VerticalAlignment="Center">
-                                    <StackPanel Orientation="Horizontal"
-                                                Spacing="4"
-                                                VerticalAlignment="Center"
-                                                IsVisible="{Binding IsConfirmingDelete}">
-                                        <TextBlock Text="Delete deck?"
-                                                   FontSize="12"
-                                                   VerticalAlignment="Center" />
-                                        <Button Classes="deleteConfirm"
-                                                Content="Delete"
-                                                Command="{Binding ConfirmDeleteDeckCommand}" />
-                                        <Button Classes="deleteCancel"
-                                                Content="Cancel"
-                                                Command="{Binding CancelDeleteDeckCommand}" />
+                                    <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding ShowQueueCounts}"
+                                                Margin="0,0,6,0">
+                                        <Border Classes="chip success" ToolTip.Tip="Cards due for review">
+                                            <TextBlock Text="{Binding DueReviewCount, StringFormat='{}{0} due'}" />
+                                        </Border>
+                                        <Border Classes="chip info" ToolTip.Tip="Cards you have not studied yet">
+                                            <TextBlock Text="{Binding UntouchedCount, StringFormat='{}{0} new'}" />
+                                        </Border>
                                     </StackPanel>
 
-                                    <Button Classes="deckAdd"
-                                            IsVisible="{Binding ShowDeckMenu}"
-                                            Click="OnDeckMenuClick"
-                                            ToolTip.Tip="Deck actions">
-                                        <Button.Flyout>
-                                            <MenuFlyout Placement="BottomEdgeAlignedRight">
-                                                <MenuItem Header="Edit deck" Click="OnEditDeckClick" />
-                                                <MenuItem Header="Delete deck" Click="OnDeleteDeckClick" />
-                                            </MenuFlyout>
-                                        </Button.Flyout>
-                                        <Path Data="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"
-                                              Width="18"
-                                              Height="18"
-                                              Stretch="Uniform"
-                                              Fill="#FFD8DEE9" />
-                                    </Button>
+                                    <!-- Inline delete confirmation. -->
+                                    <StackPanel Orientation="Horizontal"
+                                                Spacing="6"
+                                                VerticalAlignment="Center"
+                                                IsVisible="{Binding IsConfirmingDelete}">
+                                        <TextBlock Text="Delete this deck?"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource AkDangerBrush}"
+                                                   VerticalAlignment="Center"
+                                                   Margin="0,0,4,0" />
+                                        <Button Classes="secondary" Content="Cancel" Padding="10,5"
+                                                Command="{Binding CancelDeleteDeckCommand}" />
+                                        <Button Classes="danger" Content="Delete" Padding="10,5"
+                                                Command="{Binding ConfirmDeleteDeckCommand}" />
+                                    </StackPanel>
 
-                                    <Button Classes="deckAdd"
-                                            Command="{Binding AddNoteCommand}"
-                                            ToolTip.Tip="Add note">
-                                        <Path Data="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"
-                                              Width="18"
-                                              Height="18"
-                                              Stretch="Uniform"
-                                              Fill="#FFD8DEE9" />
-                                    </Button>
+                                    <StackPanel Classes="rowActions" Orientation="Horizontal" Spacing="2">
+                                        <Button Classes="icon"
+                                                Command="{Binding AddNoteCommand}"
+                                                ToolTip.Tip="Add a note to this deck">
+                                            <PathIcon Data="{StaticResource IconAdd}" />
+                                        </Button>
+                                        <Button Classes="icon"
+                                                IsVisible="{Binding ShowDeckMenu}"
+                                                Click="OnDeckMenuClick"
+                                                ToolTip.Tip="More deck actions">
+                                            <Button.Flyout>
+                                                <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                                    <MenuItem Header="Edit deck" Click="OnEditDeckClick">
+                                                        <MenuItem.Icon>
+                                                            <PathIcon Data="{StaticResource IconEdit}" Width="14" Height="14" />
+                                                        </MenuItem.Icon>
+                                                    </MenuItem>
+                                                    <MenuItem Header="Delete deck" Click="OnDeleteDeckClick">
+                                                        <MenuItem.Icon>
+                                                            <PathIcon Data="{StaticResource IconDelete}" Width="14" Height="14" />
+                                                        </MenuItem.Icon>
+                                                    </MenuItem>
+                                                </MenuFlyout>
+                                            </Button.Flyout>
+                                            <PathIcon Data="{StaticResource IconMore}" />
+                                        </Button>
+                                    </StackPanel>
                                 </StackPanel>
                             </Grid>
                         </Border>

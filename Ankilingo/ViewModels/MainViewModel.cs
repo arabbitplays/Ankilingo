@@ -158,6 +158,24 @@ public partial class MainViewModel : ViewModelBase
 
     public bool IsDarkMode => Application.Current?.RequestedThemeVariant != ThemeVariant.Light;
 
+    /// <summary>The sidebar section the current page belongs to.</summary>
+    public AppSection CurrentSection => CurrentViewModel switch
+    {
+        DeckMainViewModel or DeckViewModel or DeckEditViewModel or NoteEditViewModel => AppSection.Decks,
+        CollectionsViewModel => AppSection.Collections,
+        ImportViewModel => AppSection.Import,
+        ExportViewModel => AppSection.Export,
+        AccountViewModel or ShopViewModel => AppSection.Account,
+        _ => AppSection.Learn
+    };
+
+    public bool IsLearnSection => CurrentSection == AppSection.Learn;
+    public bool IsDecksSection => CurrentSection == AppSection.Decks;
+    public bool IsCollectionsSection => CurrentSection == AppSection.Collections;
+    public bool IsImportSection => CurrentSection == AppSection.Import;
+    public bool IsExportSection => CurrentSection == AppSection.Export;
+    public bool IsAccountSection => CurrentSection == AppSection.Account;
+
     public bool HandleEscape()
     {
         if (_rewards.DismissOverlay())
@@ -176,8 +194,17 @@ public partial class MainViewModel : ViewModelBase
     {
         _navigation.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(NavigationStack.Current))
-                OnPropertyChanged(nameof(CurrentViewModel));
+            if (e.PropertyName != nameof(NavigationStack.Current))
+                return;
+
+            OnPropertyChanged(nameof(CurrentViewModel));
+            OnPropertyChanged(nameof(CurrentSection));
+            OnPropertyChanged(nameof(IsLearnSection));
+            OnPropertyChanged(nameof(IsDecksSection));
+            OnPropertyChanged(nameof(IsCollectionsSection));
+            OnPropertyChanged(nameof(IsImportSection));
+            OnPropertyChanged(nameof(IsExportSection));
+            OnPropertyChanged(nameof(IsAccountSection));
         };
         _navigation.ReturnedTo += view => RefreshGameView(view, isActive: true);
         _rewards.LevelChanged += level => CurrentLevel = level;
@@ -362,7 +389,9 @@ public partial class MainViewModel : ViewModelBase
             return;
         }
 
-        app.RequestedThemeVariant = IsDarkMode ? ThemeVariant.Light : ThemeVariant.Dark;
+        ThemeVariant theme = IsDarkMode ? ThemeVariant.Light : ThemeVariant.Dark;
+        app.RequestedThemeVariant = theme;
+        ThemePreference.Save(theme);
         OnPropertyChanged(nameof(IsDarkMode));
     }
 
@@ -710,4 +739,15 @@ public partial class MainViewModel : ViewModelBase
         _deckMainViewModel.Refresh();
         _navigation.Push(_deckMainViewModel);
     }
+}
+
+/// <summary>The sidebar sections of the main window.</summary>
+public enum AppSection
+{
+    Learn,
+    Decks,
+    Collections,
+    Import,
+    Export,
+    Account
 }

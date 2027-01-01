@@ -1,0 +1,139 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!--
+        Design tokens. Views use these keys (always through DynamicResource) instead of
+        literal colors, so light and dark mode stay in sync.
+
+        Ak*Brush         theme-aware: defined once for Dark and once for Light below.
+        AkOnPixel*Brush  fixed: for content drawn on the pixel-art frames (NinePatchBorder,
+                         NinePatchButton). Those assets are dark in both themes, so text and
+                         controls on them stay light in both themes too.
+    -->
+
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Dark">
+            <SolidColorBrush x:Key="AkAppBackgroundBrush" Color="#FF121420" />
+            <SolidColorBrush x:Key="AkSidebarBrush" Color="#FF171A28" />
+            <SolidColorBrush x:Key="AkSurfaceBrush" Color="#FF1D2131" />
+            <SolidColorBrush x:Key="AkSurfaceRaisedBrush" Color="#FF242939" />
+            <SolidColorBrush x:Key="AkSurfaceHoverBrush" Color="#FF2A2F42" />
+            <SolidColorBrush x:Key="AkInsetBrush" Color="#FF161926" />
+            <SolidColorBrush x:Key="AkBorderBrush" Color="#FF2B3044" />
+            <SolidColorBrush x:Key="AkBorderStrongBrush" Color="#FF3C4360" />
+
+            <SolidColorBrush x:Key="AkTextBrush" Color="#FFECEFF4" />
+            <SolidColorBrush x:Key="AkTextSecondaryBrush" Color="#FFA8B0BE" />
+            <SolidColorBrush x:Key="AkTextMutedBrush" Color="#FF7A8393" />
+
+            <SolidColorBrush x:Key="AkAccentBrush" Color="#FF8B6CF6" />
+            <SolidColorBrush x:Key="AkAccentHoverBrush" Color="#FF9D83F8" />
+            <SolidColorBrush x:Key="AkAccentPressedBrush" Color="#FF7655E8" />
+            <SolidColorBrush x:Key="AkOnAccentBrush" Color="#FFFFFFFF" />
+            <SolidColorBrush x:Key="AkAccentSoftBrush" Color="#2E8B6CF6" />
+            <SolidColorBrush x:Key="AkAccentSoftHoverBrush" Color="#408B6CF6" />
+            <SolidColorBrush x:Key="AkAccentTextBrush" Color="#FFB4A2FB" />
+            <LinearGradientBrush x:Key="AkAccentGradientBrush" StartPoint="0%,0%" EndPoint="100%,100%">
+                <GradientStop Color="#FF4F7CF0" Offset="0" />
+                <GradientStop Color="#FF8B5CF6" Offset="1" />
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="AkAccentGradientHoverBrush" StartPoint="0%,0%" EndPoint="100%,100%">
+                <GradientStop Color="#FF6790F4" Offset="0" />
+                <GradientStop Color="#FF9C75F8" Offset="1" />
+            </LinearGradientBrush>
+
+            <SolidColorBrush x:Key="AkSuccessBrush" Color="#FF49C085" />
+            <SolidColorBrush x:Key="AkSuccessHoverBrush" Color="#FF62CC97" />
+            <SolidColorBrush x:Key="AkSuccessSoftBrush" Color="#2649C085" />
+            <SolidColorBrush x:Key="AkDangerBrush" Color="#FFEF6470" />
+            <SolidColorBrush x:Key="AkDangerHoverBrush" Color="#FFF27F89" />
+            <SolidColorBrush x:Key="AkDangerSoftBrush" Color="#26EF6470" />
+            <SolidColorBrush x:Key="AkWarningBrush" Color="#FFF2B84B" />
+            <SolidColorBrush x:Key="AkWarningSoftBrush" Color="#26F2B84B" />
+            <SolidColorBrush x:Key="AkInfoBrush" Color="#FF5B9CF5" />
+            <SolidColorBrush x:Key="AkInfoSoftBrush" Color="#2E5B9CF5" />
+            <SolidColorBrush x:Key="AkGoldBrush" Color="#FFC9B2FF" />
+            <SolidColorBrush x:Key="AkGoldSoftBrush" Color="#2EB794FF" />
+
+            <SolidColorBrush x:Key="AkScrimBrush" Color="#B30A0C16" />
+            <SolidColorBrush x:Key="AkAvatarBrush" Color="#FF3F3A8C" />
+            <SolidColorBrush x:Key="AkOnAvatarBrush" Color="#FFEDEBFF" />
+        </ResourceDictionary>
+
+        <ResourceDictionary x:Key="Light">
+            <SolidColorBrush x:Key="AkAppBackgroundBrush" Color="#FFF4F5FB" />
+            <SolidColorBrush x:Key="AkSidebarBrush" Color="#FFEBEDF7" />
+            <SolidColorBrush x:Key="AkSurfaceBrush" Color="#FFFFFFFF" />
+            <SolidColorBrush x:Key="AkSurfaceRaisedBrush" Color="#FFFAFAFE" />
+            <SolidColorBrush x:Key="AkSurfaceHoverBrush" Color="#FFEFF0F8" />
+            <SolidColorBrush x:Key="AkInsetBrush" Color="#FFEEF0F7" />
+            <SolidColorBrush x:Key="AkBorderBrush" Color="#FFDFE2EE" />
+            <SolidColorBrush x:Key="AkBorderStrongBrush" Color="#FFC7CCDE" />
+
+            <SolidColorBrush x:Key="AkTextBrush" Color="#FF1C1F2E" />
+            <SolidColorBrush x:Key="AkTextSecondaryBrush" Color="#FF555B72" />
+            <SolidColorBrush x:Key="AkTextMutedBrush" Color="#FF8389A0" />
+
+            <SolidColorBrush x:Key="AkAccentBrush" Color="#FF6D4AE6" />
+            <SolidColorBrush x:Key="AkAccentHoverBrush" Color="#FF7C5CEC" />
+            <SolidColorBrush x:Key="AkAccentPressedBrush" Color="#FF5B38D4" />
+            <SolidColorBrush x:Key="AkOnAccentBrush" Color="#FFFFFFFF" />
+            <SolidColorBrush x:Key="AkAccentSoftBrush" Color="#1F6D4AE6" />
+            <SolidColorBrush x:Key="AkAccentSoftHoverBrush" Color="#2E6D4AE6" />
+            <SolidColorBrush x:Key="AkAccentTextBrush" Color="#FF5433C4" />
+            <LinearGradientBrush x:Key="AkAccentGradientBrush" StartPoint="0%,0%" EndPoint="100%,100%">
+                <GradientStop Color="#FF3F6FE6" Offset="0" />
+                <GradientStop Color="#FF7A4AE8" Offset="1" />
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="AkAccentGradientHoverBrush" StartPoint="0%,0%" EndPoint="100%,100%">
+                <GradientStop Color="#FF527FEC" Offset="0" />
+                <GradientStop Color="#FF8A5EEE" Offset="1" />
+            </LinearGradientBrush>
+
+            <SolidColorBrush x:Key="AkSuccessBrush" Color="#FF1E9A5C" />
+            <SolidColorBrush x:Key="AkSuccessHoverBrush" Color="#FF25AD69" />
+            <SolidColorBrush x:Key="AkSuccessSoftBrush" Color="#1F1E9A5C" />
+            <SolidColorBrush x:Key="AkDangerBrush" Color="#FFD43D4B" />
+            <SolidColorBrush x:Key="AkDangerHoverBrush" Color="#FFE04F5C" />
+            <SolidColorBrush x:Key="AkDangerSoftBrush" Color="#1AD43D4B" />
+            <SolidColorBrush x:Key="AkWarningBrush" Color="#FFB87A0A" />
+            <SolidColorBrush x:Key="AkWarningSoftBrush" Color="#1FE0A01E" />
+            <SolidColorBrush x:Key="AkInfoBrush" Color="#FF2567D6" />
+            <SolidColorBrush x:Key="AkInfoSoftBrush" Color="#1A2567D6" />
+            <SolidColorBrush x:Key="AkGoldBrush" Color="#FF7A3FD6" />
+            <SolidColorBrush x:Key="AkGoldSoftBrush" Color="#1F9B6CF0" />
+
+            <SolidColorBrush x:Key="AkScrimBrush" Color="#8C1C1F33" />
+            <SolidColorBrush x:Key="AkAvatarBrush" Color="#FF5B56C9" />
+            <SolidColorBrush x:Key="AkOnAvatarBrush" Color="#FFFFFFFF" />
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+
+    <!-- Content on the dark pixel-art frames: identical in both themes. -->
+    <SolidColorBrush x:Key="AkOnPixelBrush" Color="#FFF1F3F7" />
+    <SolidColorBrush x:Key="AkOnPixelMutedBrush" Color="#FFAAB2C0" />
+    <SolidColorBrush x:Key="AkPixelControlBrush" Color="#1FFFFFFF" />
+    <SolidColorBrush x:Key="AkPixelControlHoverBrush" Color="#33FFFFFF" />
+    <SolidColorBrush x:Key="AkPixelControlPressedBrush" Color="#14FFFFFF" />
+    <SolidColorBrush x:Key="AkPixelControlBorderBrush" Color="#29FFFFFF" />
+    <SolidColorBrush x:Key="AkPixelInsetBrush" Color="#33000000" />
+    <SolidColorBrush x:Key="AkPixelDividerBrush" Color="#24FFFFFF" />
+    <SolidColorBrush x:Key="AkPixelSuccessBrush" Color="#FF55C98E" />
+    <SolidColorBrush x:Key="AkPixelInfoBrush" Color="#FF67B2F2" />
+    <SolidColorBrush x:Key="AkPixelDangerBrush" Color="#FFF0717C" />
+    <SolidColorBrush x:Key="AkPixelGoldBrush" Color="#FFC9B2FF" />
+    <SolidColorBrush x:Key="AkPixelDayBrush" Color="#FF2F353F" />
+    <SolidColorBrush x:Key="AkPixelFlameBrush" Color="#FF3B2A6E" />
+    <SolidColorBrush x:Key="AkPixelFlameBorderBrush" Color="#FF8B6CF6" />
+    <SolidColorBrush x:Key="AkPixelFrozenBrush" Color="#FF1D3D5A" />
+    <SolidColorBrush x:Key="AkPixelFrozenBorderBrush" Color="#FF4A95CC" />
+    <SolidColorBrush x:Key="AkPixelTodayBrush" Color="#FF5B9CF5" />
+
+    <!-- Game mode colors. -->
+    <SolidColorBrush x:Key="AkStandardBrush" Color="#FF8B6CF6" />
+    <SolidColorBrush x:Key="AkMatchingBrush" Color="#FF3D8FE0" />
+    <SolidColorBrush x:Key="AkHardBrush" Color="#FFD2436F" />
+
+    <CornerRadius x:Key="AkRadiusSmall">6</CornerRadius>
+    <CornerRadius x:Key="AkRadius">10</CornerRadius>
+    <CornerRadius x:Key="AkRadiusLarge">16</CornerRadius>
+</ResourceDictionary>

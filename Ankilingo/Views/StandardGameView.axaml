@@ -3,178 +3,217 @@
              xmlns:vm="using:Ankilingo.ViewModels"
              xmlns:views="using:Ankilingo.Views"
              x:Class="Ankilingo.Views.StandardGameView"
-             x:DataType="vm:StandardGameViewModel">
+             x:DataType="vm:StandardGameViewModel"
+             Classes="page">
 
     <Design.DataContext>
         <vm:StandardGameViewModel />
     </Design.DataContext>
 
-    <DockPanel Margin="24">
-        <Grid DockPanel.Dock="Top"
-              ColumnDefinitions="Auto,*,Auto"
-              Margin="0,0,0,16">
-            <Button Grid.Column="0" Content="← Learning" Command="{Binding GoBackCommand}" />
-            <Border Grid.Column="1"
-                    Width="112"
-                    Height="112"
-                    Padding="8"
-                    HorizontalAlignment="Center"
-                    CornerRadius="28"
-                    ClipToBounds="True"
-                    Background="#FF22262D"
-                    BorderBrush="#FFFFB74D"
-                    BorderThickness="1">
+    <UserControl.Styles>
+        <!-- Answer buttons: colored by their fixed order Reset, Hard, Good, Easy (keys 1-4). -->
+        <Style Selector="ContentPresenter:nth-child(1) > Button.answer">
+            <Setter Property="Background" Value="{DynamicResource AkDangerSoftBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AkDangerBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource AkDangerBrush}" />
+        </Style>
+        <Style Selector="ContentPresenter:nth-child(2) > Button.answer">
+            <Setter Property="Background" Value="{DynamicResource AkAccentSoftBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AkAccentBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource AkAccentTextBrush}" />
+        </Style>
+        <Style Selector="ContentPresenter:nth-child(3) > Button.answer">
+            <Setter Property="Background" Value="{DynamicResource AkSuccessSoftBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AkSuccessBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource AkSuccessBrush}" />
+        </Style>
+        <Style Selector="ContentPresenter:nth-child(4) > Button.answer">
+            <Setter Property="Background" Value="{DynamicResource AkInfoSoftBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AkInfoBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource AkInfoBrush}" />
+        </Style>
+        <Style Selector="ContentPresenter:nth-child(1) TextBlock.keyHint"><Setter Property="Text" Value="1" /></Style>
+        <Style Selector="ContentPresenter:nth-child(2) TextBlock.keyHint"><Setter Property="Text" Value="2" /></Style>
+        <Style Selector="ContentPresenter:nth-child(3) TextBlock.keyHint"><Setter Property="Text" Value="3" /></Style>
+        <Style Selector="ContentPresenter:nth-child(4) TextBlock.keyHint"><Setter Property="Text" Value="4" /></Style>
+
+    </UserControl.Styles>
+
+    <DockPanel Margin="32,22,32,24">
+        <!-- Session bar -->
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="20" Margin="0,0,0,12">
+            <Button Grid.Column="0" Classes="ghost" Command="{Binding GoBackCommand}" VerticalAlignment="Center"
+                    ToolTip.Tip="End the session (progress is kept)">
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                    <PathIcon Data="{StaticResource IconBack}" />
+                    <TextBlock Text="Learn" />
+                </StackPanel>
+            </Button>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12"
+                        HorizontalAlignment="Center" VerticalAlignment="Center">
                 <Image Source="avares://Ankilingo/Assets/Icons/std_game.png"
-                       Width="96"
-                       Height="96"
-                       Stretch="Uniform"
+                       Width="32" Height="32"
                        RenderOptions.BitmapInterpolationMode="None"
                        RenderOptions.EdgeMode="Aliased" />
-            </Border>
-            <Border Grid.Column="2" Width="96" />
-        </Grid>
-
-        <StackPanel Spacing="16"
-                    HorizontalAlignment="Center"
-                    VerticalAlignment="Center">
-            <StackPanel Orientation="Horizontal"
-                        Spacing="10"
-                        IsVisible="{Binding ShowQueueStatus}"
-                        HorizontalAlignment="Center">
-                <TextBlock Text="{Binding ReviewCount}"
-                           Foreground="#FF4CAF50"
-                           FontWeight="SemiBold" />
-                <TextBlock Text="{Binding UntouchedCount}"
-                           Foreground="#FF3498DB"
-                           FontWeight="SemiBold" />
-                <TextBlock Text="{Binding LearningCount}"
-                           Foreground="#FFE74C3C"
-                           FontWeight="SemiBold" />
+                <ProgressBar Classes="smooth"
+                             Width="360"
+                             Minimum="0" Maximum="100"
+                             Value="{Binding ProgressPercent}"
+                             Foreground="{DynamicResource AkStandardBrush}"
+                             VerticalAlignment="Center" />
+                <TextBlock Classes="caption"
+                           Text="{Binding ProgressText}"
+                           FontWeight="SemiBold"
+                           VerticalAlignment="Center" />
             </StackPanel>
 
-            <Grid ColumnDefinitions="*,Auto"
-                  Width="560">
-                <ProgressBar Grid.Column="0"
-                             Minimum="0"
-                             Maximum="100"
-                             Value="{Binding ProgressPercent}"
-                             VerticalAlignment="Center" />
-                <TextBlock Grid.Column="1"
-                           Text="{Binding ProgressText}"
-                           Margin="8,0,0,0"
-                           VerticalAlignment="Center"
-                           Opacity="0.8" />
-            </Grid>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6"
+                        IsVisible="{Binding ShowQueueStatus}" VerticalAlignment="Center">
+                <Border Classes="chip success" ToolTip.Tip="Reviews left">
+                    <TextBlock Text="{Binding ReviewCount}" />
+                </Border>
+                <Border Classes="chip info" ToolTip.Tip="New cards left">
+                    <TextBlock Text="{Binding UntouchedCount}" />
+                </Border>
+                <Border Classes="chip danger" ToolTip.Tip="Cards in learning">
+                    <TextBlock Text="{Binding LearningCount}" />
+                </Border>
+            </StackPanel>
+        </Grid>
 
-            <views:NinePatchBorder Padding="24"
-                                   Width="560"
-                                   Height="340">
-                <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12">
-                    <StackPanel Grid.Row="0" Spacing="8">
-                        <TextBlock Text="Front"
-                                   FontSize="12"
-                                   Opacity="0.6" />
-                        <ScrollViewer MaxHeight="110"
+        <!-- Card and answers -->
+        <StackPanel Spacing="22" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,40">
+            <views:NinePatchBorder Padding="30,26" Width="640" Height="380">
+                <Grid RowDefinitions="Auto,Auto,*" RowSpacing="14">
+                    <Grid Grid.Row="0" ColumnDefinitions="40,*,40">
+                        <ScrollViewer Grid.Column="1"
+                                      MaxHeight="130"
                                       VerticalScrollBarVisibility="Auto"
                                       HorizontalScrollBarVisibility="Disabled">
                             <TextBlock Text="{Binding Frontside}"
-                                       FontSize="22"
+                                       FontSize="26"
+                                       FontWeight="SemiBold"
                                        TextWrapping="Wrap"
                                        TextAlignment="Center" />
                         </ScrollViewer>
-                    </StackPanel>
 
-                    <Button Grid.Row="0"
-                            Content="☰"
-                            FontSize="20"
-                            Width="40"
-                            Height="40"
-                            Padding="0"
-                            Background="Transparent"
-                            BorderBrush="Transparent"
-                            BorderThickness="0"
-                            HorizontalAlignment="Right"
-                            VerticalAlignment="Top"
-                            HorizontalContentAlignment="Center"
-                            VerticalContentAlignment="Center"
-                            ToolTip.Tip="Card actions">
-                        <Button.Flyout>
-                            <MenuFlyout Placement="BottomEdgeAlignedRight">
-                                <MenuItem Header="Edit Note" InputGesture="N" Click="OnEditNoteClick" />
-                                <MenuItem Header="Delete Note" Click="OnDeleteNoteClick" />
-                            </MenuFlyout>
-                        </Button.Flyout>
-                    </Button>
-
-                    <Grid Grid.Row="1">
-                        <Button Content="Show answer"
-                                Command="{Binding ShowAnswerCommand}"
-                                IsVisible="{Binding !IsAnswerVisible}"
-                                HorizontalAlignment="Center"
-                                VerticalAlignment="Center"
-                                Padding="16,8" />
-
-                        <ScrollViewer x:Name="AnswerContent"
-                                      IsVisible="{Binding IsAnswerVisible}"
-                                      VerticalScrollBarVisibility="Auto"
-                                      HorizontalScrollBarVisibility="Disabled"
-                                      VerticalContentAlignment="Center">
-                            <StackPanel Spacing="8">
-                                <TextBlock Text="Back"
-                                           FontSize="12"
-                                           Opacity="0.6" />
-                                <TextBlock Text="{Binding Backside}"
-                                           FontSize="20"
-                                           TextWrapping="Wrap"
-                                           TextAlignment="Center" />
-                                <Border IsVisible="{Binding HasNotes}"
-                                        Height="1"
-                                        Background="Gray"
-                                        Opacity="0.4"
-                                        Margin="0,4" />
-                                <StackPanel IsVisible="{Binding HasNotes}" Spacing="8">
-                                    <TextBlock Text="Notes"
-                                               FontSize="12"
-                                               Opacity="0.6" />
-                                    <TextBlock Text="{Binding Notes}"
-                                               FontSize="20"
-                                               TextWrapping="Wrap"
-                                               TextAlignment="Center" />
-                                </StackPanel>
-                            </StackPanel>
-                        </ScrollViewer>
+                        <Button Grid.Column="2"
+                                Classes="icon pixel"
+                                BorderThickness="0"
+                                Background="Transparent"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Top"
+                                Margin="0,-6,-10,0"
+                                ToolTip.Tip="Card actions">
+                            <Button.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                    <MenuItem Header="Edit note" InputGesture="N" Click="OnEditNoteClick">
+                                        <MenuItem.Icon>
+                                            <PathIcon Data="{StaticResource IconEdit}" Width="14" Height="14" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="Delete note" Click="OnDeleteNoteClick">
+                                        <MenuItem.Icon>
+                                            <PathIcon Data="{StaticResource IconDelete}" Width="14" Height="14" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                </MenuFlyout>
+                            </Button.Flyout>
+                            <PathIcon Data="{StaticResource IconMore}" />
+                        </Button>
                     </Grid>
 
-                    <ItemsControl x:Name="AnswerOptionsControl"
+                    <Border Grid.Row="1"
+                            Height="1"
+                            Background="{DynamicResource AkPixelDividerBrush}"
+                            Margin="40,0" />
+
+                    <ScrollViewer x:Name="AnswerContent"
                                   Grid.Row="2"
-                                  ItemsSource="{Binding AnswerOptions}"
-                                  HorizontalAlignment="Center"
-                                  IsVisible="{Binding IsAnswerVisible}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel Orientation="Horizontal" Spacing="8" />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:AnswerOption">
-                                <Button Command="{Binding Command}"
-                                        MinWidth="104"
-                                        HorizontalContentAlignment="Center"
-                                        Padding="12,6">
-                                    <StackPanel Spacing="2" HorizontalAlignment="Center">
-                                        <TextBlock Text="{Binding Label}"
-                                                   HorizontalAlignment="Center" />
-                                        <TextBlock Text="{Binding IntervalText}"
-                                                   FontSize="11"
-                                                   Opacity="0.7"
-                                                   HorizontalAlignment="Center" />
-                                    </StackPanel>
-                                </Button>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                                  IsVisible="{Binding IsAnswerVisible}"
+                                  VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled"
+                                  VerticalContentAlignment="Center">
+                        <StackPanel Spacing="12">
+                            <TextBlock Text="{Binding Backside}"
+                                       FontSize="22"
+                                       TextWrapping="Wrap"
+                                       TextAlignment="Center" />
+                            <Border Classes="pixelInset"
+                                    IsVisible="{Binding HasNotes}"
+                                    Padding="14,10"
+                                    HorizontalAlignment="Center"
+                                    MaxWidth="520">
+                                <TextBlock Classes="onPixelMuted"
+                                           Text="{Binding Notes}"
+                                           FontSize="15"
+                                           FontStyle="Italic"
+                                           TextWrapping="Wrap"
+                                           TextAlignment="Center" />
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <TextBlock Grid.Row="2"
+                               Classes="onPixelMuted"
+                               Text="Think of the answer, then reveal it."
+                               FontSize="14"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               IsVisible="{Binding !IsAnswerVisible}" />
                 </Grid>
             </views:NinePatchBorder>
+
+            <Panel Height="72">
+                <Button Classes="primary"
+                        Command="{Binding ShowAnswerCommand}"
+                        IsVisible="{Binding !IsAnswerVisible}"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        MinWidth="240"
+                        Padding="20,12"
+                        CornerRadius="12">
+                    <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center">
+                        <TextBlock Text="Show answer" FontSize="15" VerticalAlignment="Center" />
+                        <Border CornerRadius="5" Padding="6,1" Background="#22000000">
+                            <TextBlock Text="Space" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </Border>
+                    </StackPanel>
+                </Button>
+
+                <!-- Padding leaves room for the buttons to lift on hover without being clipped. -->
+                <ItemsControl x:Name="AnswerOptionsControl"
+                              ItemsSource="{Binding AnswerOptions}"
+                              Padding="0,6"
+                              ClipToBounds="False"
+                              HorizontalAlignment="Center"
+                              VerticalAlignment="Center"
+                              IsVisible="{Binding IsAnswerVisible}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="10" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:AnswerOption">
+                            <Button Classes="answer" Command="{Binding Command}">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <StackPanel Grid.Column="0" Spacing="1">
+                                        <TextBlock Classes="answerLabel" Text="{Binding Label}" />
+                                        <TextBlock Text="{Binding IntervalText}"
+                                                   FontSize="12"
+                                                   Opacity="0.8" />
+                                    </StackPanel>
+                                    <Border Grid.Column="1" Classes="keycap" VerticalAlignment="Center">
+                                        <TextBlock Classes="keyHint" />
+                                    </Border>
+                                </Grid>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Panel>
         </StackPanel>
     </DockPanel>
 </UserControl>

@@ -2,36 +2,42 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Ankilingo.ViewModels"
              x:Class="Ankilingo.Views.RegisterView"
-             x:DataType="vm:RegisterViewModel">
+             x:DataType="vm:RegisterViewModel"
+             Background="{DynamicResource AkAppBackgroundBrush}"
+             Classes="page">
 
     <Design.DataContext>
         <vm:RegisterViewModel />
     </Design.DataContext>
 
-    <Border Background="#FF202020"
-            BorderBrush="Gray"
-            BorderThickness="1"
-            CornerRadius="8"
-            Padding="24"
-            Width="360"
+    <Border Classes="card"
+            Padding="32"
+            Width="400"
             HorizontalAlignment="Center"
-            VerticalAlignment="Center">
-        <StackPanel Spacing="12">
-            <TextBlock Text="Welcome to Ankilingo!"
-                       FontSize="22"
-                       FontWeight="Bold" />
-            <TextBlock Text="Your cozy place to learn cards and level up your language skills. Pick a name to create your account and get started."
-                       TextWrapping="Wrap"
-                       Opacity="0.75" />
+            VerticalAlignment="Center"
+            BoxShadow="0 16 48 0 #33000000">
+        <StackPanel Spacing="14">
+            <Image Source="avares://Ankilingo/Assets/Icons/std_game.png"
+                   Width="72" Height="72"
+                   HorizontalAlignment="Left"
+                   RenderOptions.BitmapInterpolationMode="None"
+                   RenderOptions.EdgeMode="Aliased" />
+            <TextBlock Classes="pageTitle" Text="Welcome to Ankilingo!" />
+            <TextBlock Classes="pageSubtitle"
+                       Text="Your cozy place to learn cards and level up your language skills. Pick a name to create your account and get started." />
             <TextBox PlaceholderText="What should we call you?"
-                     Text="{Binding Name}" />
-            <TextBlock Text="{Binding ErrorMessage}"
-                       Foreground="IndianRed"
+                     Text="{Binding Name}"
+                     Margin="0,6,0,0" />
+            <TextBlock Classes="error"
+                       Text="{Binding ErrorMessage}"
                        IsVisible="{Binding HasError}" />
-            <Button Content="Register"
+            <Button Classes="primary"
+                    Content="Get started"
                     Command="{Binding RegisterCommand}"
+                    IsDefault="True"
                     HorizontalAlignment="Stretch"
-                    HorizontalContentAlignment="Center" />
+                    HorizontalContentAlignment="Center"
+                    Padding="14,11" />
         </StackPanel>
     </Border>
 </UserControl>

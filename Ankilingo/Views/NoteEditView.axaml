@@ -2,103 +2,127 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Ankilingo.ViewModels"
              x:Class="Ankilingo.Views.NoteEditView"
-             x:DataType="vm:NoteEditViewModel">
+             x:DataType="vm:NoteEditViewModel"
+             Classes="page">
 
     <Design.DataContext>
         <vm:NoteEditViewModel />
     </Design.DataContext>
 
-    <Grid HorizontalAlignment="Center" VerticalAlignment="Stretch" Margin="24"
-          MinWidth="720" MinHeight="480" MaxWidth="760"
-          RowDefinitions="Auto,Auto,*">
-        <DockPanel Grid.Row="0" Margin="0,0,0,14">
-            <StackPanel Orientation="Horizontal" Spacing="14">
-                <Button Content="← Back" Command="{Binding BackCommand}" VerticalAlignment="Center" />
-                <TextBlock Text="{Binding Title}" FontSize="24" FontWeight="Bold" VerticalAlignment="Center" />
-            </StackPanel>
-            <Button DockPanel.Dock="Right"
-                    Content="Create"
-                    Command="{Binding CreateCommand}"
-                    IsVisible="{Binding IsCreating}"
-                    HorizontalAlignment="Right"
-                    VerticalAlignment="Center" />
-        </DockPanel>
-
-        <StackPanel Grid.Row="1" Spacing="10" Margin="0,0,0,14">
-            <StackPanel Orientation="Horizontal" Spacing="6">
-                <TextBlock Text="Deck:" FontSize="12" Opacity="0.7" VerticalAlignment="Center" />
-                <ComboBox ItemsSource="{Binding AvailableDecks}"
-                          SelectedItem="{Binding SelectedDeck, Mode=TwoWay}"
-                          MinWidth="240"
-                          VerticalAlignment="Center">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate x:DataType="vm:DeckOption">
-                            <TextBlock Text="{Binding DisplayName}" />
-                        </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
-            </StackPanel>
-
-            <StackPanel Orientation="Horizontal" Spacing="12">
-                <TextBlock Text="Type:" FontSize="12" Opacity="0.7" VerticalAlignment="Center" />
-                <RadioButton GroupName="NoteType"
-                             Content="Simple"
-                             IsChecked="{Binding IsSimpleType, Mode=TwoWay}" />
-                <RadioButton GroupName="NoteType"
-                             Content="Both directions"
-                             IsChecked="{Binding IsBothDirectionsType, Mode=TwoWay}" />
-            </StackPanel>
-
-            <TextBlock Text="{Binding ErrorMessage}"
-                       IsVisible="{Binding HasError}"
-                       Foreground="#FFE06C6C"
-                       FontSize="13"
-                       TextWrapping="Wrap" />
-
-            <TextBlock x:Name="ConfirmationText"
-                       Text="{Binding ConfirmationMessage}"
-                       Foreground="#FF4CAF50"
-                       FontSize="13"
-                       FontWeight="SemiBold"
-                       Opacity="0"
-                       IsHitTestVisible="False">
-                <TextBlock.Transitions>
-                    <Transitions>
-                        <DoubleTransition Property="Opacity" Duration="0:0:0.6" />
-                    </Transitions>
-                </TextBlock.Transitions>
-            </TextBlock>
-        </StackPanel>
-
-        <Border Grid.Row="2" Background="#FF282C34" BorderBrush="#FF3A404B" BorderThickness="1"
-                CornerRadius="10" Padding="20">
-            <ScrollViewer VerticalScrollBarVisibility="Auto">
-                <StackPanel Spacing="16">
-                    <StackPanel Spacing="6">
-                        <TextBlock Text="Front" FontSize="12" Opacity="0.7" />
-                        <TextBox Text="{Binding Frontside, Mode=TwoWay}"
-                                 AcceptsReturn="True"
-                                 TextWrapping="Wrap"
-                                 MinHeight="80" />
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="40,24,40,140" MaxWidth="760" Spacing="22">
+            <StackPanel Spacing="10">
+                <Button Classes="ghost" Command="{Binding BackCommand}" HorizontalAlignment="Left" Margin="-8,0,0,0">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <PathIcon Data="{StaticResource IconBack}" />
+                        <TextBlock Text="Back" />
                     </StackPanel>
-
-                    <StackPanel Spacing="6">
-                        <TextBlock Text="Back" FontSize="12" Opacity="0.7" />
-                        <TextBox Text="{Binding Backside, Mode=TwoWay}"
-                                 AcceptsReturn="True"
-                                 TextWrapping="Wrap"
-                                 MinHeight="80" />
+                </Button>
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="4">
+                        <TextBlock Classes="pageTitle" Text="{Binding Title}" />
+                        <TextBlock Classes="pageSubtitle"
+                                   Text="Changes are saved when you go back."
+                                   IsVisible="{Binding !IsCreating}" />
+                        <TextBlock Classes="pageSubtitle"
+                                   Text="Fill in both sides, then create the note. You can keep adding more."
+                                   IsVisible="{Binding IsCreating}" />
                     </StackPanel>
+                    <Button Grid.Column="1"
+                            Classes="primary"
+                            Command="{Binding CreateCommand}"
+                            IsVisible="{Binding IsCreating}"
+                            VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <PathIcon Data="{StaticResource IconAdd}" Width="14" Height="14" />
+                            <TextBlock Text="Create note" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </StackPanel>
+
+            <Border Classes="callout danger" IsVisible="{Binding HasError}">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                    <PathIcon Data="{StaticResource IconWarning}" Width="16" Height="16"
+                              Foreground="{DynamicResource AkDangerBrush}" VerticalAlignment="Top" />
+                    <TextBlock Grid.Column="1" Classes="error" Text="{Binding ErrorMessage}" />
+                </Grid>
+            </Border>
+
+            <Border Classes="card">
+                <StackPanel Spacing="18">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="24">
+                        <StackPanel Grid.Column="0" Spacing="6">
+                            <TextBlock Classes="label" Text="Deck" />
+                            <ComboBox ItemsSource="{Binding AvailableDecks}"
+                                      SelectedItem="{Binding SelectedDeck, Mode=TwoWay}"
+                                      HorizontalAlignment="Stretch">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:DeckOption">
+                                        <TextBlock Text="{Binding DisplayName}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="6">
+                            <TextBlock Classes="label" Text="Cards to create" />
+                            <StackPanel Orientation="Horizontal" Spacing="16" Height="36">
+                                <RadioButton GroupName="NoteType"
+                                             Content="Front → back"
+                                             IsChecked="{Binding IsSimpleType, Mode=TwoWay}" />
+                                <RadioButton GroupName="NoteType"
+                                             Content="Both directions"
+                                             IsChecked="{Binding IsBothDirectionsType, Mode=TwoWay}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+
+                    <Border Classes="divider" />
+
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+                        <StackPanel Grid.Column="0" Spacing="6">
+                            <TextBlock Classes="label" Text="Front" />
+                            <TextBox Text="{Binding Frontside, Mode=TwoWay}"
+                                     AcceptsReturn="True"
+                                     TextWrapping="Wrap"
+                                     FontSize="15"
+                                     MinHeight="110" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="6">
+                            <TextBlock Classes="label" Text="Back" />
+                            <TextBox Text="{Binding Backside, Mode=TwoWay}"
+                                     AcceptsReturn="True"
+                                     TextWrapping="Wrap"
+                                     FontSize="15"
+                                     MinHeight="110" />
+                        </StackPanel>
+                    </Grid>
 
                     <StackPanel Spacing="6">
-                        <TextBlock Text="Notes" FontSize="12" Opacity="0.7" />
+                        <TextBlock Classes="label" Text="Notes (optional)" />
                         <TextBox Text="{Binding Notes, Mode=TwoWay}"
                                  AcceptsReturn="True"
                                  TextWrapping="Wrap"
-                                 MinHeight="100" />
+                                 PlaceholderText="Mnemonics, example sentences, grammar hints…"
+                                 MinHeight="90" />
                     </StackPanel>
+
+                    <!-- Flashes after a note was created. -->
+                    <TextBlock x:Name="ConfirmationText"
+                               Text="{Binding ConfirmationMessage}"
+                               Foreground="{DynamicResource AkSuccessBrush}"
+                               FontSize="13"
+                               FontWeight="SemiBold"
+                               Opacity="0"
+                               IsHitTestVisible="False">
+                        <TextBlock.Transitions>
+                            <Transitions>
+                                <DoubleTransition Property="Opacity" Duration="0:0:0.6" />
+                            </Transitions>
+                        </TextBlock.Transitions>
+                    </TextBlock>
                 </StackPanel>
-            </ScrollViewer>
-        </Border>
-    </Grid>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
 </UserControl>

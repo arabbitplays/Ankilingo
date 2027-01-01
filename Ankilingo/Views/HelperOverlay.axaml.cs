@@ -76,9 +76,7 @@ public partial class HelperOverlay : UserControl
         if (_hostWindow == null)
             return;
 
-        var windowWidth = _hostWindow.Bounds.Width;
-        Width = windowWidth * 0.3;
-        Margin = new Thickness(windowWidth * 0.2, 0, 0, 0);
+        Width = Math.Clamp(_hostWindow.Bounds.Width * 0.34, 340, 460);
     }
 
     private void OnHelperShown(Helper? helper)
@@ -91,12 +89,15 @@ public partial class HelperOverlay : UserControl
         if (helper == null)
         {
             IsVisible = false;
+            Root.Classes.Remove("shown");
             return;
         }
 
         helper.StateChanged += Render;
         Render();
         IsVisible = true;
+        // Adding the class plays the entrance animation.
+        Root.Classes.Add("shown");
     }
 
     private void Render()

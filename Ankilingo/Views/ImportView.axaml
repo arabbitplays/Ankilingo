@@ -2,72 +2,164 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Ankilingo.ViewModels"
              x:Class="Ankilingo.Views.ImportView"
-             x:DataType="vm:ImportViewModel">
+             x:DataType="vm:ImportViewModel"
+             Classes="page">
 
     <Design.DataContext>
         <vm:ImportViewModel />
     </Design.DataContext>
 
-    <Grid HorizontalAlignment="Center" VerticalAlignment="Stretch" Margin="24" MaxWidth="760"
-          RowDefinitions="Auto,*">
-        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="14" Margin="0,0,0,18">
-            <Button Content="← Learning" Command="{Binding CancelCommand}" VerticalAlignment="Center" />
-            <TextBlock Text="Import notes" FontSize="24" FontWeight="Bold" VerticalAlignment="Center" />
+    <UserControl.Styles>
+        <Style Selector="Border.stepDot">
+            <Setter Property="Width" Value="26" />
+            <Setter Property="Height" Value="26" />
+            <Setter Property="CornerRadius" Value="13" />
+            <Setter Property="Background" Value="{DynamicResource AkInsetBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AkBorderStrongBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource AkTextSecondaryBrush}" />
+        </Style>
+        <Style Selector="Border.stepDot.active">
+            <Setter Property="Background" Value="{DynamicResource AkAccentGradientBrush}" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource AkOnAccentBrush}" />
+        </Style>
+        <Style Selector="Border.stepDot > TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="TextBlock.stepLabel">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource AkTextMutedBrush}" />
+        </Style>
+        <Style Selector="TextBlock.stepLabel.active">
+            <Setter Property="Foreground" Value="{DynamicResource AkTextBrush}" />
+        </Style>
+        <Style Selector="Border.stepLine">
+            <Setter Property="Height" Value="1" />
+            <Setter Property="Width" Value="36" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Background" Value="{DynamicResource AkBorderStrongBrush}" />
+        </Style>
+        <!-- Each step's content fades in when it becomes visible. -->
+        <Style Selector="StackPanel.step[IsVisible=True]">
+            <Style.Animations>
+                <Animation Duration="0:0:0.25" Easing="CubicEaseOut" FillMode="Forward">
+                    <KeyFrame Cue="0%">
+                        <Setter Property="Opacity" Value="0" />
+                        <Setter Property="TranslateTransform.X" Value="12" />
+                    </KeyFrame>
+                    <KeyFrame Cue="100%">
+                        <Setter Property="Opacity" Value="1" />
+                        <Setter Property="TranslateTransform.X" Value="0" />
+                    </KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+    </UserControl.Styles>
+
+    <DockPanel Margin="40,32,40,24" MaxWidth="820">
+        <StackPanel DockPanel.Dock="Top" Spacing="16" Margin="0,0,0,22">
+            <StackPanel Spacing="4">
+                <TextBlock Classes="pageTitle" Text="Import notes" />
+                <TextBlock Classes="pageSubtitle" Text="Bring in an Anki package or a CSV file into the current collection." />
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" Spacing="10">
+                <Border Classes="stepDot" Classes.active="{Binding IsFileStep}"><TextBlock Text="1" /></Border>
+                <TextBlock Classes="stepLabel" Classes.active="{Binding IsFileStep}" Text="Choose file" />
+                <Border Classes="stepLine" />
+                <Border Classes="stepDot" Classes.active="{Binding IsMappingStep}"><TextBlock Text="2" /></Border>
+                <TextBlock Classes="stepLabel" Classes.active="{Binding IsMappingStep}" Text="Map fields" />
+                <Border Classes="stepLine" />
+                <Border Classes="stepDot" Classes.active="{Binding IsSummaryStep}"><TextBlock Text="3" /></Border>
+                <TextBlock Classes="stepLabel" Classes.active="{Binding IsSummaryStep}" Text="Review" />
+            </StackPanel>
         </StackPanel>
 
-        <Border Grid.Row="1" Background="#FF282C34" BorderBrush="#FF3A404B" BorderThickness="1"
-                CornerRadius="10" Padding="20">
-            <Grid RowDefinitions="Auto,*,Auto" RowSpacing="16">
-                <StackPanel Grid.Row="0" Spacing="6">
-                    <TextBlock Text="{Binding StepHeading}" FontSize="19" FontWeight="Bold" />
-                    <TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap" Opacity="0.78" />
+        <Border Classes="card" Margin="0,0,0,120" VerticalAlignment="Top">
+            <Grid RowDefinitions="Auto,*,Auto" RowSpacing="18">
+                <StackPanel Grid.Row="0" Spacing="4">
+                    <TextBlock Classes="h2" Text="{Binding StepHeading}" />
+                    <TextBlock Classes="secondary"
+                               Text="{Binding StatusMessage}"
+                               TextWrapping="Wrap"
+                               IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 </StackPanel>
 
                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
                     <StackPanel Spacing="14">
-                        <StackPanel IsVisible="{Binding IsFileStep}" Spacing="14">
-                            <TextBlock Text="Choose an Anki package (.apkg) and map its fields in the next step, or a CSV file as written by the CSV export. CSV rows with the ID of an existing note update that note and keep its progress; rows without an ID become new notes."
+                        <StackPanel Classes="step" IsVisible="{Binding IsFileStep}" Spacing="14">
+                            <TextBlock Classes="secondary"
+                                       Text="Choose an Anki package (.apkg) and map its fields in the next step, or a CSV file as written by the CSV export. CSV rows with the ID of an existing note update that note and keep its progress; rows without an ID become new notes."
                                        TextWrapping="Wrap" />
-                            <Button Content="Choose .apkg or .csv file..." Click="PickFile_Click"
-                                    HorizontalAlignment="Left" IsEnabled="{Binding !IsBusy}" />
-                            <Border IsVisible="{Binding HasLoadedFile}"
-                                    Background="#FF22262D" BorderBrush="#FF3A404B" BorderThickness="1"
-                                    CornerRadius="8" Padding="14">
-                                <StackPanel Spacing="5">
-                                    <TextBlock Text="{Binding LoadedFileName}" FontWeight="SemiBold" />
-                                    <TextBlock Text="{Binding SourceSummary}" TextWrapping="Wrap" />
+                            <Button Classes="secondary"
+                                    Click="PickFile_Click"
+                                    HorizontalAlignment="Left"
+                                    IsEnabled="{Binding !IsBusy}">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <PathIcon Data="{StaticResource IconFile}" Width="16" Height="16" />
+                                    <TextBlock Text="Choose .apkg or .csv file…" />
                                 </StackPanel>
+                            </Button>
+                            <Border Classes="inset" IsVisible="{Binding HasLoadedFile}">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                    <Border Width="36" Height="36" CornerRadius="10"
+                                            Background="{DynamicResource AkSuccessSoftBrush}" VerticalAlignment="Top">
+                                        <PathIcon Data="{StaticResource IconCheck}" Width="16" Height="16"
+                                                  Foreground="{DynamicResource AkSuccessBrush}" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Spacing="3">
+                                        <TextBlock Text="{Binding LoadedFileName}" FontWeight="SemiBold" />
+                                        <TextBlock Classes="secondary" Text="{Binding SourceSummary}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Grid>
                             </Border>
                         </StackPanel>
 
-                        <StackPanel IsVisible="{Binding IsMappingStep}" Spacing="12">
-                            <TextBlock Text="Choose which fields become the Ankilingo front, back and optional notes, and whether each note has one or two directions."
-                                       TextWrapping="Wrap" Opacity="0.78" />
+                        <StackPanel Classes="step" IsVisible="{Binding IsMappingStep}" Spacing="12">
+                            <TextBlock Classes="secondary"
+                                       Text="Choose which fields become the Ankilingo front, back and optional notes, and whether each note has one or two directions."
+                                       TextWrapping="Wrap" />
                             <ItemsControl ItemsSource="{Binding Models}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Spacing="10" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border BorderBrush="#FF3A404B" BorderThickness="0,0,0,1" Padding="0,10">
-                                            <StackPanel Spacing="8">
-                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
-                                                <TextBlock IsVisible="{Binding IsClozeModel}"
+                                        <Border Classes="inset">
+                                            <StackPanel Spacing="10">
+                                                <TextBlock Classes="h3" Text="{Binding Name}" />
+                                                <TextBlock Classes="caption"
+                                                           IsVisible="{Binding IsClozeModel}"
                                                            Text="Lückentext is mapped automatically: first line to front, remaining lines to back."
-                                                           TextWrapping="Wrap" Opacity="0.78" />
+                                                           TextWrapping="Wrap" />
                                                 <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto,Auto"
-                                                      ColumnSpacing="10" RowSpacing="8">
-                                                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Front" VerticalAlignment="Center" />
+                                                      ColumnSpacing="12" RowSpacing="8">
+                                                    <TextBlock Grid.Row="0" Grid.Column="0" Classes="label" Text="Front" VerticalAlignment="Center" />
                                                     <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding FieldNames}"
+                                                              HorizontalAlignment="Stretch"
                                                               SelectedItem="{Binding FrontField, Mode=TwoWay}"
                                                               IsEnabled="{Binding !IsClozeModel}" />
-                                                    <TextBlock Grid.Row="0" Grid.Column="2" Text="Back" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Row="0" Grid.Column="2" Classes="label" Text="Back" VerticalAlignment="Center" />
                                                     <ComboBox Grid.Row="0" Grid.Column="3" ItemsSource="{Binding FieldNames}"
+                                                              HorizontalAlignment="Stretch"
                                                               SelectedItem="{Binding BackField, Mode=TwoWay}"
                                                               IsEnabled="{Binding !IsClozeModel}" />
-                                                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Note type" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Row="1" Grid.Column="0" Classes="label" Text="Note type" VerticalAlignment="Center" />
                                                     <ComboBox Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3"
+                                                              HorizontalAlignment="Stretch"
                                                               ItemsSource="{Binding AvailableNoteTypes}"
                                                               SelectedItem="{Binding Type, Mode=TwoWay}" />
-                                                    <TextBlock Grid.Row="2" Grid.Column="0" Text="Notes" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Row="2" Grid.Column="0" Classes="label" Text="Notes" VerticalAlignment="Center" />
                                                     <ComboBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3"
+                                                              HorizontalAlignment="Stretch"
                                                               ItemsSource="{Binding NotesFieldOptions}"
                                                               SelectedItem="{Binding NotesField, Mode=TwoWay}" />
                                                 </Grid>
@@ -78,25 +170,28 @@
                             </ItemsControl>
                         </StackPanel>
 
-                        <StackPanel IsVisible="{Binding IsSummaryStep}" Spacing="12">
+                        <StackPanel Classes="step" IsVisible="{Binding IsSummaryStep}" Spacing="12">
                             <TextBlock Text="{Binding ResultSummary}" TextWrapping="Wrap" />
-                            <Border IsVisible="{Binding HasDeletions}" Background="#FF3A2B1F"
-                                    BorderBrush="#FF9A6638" BorderThickness="1" CornerRadius="8" Padding="14">
-                                <TextBlock Text="{Binding DeletionWarning}" TextWrapping="Wrap" />
+                            <Border Classes="callout warning" IsVisible="{Binding HasDeletions}">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                    <PathIcon Data="{StaticResource IconWarning}" Width="16" Height="16"
+                                              Foreground="{DynamicResource AkWarningBrush}" VerticalAlignment="Top" />
+                                    <TextBlock Grid.Column="1" Text="{Binding DeletionWarning}" TextWrapping="Wrap" />
+                                </Grid>
                             </Border>
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
 
                 <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
-                    <Button Content="Back" Command="{Binding BackCommand}"
+                    <Button Classes="secondary" Content="Back" Command="{Binding BackCommand}"
                             IsVisible="{Binding CanNavigateBack}" />
-                    <Button Content="Next" Command="{Binding NextCommand}"
+                    <Button Classes="primary" Content="Next" Command="{Binding NextCommand}"
                             IsVisible="{Binding !IsSummaryStep}" />
-                    <Button Content="Commit import" Command="{Binding CommitCommand}"
+                    <Button Classes="primary" Content="Import notes" Command="{Binding CommitCommand}"
                             IsVisible="{Binding IsSummaryStep}" />
                 </StackPanel>
             </Grid>
         </Border>
-    </Grid>
+    </DockPanel>
 </UserControl>

@@ -3,186 +3,183 @@
              xmlns:vm="using:Ankilingo.ViewModels"
              xmlns:views="using:Ankilingo.Views"
              x:Class="Ankilingo.Views.HardModeGameView"
-             x:DataType="vm:HardModeGameViewModel">
+             x:DataType="vm:HardModeGameViewModel"
+             Classes="page">
 
     <Design.DataContext>
         <vm:HardModeGameViewModel />
     </Design.DataContext>
 
-    <UserControl.Styles>
-        <Style Selector="Button.hardCorrect">
-            <Setter Property="Background" Value="#FF1D4D36" />
-            <Setter Property="BorderBrush" Value="#FF4CAF7A" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="8" />
-        </Style>
-        <Style Selector="Button.hardFalse">
-            <Setter Property="Background" Value="#FF5A2B14" />
-            <Setter Property="BorderBrush" Value="#FF9E4A20" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="8" />
-        </Style>
-    </UserControl.Styles>
+    <DockPanel Margin="32,22,32,24">
+        <!-- Session bar -->
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="20" Margin="0,0,0,12">
+            <Button Grid.Column="0" Classes="ghost" Command="{Binding GoBackCommand}" VerticalAlignment="Center"
+                    ToolTip.Tip="End the session">
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                    <PathIcon Data="{StaticResource IconBack}" />
+                    <TextBlock Text="Learn" />
+                </StackPanel>
+            </Button>
 
-    <DockPanel Margin="24">
-        <Grid DockPanel.Dock="Top"
-              ColumnDefinitions="Auto,*,Auto"
-              Margin="0,0,0,16">
-            <Button Grid.Column="0" Content="← Learning" Command="{Binding GoBackCommand}" />
-            <Border Grid.Column="1"
-                    Width="112"
-                    Height="112"
-                    Padding="8"
-                    HorizontalAlignment="Center"
-                    VerticalAlignment="Center"
-                    CornerRadius="28"
-                    ClipToBounds="True"
-                    Background="#FF22262D"
-                    BorderBrush="#FFEC5774"
-                    BorderThickness="1">
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12"
+                        HorizontalAlignment="Center" VerticalAlignment="Center">
                 <Image Source="avares://Ankilingo/Assets/Icons/hard_game.png"
-                       Width="96"
-                       Height="96"
-                       Stretch="Uniform"
+                       Width="32" Height="32"
                        RenderOptions.BitmapInterpolationMode="None"
                        RenderOptions.EdgeMode="Aliased" />
-            </Border>
-            <Border Grid.Column="2" Width="96" />
+                <ProgressBar Classes="smooth"
+                             Width="360"
+                             Minimum="0" Maximum="100"
+                             Value="{Binding ProgressPercent}"
+                             Foreground="{DynamicResource AkHardBrush}"
+                             VerticalAlignment="Center" />
+                <TextBlock Classes="caption"
+                           Text="{Binding ProgressText}"
+                           FontWeight="SemiBold"
+                           VerticalAlignment="Center" />
+            </StackPanel>
+
+            <!-- Balances the back button so the progress stays centered. -->
+            <Border Grid.Column="2" Width="80" />
         </Grid>
 
-        <StackPanel Spacing="16"
-                    HorizontalAlignment="Center"
-                    VerticalAlignment="Center">
-            <Grid ColumnDefinitions="*,Auto" Width="560">
-                <ProgressBar Grid.Column="0"
-                             Minimum="0"
-                             Maximum="100"
-                             Value="{Binding ProgressPercent}"
-                             VerticalAlignment="Center" />
-                <TextBlock Grid.Column="1"
-                           Text="{Binding ProgressText}"
-                           Margin="8,0,0,0"
-                           VerticalAlignment="Center"
-                           Opacity="0.8" />
-            </Grid>
-
-            <views:NinePatchBorder Padding="24"
-                                   Width="560"
-                                   Height="420">
-                <Grid RowDefinitions="Auto,*,Auto,Auto" RowSpacing="12">
-                    <StackPanel Grid.Row="0" Spacing="8">
-                        <TextBlock Text="Front"
-                                   FontSize="12"
-                                   Opacity="0.6" />
-                        <ScrollViewer MaxHeight="90"
+        <StackPanel Spacing="22" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,40">
+            <views:NinePatchBorder Padding="30,26" Width="640" Height="420">
+                <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="14">
+                    <Grid Grid.Row="0" ColumnDefinitions="40,*,40">
+                        <ScrollViewer Grid.Column="1"
+                                      MaxHeight="110"
                                       VerticalScrollBarVisibility="Auto"
                                       HorizontalScrollBarVisibility="Disabled">
                             <TextBlock Text="{Binding Frontside}"
-                                       FontSize="22"
+                                       FontSize="26"
+                                       FontWeight="SemiBold"
                                        TextWrapping="Wrap"
                                        TextAlignment="Center" />
                         </ScrollViewer>
-                    </StackPanel>
 
-                    <Button Grid.Row="0"
-                            Content="☰"
-                            FontSize="20"
-                            Width="40"
-                            Height="40"
-                            Padding="0"
-                            Background="Transparent"
-                            BorderBrush="Transparent"
-                            BorderThickness="0"
-                            HorizontalAlignment="Right"
-                            VerticalAlignment="Top"
-                            HorizontalContentAlignment="Center"
-                            VerticalContentAlignment="Center"
-                            ToolTip.Tip="Card actions">
-                        <Button.Flyout>
-                            <MenuFlyout Placement="BottomEdgeAlignedRight">
-                                <MenuItem Header="Edit Note" InputGesture="N" Click="OnEditNoteClick" />
-                                <MenuItem Header="Delete Note" Click="OnDeleteNoteClick" />
-                            </MenuFlyout>
-                        </Button.Flyout>
-                    </Button>
-
-                    <Grid Grid.Row="1">
-                        <Button Content="Show answer"
-                                Command="{Binding ShowAnswerCommand}"
-                                IsVisible="{Binding !IsAnswerVisible}"
-                                HorizontalAlignment="Center"
-                                VerticalAlignment="Center"
-                                Padding="16,8" />
-
-                        <ScrollViewer x:Name="AnswerContent"
-                                      IsVisible="{Binding IsAnswerVisible}"
-                                      VerticalScrollBarVisibility="Auto"
-                                      HorizontalScrollBarVisibility="Disabled"
-                                      VerticalContentAlignment="Center">
-                            <StackPanel Spacing="8">
-                                <TextBlock Text="Back"
-                                           FontSize="12"
-                                           Opacity="0.6" />
-                                <TextBlock Text="{Binding Backside}"
-                                           FontSize="20"
-                                           TextWrapping="Wrap"
-                                           TextAlignment="Center" />
-                                <Border IsVisible="{Binding HasNotes}"
-                                        Height="1"
-                                        Background="Gray"
-                                        Opacity="0.4"
-                                        Margin="0,4" />
-                                <StackPanel IsVisible="{Binding HasNotes}" Spacing="8">
-                                    <TextBlock Text="Notes"
-                                               FontSize="12"
-                                               Opacity="0.6" />
-                                    <TextBlock Text="{Binding Notes}"
-                                               FontSize="20"
-                                               TextWrapping="Wrap"
-                                               TextAlignment="Center" />
-                                </StackPanel>
-                            </StackPanel>
-                        </ScrollViewer>
+                        <Button Grid.Column="2"
+                                Classes="icon pixel"
+                                BorderThickness="0"
+                                Background="Transparent"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Top"
+                                Margin="0,-6,-10,0"
+                                ToolTip.Tip="Card actions">
+                            <Button.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                    <MenuItem Header="Edit note" InputGesture="N" Click="OnEditNoteClick">
+                                        <MenuItem.Icon>
+                                            <PathIcon Data="{StaticResource IconEdit}" Width="14" Height="14" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="Delete note" Click="OnDeleteNoteClick">
+                                        <MenuItem.Icon>
+                                            <PathIcon Data="{StaticResource IconDelete}" Width="14" Height="14" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                </MenuFlyout>
+                            </Button.Flyout>
+                            <PathIcon Data="{StaticResource IconMore}" />
+                        </Button>
                     </Grid>
 
-                    <Border x:Name="JobPanel"
-                            Grid.Row="2"
-                            IsVisible="{Binding IsAnswerVisible}"
-                            Background="#FF282C34"
-                            BorderBrush="#FF3A404B"
-                            BorderThickness="1"
-                            CornerRadius="8"
-                            Padding="14,10">
-                        <StackPanel Spacing="4">
-                            <TextBlock Text="Your job"
-                                       FontSize="11"
-                                       Opacity="0.65" />
-                            <TextBlock Text="{Binding JobDescription}"
-                                       FontSize="15"
-                                       FontWeight="SemiBold"
-                                       TextWrapping="Wrap" />
-                        </StackPanel>
-                    </Border>
+                    <Border Grid.Row="1"
+                            Height="1"
+                            Background="{DynamicResource AkPixelDividerBrush}"
+                            Margin="40,0" />
 
-                    <StackPanel x:Name="AnswerButtons"
-                                Grid.Row="3"
-                                Orientation="Horizontal"
-                                Spacing="12"
-                                HorizontalAlignment="Center"
-                                IsVisible="{Binding IsAnswerVisible}">
-                        <Button Classes="hardFalse"
-                                Content="False"
-                                Command="{Binding AnswerFalseCommand}"
-                                MinWidth="140"
-                                Padding="16,10" />
-                        <Button Classes="hardCorrect"
-                                Content="Correct"
-                                Command="{Binding AnswerCorrectCommand}"
-                                MinWidth="140"
-                                Padding="16,10" />
-                    </StackPanel>
+                    <ScrollViewer x:Name="AnswerContent"
+                                  Grid.Row="2"
+                                  IsVisible="{Binding IsAnswerVisible}"
+                                  VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled"
+                                  VerticalContentAlignment="Center">
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="{Binding Backside}"
+                                       FontSize="22"
+                                       TextWrapping="Wrap"
+                                       TextAlignment="Center" />
+                            <TextBlock Classes="onPixelMuted"
+                                       IsVisible="{Binding HasNotes}"
+                                       Text="{Binding Notes}"
+                                       FontSize="15"
+                                       FontStyle="Italic"
+                                       TextWrapping="Wrap"
+                                       TextAlignment="Center" />
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <TextBlock Grid.Row="2"
+                               Classes="onPixelMuted"
+                               Text="Think of the answer, then reveal your job."
+                               FontSize="14"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               IsVisible="{Binding !IsAnswerVisible}" />
+
+                    <!-- The creative task that proves you know the card. -->
+                    <Border x:Name="JobPanel"
+                            Grid.Row="3"
+                            Classes="pixelInset"
+                            IsVisible="{Binding IsAnswerVisible}"
+                            BorderBrush="{DynamicResource AkHardBrush}"
+                            Padding="16,12">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                            <Border Width="4" CornerRadius="2" Background="{DynamicResource AkHardBrush}" />
+                            <StackPanel Grid.Column="1" Spacing="3">
+                                <TextBlock Classes="onPixelMuted"
+                                           Text="YOUR JOB"
+                                           FontSize="11"
+                                           FontWeight="SemiBold"
+                                           LetterSpacing="0.8" />
+                                <TextBlock Text="{Binding JobDescription}"
+                                           FontSize="16"
+                                           FontWeight="SemiBold"
+                                           TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
                 </Grid>
             </views:NinePatchBorder>
+
+            <Panel Height="72">
+                <Button Classes="primary"
+                        Command="{Binding ShowAnswerCommand}"
+                        IsVisible="{Binding !IsAnswerVisible}"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        MinWidth="240"
+                        Padding="20,12"
+                        CornerRadius="12">
+                    <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center">
+                        <TextBlock Text="Show answer" FontSize="15" VerticalAlignment="Center" />
+                        <Border CornerRadius="5" Padding="6,1" Background="#22000000">
+                            <TextBlock Text="Space" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </Border>
+                    </StackPanel>
+                </Button>
+
+                <StackPanel x:Name="AnswerButtons"
+                            Orientation="Horizontal"
+                            Spacing="12"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            IsVisible="{Binding IsAnswerVisible}">
+                    <Button Classes="answer toneDanger" Command="{Binding AnswerFalseCommand}" MinWidth="170">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <TextBlock Classes="answerLabel" Text="Didn't manage" VerticalAlignment="Center" />
+                            <Border Grid.Column="1" Classes="keycap"><TextBlock Text="1" /></Border>
+                        </Grid>
+                    </Button>
+                    <Button Classes="answer toneSuccess" Command="{Binding AnswerCorrectCommand}" MinWidth="170">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <TextBlock Classes="answerLabel" Text="Nailed it" VerticalAlignment="Center" />
+                            <Border Grid.Column="1" Classes="keycap"><TextBlock Text="2" /></Border>
+                        </Grid>
+                    </Button>
+                </StackPanel>
+            </Panel>
         </StackPanel>
     </DockPanel>
 </UserControl>
