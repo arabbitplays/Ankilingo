@@ -6,11 +6,17 @@ using Ankilingo.Models.Decks;
 using Ankilingo.Models.Notes;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using NLog;
 
 namespace Ankilingo.ViewModels;
 
 public partial class NoteEditViewModel : ViewModelBase
 {
+    public const string NoteDeletedError =
+        "This note was deleted, so your changes could not be saved. Press Back again to leave without them.";
+
+    private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
+
     private readonly Card? _card;
     private readonly Deck? _deck;
     private readonly NoteService? _noteService;
@@ -35,13 +41,14 @@ public partial class NoteEditViewModel : ViewModelBase
 
     public NoteEditViewModel(
         Card card,
-        Note? note,
+        Note note,
         NoteService noteService,
         Action<Note>? onSaved,
         Action? onBack,
         Deck? deck = null)
     {
         _card = card ?? throw new ArgumentNullException(nameof(card));
+        ArgumentNullException.ThrowIfNull(note);
         _noteService = noteService ?? throw new ArgumentNullException(nameof(noteService));
         _deck = deck ?? noteService.FindDeckForCard(card.Id);
         _onSaved = onSaved;
@@ -52,10 +59,10 @@ public partial class NoteEditViewModel : ViewModelBase
             ? null
             : AvailableDecks.FirstOrDefault(option => option.Id == _deck.Id);
 
-        Type = note?.Type ?? NoteType.Simple;
-        Frontside = note?.Frontside ?? card.Frontside;
-        Backside = note?.Backside ?? card.Backside;
-        Notes = note?.Notes ?? card.Notes;
+        Type = note.Type;
+        Frontside = note.Frontside;
+        Backside = note.Backside;
+        Notes = note.Notes;
         RememberSavedValues();
     }
 
@@ -105,6 +112,12 @@ public partial class NoteEditViewModel : ViewModelBase
 
     [ObservableProperty]
     public partial bool ShowConfirmation { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasError))]
+    public partial string ErrorMessage { get; private set; } = string.Empty;
+
+    public bool HasError => ErrorMessage.Length > 0;
 
     public bool IsCreating => _isCreating;
 
@@ -158,10 +171,22 @@ public partial class NoteEditViewModel : ViewModelBase
         OnPropertyChanged(nameof(HasUnsavedChanges));
     }
 
-    public void Save()
+    /// <summary>
+    ///     Saves unsaved changes. Returns false, and shows <see cref="ErrorMessage" />, when the
+    ///     note was deleted meanwhile; the changes are then dropped, so leaving again succeeds.
+    /// </summary>
+    public bool Save()
     {
         if (_isCreating || _card is null || _noteService is null || !HasUnsavedChanges)
-            return;
+            return true;
+
+        if (_noteService.GetNote(_card.NoteId) is null)
+        {
+            Logger.Warn("Changes to note {0} were not saved: the note was deleted.", _card.NoteId);
+            ErrorMessage = NoteDeletedError;
+            RememberSavedValues();
+            return false;
+        }
 
         Deck? targetDeck = SelectedDeck?.Deck ?? _deck;
         if (targetDeck is not null && targetDeck.Id != _savedDeckId)
@@ -175,21 +200,19 @@ public partial class NoteEditViewModel : ViewModelBase
             targetDeck);
         RememberSavedValues();
         _onSaved?.Invoke(result.Note);
+        return true;
     }
 
-    /// <summary>Commits pending changes once the user leaves the editor.</summary>
-    public void Leave()
-    {
-        if (_isCreating)
-            return;
+    /// <summary>Commits pending changes once the user leaves the editor. Returns false when they could not be saved.</summary>
+    public bool Leave() => _isCreating || Save();
 
-        Save();
-    }
-
+    /// <summary>Saves and goes back; stays, showing the error, when the changes could not be saved.</summary>
     [RelayCommand]
     private void Back()
     {
-        Leave();
+        if (!Leave())
+            return;
+
         _onBack?.Invoke();
     }
 

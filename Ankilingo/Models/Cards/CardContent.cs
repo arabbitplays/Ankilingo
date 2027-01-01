@@ -1,4 +1,5 @@
 using System;
+using Ankilingo.Models.Notes;
 
 namespace Ankilingo.Models.Cards;
 
@@ -14,9 +15,16 @@ public sealed record CardContent(
     int TemplateIdx,
     string Notes)
 {
-    public static CardContent FromCard(Card card)
+    /// <summary>The content of the card of <paramref name="templateIdx" /> for its note's sides and notes.</summary>
+    public static CardContent FromNote(
+        Guid id,
+        Guid noteId,
+        int templateIdx,
+        string noteFrontside,
+        string noteBackside,
+        string notes)
     {
-        ArgumentNullException.ThrowIfNull(card);
-        return new CardContent(card.Id, card.NoteId, card.Frontside, card.Backside, card.TemplateIdx, card.Notes);
+        (string frontside, string backside) = CardTemplate.Render(templateIdx, noteFrontside, noteBackside);
+        return new CardContent(id, noteId, frontside, backside, templateIdx, notes);
     }
 }

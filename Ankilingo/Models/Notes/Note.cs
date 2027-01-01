@@ -72,51 +72,40 @@ public class Note
         Type = type;
     }
 
+    /// <summary>The templates this note generates cards for, in template order.</summary>
+    public IReadOnlyList<int> SupportedTemplates => CardTemplate.For(Type);
+
     /// <summary>Returns whether this note generates a card for the given template index.</summary>
-    public bool SupportsTemplate(int templateIdx) =>
-        templateIdx == 0 || (templateIdx == 1 && Type == NoteType.BothDirections);
+    public bool SupportsTemplate(int templateIdx) => CardTemplate.Supports(Type, templateIdx);
 
-    public string GetFrontside(int templateIdx = 0) =>
-        templateIdx == 1 ? Backside : Frontside;
-
-    public string GetBackside(int templateIdx = 0) =>
-        templateIdx == 1 ? Frontside : Backside;
-
-    /// <summary>Generates a card from this note using the note's template orientation.</summary>
-    public Card GenerateCard(int templateIdx = 0) =>
+    /// <summary>Generates a new, unstudied card from this note for the given template.</summary>
+    public Card GenerateCard(int templateIdx = CardTemplate.Forward) =>
         GenerateCard(Guid.NewGuid(), Progress.Create(), DateTimeOffset.UtcNow, templateIdx);
 
     public Card GenerateCard(
         Guid cardId,
         Progress progress,
         DateTimeOffset dueUtc,
-        int templateIdx = 0,
+        int templateIdx = CardTemplate.Forward,
         int lapses = 0)
     {
         if (!SupportsTemplate(templateIdx))
             throw new ArgumentOutOfRangeException(nameof(templateIdx), templateIdx,
                 "This note does not support the requested card template.");
 
-        return new Card(
-            cardId,
-            Id,
-            progress,
-            dueUtc,
-            GetFrontside(templateIdx),
-            GetBackside(templateIdx),
-            templateIdx,
-            lapses,
-            Notes);
+        (string frontside, string backside) = CardTemplate.Render(templateIdx, Frontside, Backside);
+        return new Card(cardId, Id, progress, dueUtc, frontside, backside, templateIdx, lapses, Notes);
     }
 
-    /// <summary>Propagates this note's content to one of its existing cards.</summary>
+    /// <summary>Propagates this note's content to one of its existing cards held in memory.</summary>
     public void ApplyTo(Card card)
     {
         ArgumentNullException.ThrowIfNull(card);
         if (card.NoteId != Id)
             return;
 
-        card.UpdateContent(GetFrontside(card.TemplateIdx), GetBackside(card.TemplateIdx), Notes);
+        (string frontside, string backside) = CardTemplate.Render(card.TemplateIdx, Frontside, Backside);
+        card.UpdateContent(frontside, backside, Notes);
     }
 
     public static Note Create(

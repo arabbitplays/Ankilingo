@@ -49,6 +49,12 @@
                              IsChecked="{Binding IsBothDirectionsType, Mode=TwoWay}" />
             </StackPanel>
 
+            <TextBlock Text="{Binding ErrorMessage}"
+                       IsVisible="{Binding HasError}"
+                       Foreground="#FFE06C6C"
+                       FontSize="13"
+                       TextWrapping="Wrap" />
+
             <TextBlock x:Name="ConfirmationText"
                        Text="{Binding ConfirmationMessage}"
                        Foreground="#FF4CAF50"

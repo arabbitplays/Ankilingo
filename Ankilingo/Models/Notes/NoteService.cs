@@ -36,11 +36,8 @@ public class NoteService
 
     public void GenerateCards(Note note)
     {
-        var cards = new List<Card> { note.GenerateCard(0) };
-        if (note.Type == NoteType.BothDirections)
-            cards.Add(note.GenerateCard(1));
-
-        note.SetCards(cards);
+        ArgumentNullException.ThrowIfNull(note);
+        note.SetCards(note.SupportedTemplates.Select(templateIdx => note.GenerateCard(templateIdx)).ToArray());
     }
 
     /// <summary>Saves the note with its cards into the given deck, which must exist.</summary>
@@ -123,7 +120,8 @@ public class NoteService
 
     /// <summary>
     ///     Updates a note and reconciles its cards in one operation: creates missing cards for the
-    ///     note type, updates supported cards, and (optionally) removes unsupported cards.
+    ///     note type, updates supported cards, and (optionally) removes unsupported cards. Throws
+    ///     <see cref="InvalidOperationException" /> when the card's note no longer exists.
     /// </summary>
     public NoteUpdateResult ApplyNoteUpdate(
         Card sourceCard,
@@ -154,16 +152,10 @@ public class NoteService
         if (deck is not null)
             _deckStore.EnsureDeck(deck);
 
-        Note? storedNote = _noteStore.Read(sourceCard.NoteId);
-        Note note = storedNote ?? CreateNoteFromCard(sourceCard);
+        Note note = _noteStore.Read(sourceCard.NoteId)
+            ?? throw new InvalidOperationException($"Note {sourceCard.NoteId} no longer exists.");
         note.Update(frontside, backside, notes, type);
-        if (storedNote is not null)
-            _noteStore.Update(note);
-        else if (deck is not null)
-            _noteStore.Upsert(note, deck.Id);
-        else
-            throw new InvalidOperationException(
-                $"Note {note.Id} is not stored and no deck was given to put it in.");
+        _noteStore.Update(note);
 
         List<Card> cards = new(_cardStore.ReadAllFromNote(note.Id));
         if (!cards.Exists(card => card.Id == sourceCard.Id))
@@ -277,12 +269,9 @@ public class NoteService
     private List<Card> EnsureCardsForType(Note note, IReadOnlyList<Card> existingCards)
     {
         var created = new List<Card>();
-        for (int templateIdx = 0; templateIdx <= 1; templateIdx++)
+        foreach (int templateIdx in note.SupportedTemplates)
         {
-            if (!note.SupportsTemplate(templateIdx))
-                continue;
-            if (existingCards.Any(card => card.TemplateIdx == templateIdx) ||
-                created.Any(card => card.TemplateIdx == templateIdx))
+            if (existingCards.Any(card => card.TemplateIdx == templateIdx))
                 continue;
 
             Card card = note.GenerateCard(templateIdx);
@@ -292,13 +281,5 @@ public class NoteService
         }
 
         return created;
-    }
-
-    private static Note CreateNoteFromCard(Card card)
-    {
-        bool reversed = card.TemplateIdx == 1;
-        string front = reversed ? card.Backside : card.Frontside;
-        string back = reversed ? card.Frontside : card.Backside;
-        return new Note(card.NoteId, front, back, NoteType.Simple, card.Notes);
     }
 }

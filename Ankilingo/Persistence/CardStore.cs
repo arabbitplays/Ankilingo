@@ -8,6 +8,13 @@ namespace Ankilingo.Persistence;
 
 public sealed class CardStore : ICardContentStore
 {
+    /// <summary>A card row with the sides and notes of its note, which its content is rendered from.</summary>
+    private const string SelectCards = """
+                                       SELECT c.Id, c.NoteId, c.TemplateIdx, n.Front, n.Back, n.Notes
+                                       FROM Cards c
+                                       INNER JOIN Notes n ON n.Id = c.NoteId
+                                       """;
+
     private readonly SqliteDatabase _database;
 
     public CardStore(SqliteDatabase database)
@@ -20,11 +27,7 @@ public sealed class CardStore : ICardContentStore
         using SqliteSession conn = _database.Open();
 
         using var cmd = conn.CreateCommand();
-        cmd.CommandText = """
-                          SELECT Id, NoteId, Front, Back, TemplateIdx, Notes
-                          FROM Cards
-                          WHERE Id = $id;
-                          """;
+        cmd.CommandText = $"{SelectCards} WHERE c.Id = $id;";
         cmd.Parameters.AddWithValue("$id", id.ToString());
 
         using var reader = cmd.ExecuteReader();
@@ -51,11 +54,7 @@ public sealed class CardStore : ICardContentStore
                 cmd.Parameters.AddWithValue(name, id.ToString());
             }
 
-            cmd.CommandText = $"""
-                               SELECT Id, NoteId, Front, Back, TemplateIdx, Notes
-                               FROM Cards
-                               WHERE Id IN ({string.Join(", ", parameterNames)});
-                               """;
+            cmd.CommandText = $"{SelectCards} WHERE c.Id IN ({string.Join(", ", parameterNames)});";
             cards.AddRange(ReadCards(cmd));
         }
 
@@ -67,12 +66,7 @@ public sealed class CardStore : ICardContentStore
         using SqliteSession conn = _database.Open();
 
         using var cmd = conn.CreateCommand();
-        cmd.CommandText = """
-                          SELECT c.Id, c.NoteId, c.Front, c.Back, c.TemplateIdx, c.Notes
-                          FROM Cards c
-                          INNER JOIN Notes n ON n.Id = c.NoteId
-                          WHERE n.DeckId = $deckId;
-                          """;
+        cmd.CommandText = $"{SelectCards} WHERE n.DeckId = $deckId;";
         cmd.Parameters.AddWithValue("$deckId", deckId.ToString());
 
         return ReadCards(cmd);
@@ -83,39 +77,27 @@ public sealed class CardStore : ICardContentStore
         using SqliteSession conn = _database.Open();
 
         using var cmd = conn.CreateCommand();
-        cmd.CommandText = """
-                          SELECT Id, NoteId, Front, Back, TemplateIdx, Notes
-                          FROM Cards
-                          WHERE NoteId = $noteId;
-                          """;
+        cmd.CommandText = $"{SelectCards} WHERE c.NoteId = $noteId;";
         cmd.Parameters.AddWithValue("$noteId", noteId.ToString());
 
         return ReadCards(cmd);
     }
 
-    public void Upsert(CardContent card)
+    public void Upsert(Guid id, Guid noteId, int templateIdx)
     {
-        ArgumentNullException.ThrowIfNull(card);
-
         using SqliteSession conn = _database.Open();
 
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
-                          INSERT INTO Cards (Id, NoteId, Front, Back, TemplateIdx, Notes)
-                          VALUES ($id, $noteId, $front, $back, $templateIdx, $notes)
+                          INSERT INTO Cards (Id, NoteId, TemplateIdx)
+                          VALUES ($id, $noteId, $templateIdx)
                           ON CONFLICT(Id) DO UPDATE SET
                               NoteId = excluded.NoteId,
-                              Front = excluded.Front,
-                              Back = excluded.Back,
-                              TemplateIdx = excluded.TemplateIdx,
-                              Notes = excluded.Notes;
+                              TemplateIdx = excluded.TemplateIdx;
                           """;
-        cmd.Parameters.AddWithValue("$id", card.Id.ToString());
-        cmd.Parameters.AddWithValue("$noteId", card.NoteId.ToString());
-        cmd.Parameters.AddWithValue("$front", card.Frontside);
-        cmd.Parameters.AddWithValue("$back", card.Backside);
-        cmd.Parameters.AddWithValue("$templateIdx", card.TemplateIdx);
-        cmd.Parameters.AddWithValue("$notes", card.Notes);
+        cmd.Parameters.AddWithValue("$id", id.ToString());
+        cmd.Parameters.AddWithValue("$noteId", noteId.ToString());
+        cmd.Parameters.AddWithValue("$templateIdx", templateIdx);
 
         cmd.ExecuteNonQuery();
     }
@@ -142,11 +124,11 @@ public sealed class CardStore : ICardContentStore
         return cards;
     }
 
-    private static CardContent MapCard(SqliteDataReader reader) => new(
-        Guid.Parse(reader.GetString(0)),
-        Guid.Parse(reader.GetString(1)),
-        reader.GetString(2),
-        reader.GetString(3),
-        reader.GetInt32(4),
-        reader.GetString(5));
+    private static CardContent MapCard(SqliteDataReader reader) => CardContent.FromNote(
+        id: Guid.Parse(reader.GetString(0)),
+        noteId: Guid.Parse(reader.GetString(1)),
+        templateIdx: reader.GetInt32(2),
+        noteFrontside: reader.GetString(3),
+        noteBackside: reader.GetString(4),
+        notes: reader.GetString(5));
 }

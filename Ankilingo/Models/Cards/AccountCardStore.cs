@@ -51,7 +51,7 @@ public sealed class AccountCardStore : ICardStore
         ArgumentNullException.ThrowIfNull(card);
         _unitOfWork.Run(() =>
         {
-            _contentStore.Upsert(CardContent.FromCard(card));
+            _contentStore.Upsert(card.Id, card.NoteId, card.TemplateIdx);
             _progressStore.Upsert(CardProgress.FromCard(card, _account.AccountId));
         });
     }

@@ -99,7 +99,7 @@ public sealed class CsvImportMapper
             .GroupBy(card => card.TemplateIdx)
             .ToDictionary(group => group.Key, group => group.First());
         int added = 0;
-        foreach (int templateIdx in new[] { 0, 1 }.Where(note.SupportsTemplate))
+        foreach (int templateIdx in note.SupportedTemplates)
         {
             Card card;
             if (storedByTemplate.TryGetValue(templateIdx, out Card? stored))

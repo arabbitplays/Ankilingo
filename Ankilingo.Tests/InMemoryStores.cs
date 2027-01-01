@@ -127,13 +127,22 @@ internal sealed class InMemoryStores : ICardStore, INoteStore, IDeckStore, IAnki
     {
         if (!Notes.TryGetValue(card.NoteId, out Note? note))
         {
-            note = new Note(card.NoteId, card.Frontside, card.Backside);
+            note = NoteOf(card);
             Notes[note.Id] = note;
         }
 
         note.AddCard(card);
         Cards[card.Id] = card;
         deck.AddNote(note);
+    }
+
+    /// <summary>A note that generates <paramref name="card" />, for seeding cards built without one.</summary>
+    private static Note NoteOf(Card card)
+    {
+        // A card shows its note's sides through its template, and the swap is its own inverse.
+        (string frontside, string backside) = CardTemplate.Render(card.TemplateIdx, card.Frontside, card.Backside);
+        NoteType type = card.TemplateIdx == CardTemplate.Reverse ? NoteType.BothDirections : NoteType.Simple;
+        return new Note(card.NoteId, frontside, backside, type, card.Notes);
     }
 
     public void MoveNote(Guid noteId, Guid deckId)

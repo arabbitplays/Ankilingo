@@ -227,7 +227,7 @@ public sealed class AnkiImportMapper
                 result.AddedCount++;
 
             result.CardsByAnkiId[sourceCard.Id] = card!;
-            if (card!.TemplateIdx == 0)
+            if (card!.TemplateIdx == CardTemplate.Forward)
                 result.ForwardCardsByNoteId[sourceCard.NoteId] = (sourceCard, card);
         }
         return result;
@@ -259,6 +259,8 @@ public sealed class AnkiImportMapper
         Progress progress = ReadProgress(sourceCard.Type, sourceCard.Interval);
         DateTimeOffset dueUtc = GetDueUtc(sourceCard, collectionCreatedAt, progress);
         Guid cardId = GetOrCreateId(sourceCard.Id, out isNew);
+        // Anki's card ordinal is the template index: ord 0 of the basic note types is the
+        // forward card (CardTemplate.Forward), ord 1 of the reversed ones the reverse card.
         card = note.GenerateCard(cardId, progress, dueUtc, sourceCard.Ord, sourceCard.Lapses);
         note.AddCard(card);
         deck.AddNote(note);
@@ -274,16 +276,16 @@ public sealed class AnkiImportMapper
         foreach (var (ankiNoteId, forward) in mapping.ForwardCardsByNoteId)
         {
             Note note = notesByAnkiId[ankiNoteId];
-            if (!note.SupportsTemplate(1) || HasReverseCard(note, mapping.CardsByAnkiId.Values))
+            if (!note.SupportsTemplate(CardTemplate.Reverse) || HasReverseCard(note, mapping.CardsByAnkiId.Values))
                 continue;
 
-            string generatedAnkiCardId = forward.Source.Id + ":template:1";
+            string generatedAnkiCardId = forward.Source.Id + $":template:{CardTemplate.Reverse}";
             Guid cardId = GetOrCreateId(generatedAnkiCardId, out bool isNew);
             if (isNew)
                 mapping.AddedCount++;
 
             Card reverseCard = note.GenerateCard(
-                cardId, forward.Card.Progress, forward.Card.DueUtc, 1, forward.Card.Lapses);
+                cardId, forward.Card.Progress, forward.Card.DueUtc, CardTemplate.Reverse, forward.Card.Lapses);
             Deck reverseDeck = siblingDecksByNoteId.TryGetValue(ankiNoteId, out Deck? resolvedDeck)
                 ? resolvedDeck
                 : decksByAnkiId[forward.Source.DeckId];
@@ -294,7 +296,7 @@ public sealed class AnkiImportMapper
     }
 
     private static bool HasReverseCard(Note note, IEnumerable<Card> cards) =>
-        cards.Any(card => card.NoteId == note.Id && card.TemplateIdx == 1);
+        cards.Any(card => card.NoteId == note.Id && card.TemplateIdx == CardTemplate.Reverse);
 
     private static void RemoveEmptyDecks(Dictionary<string, Deck> decksByAnkiId)
     {

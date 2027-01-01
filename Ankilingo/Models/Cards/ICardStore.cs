@@ -5,7 +5,8 @@ namespace Ankilingo.Models.Cards;
 
 /// <summary>
 ///     Cards as seen by the logged-in account: shared content combined with that account's
-///     learning progress. Writing a card stores its content and the account's progress.
+///     learning progress. Writing a card stores its note, template and the account's progress;
+///     its sides and notes always come from its note, so edit the note to change them.
 /// </summary>
 public interface ICardStore
 {

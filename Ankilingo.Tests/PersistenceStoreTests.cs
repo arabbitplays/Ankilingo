@@ -390,7 +390,7 @@ public class PersistenceStoreTests
         StoreNote(single, spanish);
         StoreNote(otherNote, german);
         _cardStore.Upsert(forward);
-        _cardContentStore.Upsert(CardContent.FromCard(reverse)); // never studied by this account
+        _cardContentStore.Upsert(reverse.Id, reverse.NoteId, reverse.TemplateIdx); // never studied by this account
         _cardStore.Upsert(singleCard);
         _cardStore.Upsert(otherCard);
 
@@ -708,8 +708,8 @@ public class PersistenceStoreTests
         var store = new StandardSessionStore(_database);
         var kept = new CardContent(Guid.NewGuid(), StoredNoteId(), "a", "b", 0, "");
         var deleted = new CardContent(Guid.NewGuid(), StoredNoteId(), "c", "d", 0, "");
-        _cardContentStore.Upsert(kept);
-        _cardContentStore.Upsert(deleted);
+        _cardContentStore.Upsert(kept.Id, kept.NoteId, kept.TemplateIdx);
+        _cardContentStore.Upsert(deleted.Id, deleted.NoteId, deleted.TemplateIdx);
         var today = new DateOnly(2026, 12, 25);
         var yesterday = new StoredStandardSession(
             Collection.DefaultId, today.AddDays(-1), DateTimeOffset.UnixEpoch, 0, 0, 0, false, []);
@@ -835,7 +835,7 @@ public class PersistenceStoreTests
                 }
                 else
                 {
-                    _cardContentStore.Upsert(CardContent.FromCard(card));
+                    _cardContentStore.Upsert(card.Id, card.NoteId, card.TemplateIdx);
                 }
             }
         });
@@ -879,15 +879,39 @@ public class PersistenceStoreTests
     }
 
     [Test]
-    public void CardStore_RoundTripsContentWithoutProgress()
+    public void CardStore_RendersContentFromItsNoteWithoutProgress()
     {
-        var content = new CardContent(Guid.NewGuid(), StoredNoteId(), "Front", "Back", 1, "Notes");
+        var note = Note.Create("Front", "Back", NoteType.BothDirections, "Notes");
+        StoreNote(note);
+        var cardId = Guid.NewGuid();
 
-        _cardContentStore.Upsert(content);
+        _cardContentStore.Upsert(cardId, note.Id, CardTemplate.Reverse);
 
-        Assert.That(_cardContentStore.Read(content.Id), Is.EqualTo(content));
-        Assert.That(_cardContentStore.ReadAllFromNote(content.NoteId), Is.EqualTo(new[] { content }));
-        Assert.That(_cardProgressStore.Read(content.Id, _account.Id), Is.Null);
+        var expected = new CardContent(cardId, note.Id, "Back", "Front", CardTemplate.Reverse, "Notes");
+        Assert.That(_cardContentStore.Read(cardId), Is.EqualTo(expected));
+        Assert.That(_cardContentStore.ReadAllFromNote(note.Id), Is.EqualTo(new[] { expected }));
+        Assert.That(_cardProgressStore.Read(cardId, _account.Id), Is.Null);
+    }
+
+    [Test]
+    public void CardStore_ReadsNoteEditsWithoutRewritingTheCard()
+    {
+        var note = Note.Create("Hola", "Hello", NoteType.BothDirections, "Greeting");
+        StoreNote(note);
+        Card forward = note.GenerateCard(CardTemplate.Forward);
+        Card reverse = note.GenerateCard(CardTemplate.Reverse);
+        _cardStore.Upsert(forward);
+        _cardStore.Upsert(reverse);
+
+        note.Update("Adiós", "Goodbye", "Farewell");
+        _noteStore.Update(note);
+
+        Card loadedForward = _cardStore.Read(forward.Id)!;
+        Card loadedReverse = _cardStore.Read(reverse.Id)!;
+        Assert.That((loadedForward.Frontside, loadedForward.Backside, loadedForward.Notes),
+            Is.EqualTo(("Adiós", "Goodbye", "Farewell")));
+        Assert.That((loadedReverse.Frontside, loadedReverse.Backside, loadedReverse.Notes),
+            Is.EqualTo(("Goodbye", "Adiós", "Farewell")));
     }
 
     [Test]

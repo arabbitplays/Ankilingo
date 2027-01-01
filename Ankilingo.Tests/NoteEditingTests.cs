@@ -59,6 +59,48 @@ public class NoteEditingTests
     }
 
     [Test]
+    public void NoteEditViewModel_ShowsAnErrorInsteadOfSavingANoteDeletedMeanwhile()
+    {
+        var stores = new InMemoryStores();
+        var deck = Deck.Create("Deck");
+        stores.Decks[deck.Id] = deck;
+        var note = new Note(Guid.NewGuid(), "Front", "Back", notes: "Notes");
+        Card card = note.GenerateCard();
+        stores.AddCardToDeck(deck, card);
+        var service = TestServiceConfig.CreateNoteService(stores);
+        int backCount = 0;
+        var viewModel = new NoteEditViewModel(card, note, service, _ => { }, () => backCount++, deck);
+        viewModel.Frontside = "Edited front";
+
+        service.DeleteNote(note.Id);
+        viewModel.BackCommand.Execute(null);
+
+        Assert.That(viewModel.HasError, Is.True);
+        Assert.That(viewModel.ErrorMessage, Is.EqualTo(NoteEditViewModel.NoteDeletedError));
+        Assert.That(backCount, Is.Zero, "The editor stays open so the error can be read.");
+        Assert.That(stores.Notes, Does.Not.ContainKey(note.Id), "The deleted note must not come back.");
+        Assert.That(stores.Cards, Does.Not.ContainKey(card.Id));
+        Assert.That(deck.HasNote(note.Id), Is.False);
+
+        viewModel.BackCommand.Execute(null);
+
+        Assert.That(backCount, Is.EqualTo(1), "Pressing Back again leaves without the changes.");
+    }
+
+    [Test]
+    public void NoteService_ApplyNoteUpdate_ThrowsForANoteThatNoLongerExists()
+    {
+        var stores = new InMemoryStores();
+        var service = TestServiceConfig.CreateNoteService(stores);
+        Card orphan = new Note(Guid.NewGuid(), "Front", "Back").GenerateCard();
+
+        Assert.Throws<InvalidOperationException>(() =>
+            service.ApplyNoteUpdate(orphan, "New front", "New back", "New notes"));
+        Assert.That(stores.Notes, Is.Empty);
+        Assert.That(stores.Cards, Is.Empty);
+    }
+
+    [Test]
     public void NoteEditViewModel_AutoSavePersistsWithoutNavigatingBack()
     {
         var stores = new InMemoryStores();

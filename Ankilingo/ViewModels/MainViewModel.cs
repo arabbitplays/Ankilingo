@@ -22,11 +22,14 @@ using Avalonia;
 using Avalonia.Styling;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using NLog;
 
 namespace Ankilingo.ViewModels;
 
 public partial class MainViewModel : ViewModelBase
 {
+    private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
+
     private readonly CollectionService? _collectionService;
     private readonly DeckMainViewModel _deckMainViewModel;
     private readonly ProgressService _progressService;
@@ -493,7 +496,12 @@ public partial class MainViewModel : ViewModelBase
         if (_noteService is null)
             return;
 
-        Note? note = _noteService.GetNote(card.NoteId);
+        if (_noteService.GetNote(card.NoteId) is not { } note)
+        {
+            Logger.Warn("Note editor not opened: note {0} of card {1} no longer exists.", card.NoteId, card.Id);
+            return;
+        }
+
         _navigation.Push(new NoteEditViewModel(
             card,
             note,

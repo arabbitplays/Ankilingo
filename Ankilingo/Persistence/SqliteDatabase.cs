@@ -55,10 +55,7 @@ public sealed class SqliteDatabase : IUnitOfWork
                                   CREATE TABLE IF NOT EXISTS Cards (
                                       Id TEXT PRIMARY KEY,
                                       NoteId TEXT NOT NULL,
-                                      Front TEXT NOT NULL,
-                                      Back TEXT NOT NULL,
                                       TemplateIdx INTEGER NOT NULL DEFAULT 0,
-                                      Notes TEXT NOT NULL DEFAULT '',
                                       FOREIGN KEY (NoteId) REFERENCES Notes(Id) ON DELETE CASCADE
                                   );
                                   CREATE INDEX IF NOT EXISTS IX_Cards_NoteId ON Cards (NoteId);
