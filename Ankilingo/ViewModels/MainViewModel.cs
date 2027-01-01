@@ -552,8 +552,8 @@ public partial class MainViewModel : ViewModelBase
         if (_noteService is null)
             return;
 
-        Collection collection = _collectionService?.LoadCollection() ?? new Collection();
-        Deck? deck = collection.Decks.FirstOrDefault(candidate => candidate.Id == deckId);
+        // The editor only needs the deck's identity, not its cards.
+        Deck? deck = _collectionService?.GetDecks().FirstOrDefault(candidate => candidate.Id == deckId);
         if (deck is null)
             return;
 

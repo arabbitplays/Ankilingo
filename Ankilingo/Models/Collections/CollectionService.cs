@@ -56,6 +56,13 @@ public class CollectionService
         return collection;
     }
 
+    /// <summary>
+    ///     Decks of the current collection without their notes and cards, in one query. For
+    ///     callers that only need deck names, ids or state; use <see cref="LoadCollection()" />
+    ///     when cards are needed, since <see cref="Deck.Cards" /> is empty here.
+    /// </summary>
+    public IReadOnlyList<Deck> GetDecks() => _deckStore.ReadByCollection(CurrentCollectionId);
+
     public Collection LoadCollection() => LoadCollection(CurrentCollectionId);
 
     public Collection LoadCollection(Guid collectionId)

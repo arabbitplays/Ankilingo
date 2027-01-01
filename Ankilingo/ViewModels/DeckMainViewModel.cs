@@ -176,7 +176,7 @@ public partial class DeckMainViewModel : ViewModelBase
             return;
 
         string fullName = string.Join(DeckHierarchy.Separator, segments);
-        bool alreadyExists = _collectionService.LoadCollection().Decks
+        bool alreadyExists = _collectionService.GetDecks()
             .Any(deck => string.Equals(
                 string.Join(DeckHierarchy.Separator, DeckHierarchy.GetSegments(deck.Name)),
                 fullName,

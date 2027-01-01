@@ -112,14 +112,14 @@ public partial class LearningViewModel : ViewModelBase
             return;
         }
 
-        var unlockedBefore = _collectionService.LoadCollection().Decks
+        var unlockedBefore = _collectionService.GetDecks()
             .Where(deck => deck.State == DeckState.UNLOCKED)
             .Select(deck => deck.Id)
             .ToHashSet();
 
         StandardModeRunner runner = _standardModeService.CreateSessionRunner();
 
-        string[] unlockedDeckNames = _collectionService.LoadCollection().Decks
+        string[] unlockedDeckNames = _collectionService.GetDecks()
             .Where(deck => deck.State == DeckState.UNLOCKED && !unlockedBefore.Contains(deck.Id))
             .Select(deck => deck.Name)
             .ToArray();

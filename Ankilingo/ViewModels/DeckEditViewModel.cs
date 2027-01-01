@@ -157,7 +157,7 @@ public partial class DeckEditViewModel : ViewModelBase
         };
         var seenPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (Deck candidate in collectionService.LoadCollection().Decks)
+        foreach (Deck candidate in collectionService.GetDecks())
         {
             string candidatePath = NormalizePath(candidate.Name);
             if (string.Equals(candidatePath, currentPath, StringComparison.OrdinalIgnoreCase) ||

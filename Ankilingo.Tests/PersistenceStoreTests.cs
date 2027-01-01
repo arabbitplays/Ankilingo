@@ -344,6 +344,26 @@ public class PersistenceStoreTests
     }
 
     [Test]
+    public void CollectionService_GetDecks_ReturnsCurrentCollectionDecksWithoutContent()
+    {
+        var (note, card) = CreateNoteWithCard(DateTimeOffset.UtcNow);
+        _noteStore.Upsert(note);
+        _cardStore.Upsert(card);
+        var deck = Deck.Create("Languages");
+        deck.AddNote(note);
+        _deckStore.Upsert(deck);
+        var otherCollection = Collection.Create("Other");
+        _collectionStore.Upsert(otherCollection);
+        _deckStore.Upsert(Deck.Create("Biology", otherCollection.Id));
+
+        IReadOnlyList<Deck> decks = CreateCollectionService().GetDecks();
+
+        Assert.That(decks.Select(candidate => candidate.Id), Is.EqualTo(new[] { deck.Id }));
+        Assert.That(decks[0].Name, Is.EqualTo("Languages"));
+        Assert.That(decks[0].Notes, Is.Empty);
+    }
+
+    [Test]
     public void CollectionStore_UpsertReadAndDelete_RoundTripsCollections()
     {
         var collection = Collection.Create("Spanish");
