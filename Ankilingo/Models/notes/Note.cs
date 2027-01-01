@@ -34,11 +34,18 @@ public class Note
     public string Notes { get; private set; }
     public List<Card> Cards { get; set; } = new();
 
-    public void Update(string frontside, string backside, string notes)
+    public void Update(string frontside, string backside, string notes, NoteType? type = null)
     {
         Frontside = frontside ?? string.Empty;
         Backside = backside ?? string.Empty;
         Notes = notes ?? string.Empty;
+        if (type.HasValue)
+            Type = type.Value;
+    }
+
+    public void ChangeType(NoteType type)
+    {
+        Type = type;
     }
 
     /// <summary>Returns whether this note generates a card for the given template index.</summary>

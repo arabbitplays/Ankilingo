@@ -47,6 +47,13 @@ public static class DeckHierarchy
         return segments.Count > 0 ? segments[^1] : (fullName ?? string.Empty);
     }
 
+    /// <summary>Returns a readable full deck path for display (segments joined with " / ").</summary>
+    public static string GetDisplayName(string? fullName)
+    {
+        IReadOnlyList<string> segments = GetSegments(fullName);
+        return segments.Count > 0 ? string.Join(" / ", segments) : (fullName ?? string.Empty);
+    }
+
     /// <summary>
     /// Builds the sorted tree for the given decks. The returned root is a synthetic
     /// node whose <see cref="DeckHierarchyNode.Children"/> are the top-level decks.

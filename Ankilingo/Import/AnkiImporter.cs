@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Ankilingo.Models;
 using Ankilingo.Models.cards;
 using Ankilingo.Models.collection;
+using Ankilingo.Models.events;
 using Ankilingo.Models.notes;
 using Ankilingo.Models.progress;
 
@@ -33,9 +34,10 @@ public sealed class AnkiImporter
     }
 
     public AnkiImporter(ProgressService progressService, AnkiIdMapper idMapper,
-        IDeckStore deckStore, INoteStore noteStore, ICardStore cardStore)
+        IDeckStore deckStore, INoteStore noteStore, ICardStore cardStore,
+        EventMessageQueue? eventQueue = null)
         : this(new AnkiImportLoader(), new AnkiImportMapper(progressService, idMapper),
-            new ImportCommitter(idMapper, deckStore, noteStore, cardStore), idMapper)
+            new ImportCommitter(idMapper, deckStore, noteStore, cardStore, eventQueue), idMapper)
     {
     }
 

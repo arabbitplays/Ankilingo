@@ -1,21 +1,22 @@
 using System.Linq;
 using Ankilingo.Models.backlog;
 using Ankilingo.Models.cards;
-using NLog;
+using Ankilingo.Models.events;
 
 namespace Ankilingo.Models.collection;
 
 public class CollectionService
 {
-    private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
     private readonly ICardStore _cardStore;
     private readonly Collection _collection = new();
     private readonly IDeckStore _deckStore;
+    private readonly EventMessageQueue? _eventQueue;
 
-    public CollectionService(IDeckStore deckStore, ICardStore cardStore)
+    public CollectionService(IDeckStore deckStore, ICardStore cardStore, EventMessageQueue? eventQueue = null)
     {
         _deckStore = deckStore;
         _cardStore = cardStore;
+        _eventQueue = eventQueue;
     }
 
     public Collection LoadCollection()
@@ -38,7 +39,7 @@ public class CollectionService
 
         deck.Unlock();
         _deckStore.Upsert(deck);
-        Logger.Info("Deck unlocked: {0} ({1}).", deck.Name, deck.Id);
+        _eventQueue?.Publish(new DeckUpdated(deck));
         return deck;
     }
 }

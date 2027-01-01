@@ -18,40 +18,59 @@ namespace Ankilingo.Tests;
 /// <summary>Builds the production application graph with isolated deterministic test dependencies.</summary>
 internal static class TestServiceConfig
 {
-    public static SessionService CreateSessionService(
+    public static StandardModeService CreateSessionService(
         CollectionService collectionService,
         ProgressService progressService,
         CardService cardService,
         TimeProvider timeProvider,
         InMemoryStores stores,
-        ProgramOptions? options = null) => new(
+        ProgramOptions? options = null,
+        EventMessageQueue? eventQueue = null,
+        SessionRegistry? sessionRegistry = null) => new(
         collectionService,
         progressService,
         cardService,
         timeProvider,
-        new EventMessageQueue(),
+        eventQueue ?? new EventMessageQueue(),
         new SessionRewardService(new AccountService(stores, timeProvider)),
-        options);
+        options,
+        sessionRegistry);
 
     public static MatchingService CreateMatchingService(
         CollectionService collectionService,
         TimeProvider timeProvider,
         Random random,
-        InMemoryStores stores) => new(
+        InMemoryStores stores,
+        EventMessageQueue? eventQueue = null,
+        SessionRegistry? sessionRegistry = null) => new(
         collectionService,
         timeProvider,
         random,
-        new EventMessageQueue(),
-        new SessionRewardService(new AccountService(stores, timeProvider)));
+        eventQueue ?? new EventMessageQueue(),
+        new SessionRewardService(new AccountService(stores, timeProvider)),
+        highscoreService: null,
+        sessionRegistry);
 
     public static HardModeService CreateHardModeService(
         CollectionService collectionService,
         Random random,
-        InMemoryStores stores) => new(
+        InMemoryStores stores,
+        EventMessageQueue? eventQueue = null,
+        SessionRegistry? sessionRegistry = null) => new(
         collectionService,
         random,
-        new EventMessageQueue(),
-        new SessionRewardService(new AccountService(stores)));
+        eventQueue ?? new EventMessageQueue(),
+        new SessionRewardService(new AccountService(stores)),
+        sessionRegistry);
+
+    public static (EventMessageQueue Queue, SessionRegistry Registry, SessionUpdater Updater) CreateEventPipeline(
+        InMemoryStores stores)
+    {
+        var queue = new EventMessageQueue();
+        var registry = new SessionRegistry();
+        var collectionService = new CollectionService(stores, stores, queue);
+        return (queue, registry, new SessionUpdater(queue, registry, collectionService));
+    }
 
     public static ServiceProvider BuildServices(DateTimeOffset now, int randomSeed = 1)
     {

@@ -73,8 +73,8 @@ public class EventMessageQueueTests
             Start,
             "front",
             "back");
-        var session = new LearningSession([card], []);
-        var runner = new SessionRunner(session, progressService, cardService, clock, eventQueue: queue);
+        var session = new StandardModeSession([card], []);
+        var runner = new StandardModeRunner(session, progressService, cardService, clock, eventQueue: queue);
 
         runner.AnswerCard(runner.PickNewCard()!, ProgressUpdate.RESET);
         Assert.That(events, Is.Empty);

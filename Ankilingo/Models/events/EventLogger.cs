@@ -42,6 +42,73 @@ public sealed class EventLogger
                     hardModeSession.CompletedCards,
                     hardModeSession.FalseAnswers);
                 break;
+            case NoteCreated noteCreated:
+                Logger.Info(
+                    "Note created: {0} ({1} cards) in deck {2}.",
+                    noteCreated.Note.Id,
+                    noteCreated.Cards.Count,
+                    noteCreated.DeckId);
+                break;
+            case NoteEdited noteEdited:
+                Logger.Info(
+                    "Note edited: {0} ({1} updated, {2} created, {3} removed cards).",
+                    noteEdited.Result.Note.Id,
+                    noteEdited.Result.UpdatedCards.Count,
+                    noteEdited.Result.CreatedCards.Count,
+                    noteEdited.Result.RemovedCardIds.Count);
+                break;
+            case NoteDeleted noteDeleted:
+                Logger.Info(
+                    "Note deleted: {0} ({1} cards).",
+                    noteDeleted.NoteId,
+                    noteDeleted.CardIds.Count);
+                break;
+            case NoteMoved noteMoved:
+                Logger.Info(
+                    "Note moved: {0} ({1} cards) from [{2}] to deck {3}.",
+                    noteMoved.NoteId,
+                    noteMoved.CardIds.Count,
+                    string.Join(", ", noteMoved.SourceDeckIds),
+                    noteMoved.TargetDeckId);
+                break;
+            case DeckCreated deckCreated:
+                Logger.Info(
+                    "Deck created: {0} ({1}).",
+                    deckCreated.Deck.Name,
+                    deckCreated.Deck.Id);
+                break;
+            case DeckRenamed deckRenamed:
+                Logger.Info(
+                    "Deck renamed: {0} -> {1} ({2} decks).",
+                    deckRenamed.OldPath,
+                    deckRenamed.NewPath,
+                    deckRenamed.DeckIds.Count);
+                break;
+            case DeckDeleted deckDeleted:
+                Logger.Info(
+                    "Deck deleted: {0} ({1} cards, {2} notes removed).",
+                    deckDeleted.DeckId,
+                    deckDeleted.Result.RemovedCardIds.Count,
+                    deckDeleted.Result.RemovedNoteIds.Count);
+                break;
+            case DeckUpdated deckUpdated:
+                Logger.Info(
+                    "Deck updated: {0} ({1}, state {2}, {3} cards).",
+                    deckUpdated.Deck.Name,
+                    deckUpdated.Deck.Id,
+                    deckUpdated.Deck.State,
+                    deckUpdated.Deck.Cards.Count);
+                break;
+            case CollectionImported imported:
+                Logger.Info(
+                    "Collection imported: {0} added cards, {1} updated cards, {2} removed cards, " +
+                    "{3} removed notes, {4} decks.",
+                    imported.AddedCards.Count,
+                    imported.UpdatedCards.Count,
+                    imported.RemovedCardIds.Count,
+                    imported.RemovedNoteIds.Count,
+                    imported.Decks.Count);
+                break;
             default:
                 Logger.Info("Event message: {0}", message);
                 break;

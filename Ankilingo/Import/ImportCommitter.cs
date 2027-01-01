@@ -4,6 +4,7 @@ using System.Linq;
 using Ankilingo.Models.backlog;
 using Ankilingo.Models.cards;
 using Ankilingo.Models.collection;
+using Ankilingo.Models.events;
 using Ankilingo.Models.notes;
 using NLog;
 
@@ -22,13 +23,20 @@ public sealed class ImportCommitter
     private readonly IDeckStore _deckStore;
     private readonly INoteStore _noteStore;
     private readonly ICardStore _cardStore;
+    private readonly EventMessageQueue? _eventQueue;
 
-    public ImportCommitter(AnkiIdMapper idMapper, IDeckStore deckStore, INoteStore noteStore, ICardStore cardStore)
+    public ImportCommitter(
+        AnkiIdMapper idMapper,
+        IDeckStore deckStore,
+        INoteStore noteStore,
+        ICardStore cardStore,
+        EventMessageQueue? eventQueue = null)
     {
         _idMapper = idMapper;
         _deckStore = deckStore;
         _noteStore = noteStore;
         _cardStore = cardStore;
+        _eventQueue = eventQueue;
     }
 
     public ImportDeletionPlan PlanDeletions(Collection collection, ImportResult result)
@@ -106,13 +114,23 @@ public sealed class ImportCommitter
             foreach (Note note in notesToCommit.Values)
                 _noteStore.Upsert(note);
 
+            var addedCards = new List<Card>();
+            var updatedCards = new List<Card>();
             foreach (Card importedCard in result.Cards)
             {
                 if (notesToCommit.TryGetValue(importedCard.NoteId, out Note? note))
                     note.ApplyTo(importedCard);
                 Card? existingCard = _cardStore.Read(importedCard.Id);
                 if (existingCard is not null)
+                {
                     importedCard.PreserveProgressFrom(existingCard);
+                    updatedCards.Add(importedCard);
+                }
+                else
+                {
+                    addedCards.Add(importedCard);
+                }
+
                 _cardStore.Upsert(importedCard);
             }
 
@@ -138,7 +156,12 @@ public sealed class ImportCommitter
             }
 
             _idMapper.Commit();
-            Logger.Info("Anki import committed: {0}", summary);
+            _eventQueue?.Publish(new CollectionImported(
+                deletionPlan.CardIds.ToArray(),
+                deletionPlan.NoteIds.ToArray(),
+                addedCards,
+                updatedCards,
+                result.Decks.ToArray()));
         }
         catch (Exception ex)
         {

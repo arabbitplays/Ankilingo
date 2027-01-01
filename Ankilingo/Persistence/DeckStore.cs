@@ -78,6 +78,72 @@ public sealed class DeckStore : IDeckStore
         return decks.ToArray();
     }
 
+    public void EnsureDeck(Deck deck)
+    {
+        using var conn = new SqliteConnection(_connectionString);
+        conn.Open();
+
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+                          INSERT INTO Decks (Id, Name, State)
+                          VALUES ($id, $name, $state)
+                          ON CONFLICT(Id) DO NOTHING;
+                          """;
+        cmd.Parameters.AddWithValue("$id", deck.Id.ToString());
+        cmd.Parameters.AddWithValue("$name", deck.Name);
+        cmd.Parameters.AddWithValue("$state", (int)deck.State);
+        cmd.ExecuteNonQuery();
+    }
+
+    public void AddCardToDeck(Guid deckId, Guid cardId)
+    {
+        using var conn = new SqliteConnection(_connectionString);
+        conn.Open();
+
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+                          INSERT OR IGNORE INTO DeckCards (DeckId, CardId)
+                          VALUES ($deckId, $cardId);
+                          """;
+        cmd.Parameters.AddWithValue("$deckId", deckId.ToString());
+        cmd.Parameters.AddWithValue("$cardId", cardId.ToString());
+        cmd.ExecuteNonQuery();
+    }
+
+    public void RemoveCardFromDeck(Guid deckId, Guid cardId)
+    {
+        using var conn = new SqliteConnection(_connectionString);
+        conn.Open();
+
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+                          DELETE FROM DeckCards
+                          WHERE DeckId = $deckId AND CardId = $cardId;
+                          """;
+        cmd.Parameters.AddWithValue("$deckId", deckId.ToString());
+        cmd.Parameters.AddWithValue("$cardId", cardId.ToString());
+        cmd.ExecuteNonQuery();
+    }
+
+    public IReadOnlyList<Guid> ReadDeckIdsForCard(Guid cardId)
+    {
+        using var conn = new SqliteConnection(_connectionString);
+        conn.Open();
+
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT DeckId FROM DeckCards WHERE CardId = $cardId;";
+        cmd.Parameters.AddWithValue("$cardId", cardId.ToString());
+
+        var deckIds = new List<Guid>();
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read())
+        {
+            deckIds.Add(Guid.Parse(reader.GetString(0)));
+        }
+
+        return deckIds;
+    }
+
     public void Upsert(Deck deck)
     {
         using var conn = new SqliteConnection(_connectionString);
@@ -136,6 +202,18 @@ public sealed class DeckStore : IDeckStore
         using var cmd = conn.CreateCommand();
         cmd.CommandText = "DELETE FROM Decks WHERE Id = $id;";
         cmd.Parameters.AddWithValue("$id", id.ToString());
+        cmd.ExecuteNonQuery();
+    }
+
+    public void Rename(Guid deckId, string name)
+    {
+        using var conn = new SqliteConnection(_connectionString);
+        conn.Open();
+
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "UPDATE Decks SET Name = $name WHERE Id = $id;";
+        cmd.Parameters.AddWithValue("$id", deckId.ToString());
+        cmd.Parameters.AddWithValue("$name", name);
         cmd.ExecuteNonQuery();
     }
 }

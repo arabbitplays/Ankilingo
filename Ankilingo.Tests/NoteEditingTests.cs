@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using Ankilingo.Models.cards;
 using Ankilingo.Models.collection;
+using Ankilingo.Models.events;
 using Ankilingo.Models.hard;
 using Ankilingo.Models.matching;
 using Ankilingo.Models.notes;
@@ -97,11 +98,15 @@ public class NoteEditingTests
         Card second = new(Guid.NewGuid(), Guid.NewGuid(), new Progress(ProgressState.BACKLOG, 2), Now, "Second front", "Second back");
         stores.Cards[first.Id] = first;
         stores.Cards[second.Id] = second;
-        var service = new NoteService(stores, stores);
-        var runner = new SessionRunner(
-            new LearningSession([first, second], []),
+        var pipeline = TestServiceConfig.CreateEventPipeline(stores);
+        var service = new NoteService(stores, stores, eventQueue: pipeline.Queue);
+        var runner = new StandardModeRunner(
+            new StandardModeSession([first, second], []),
             new ProgressService(),
             new CardService(TimeProvider.System, stores));
+        pipeline.Registry.Register(new DelegateSynchronizer(
+            cardId => runner.RemoveCards(new[] { cardId }),
+            card => runner.UpdateCards(new[] { card })));
         Card? edited = null;
         Card? deleted = null;
         bool finished = false;
@@ -110,6 +115,7 @@ public class NoteEditingTests
             () => finished = true,
             editNote: card => edited = card,
             deleteNote: card => deleted = card);
+        pipeline.Updater.SessionsUpdated += () => viewModel.RefreshCurrentCard();
 
         viewModel.EditNoteCommand.Execute(null);
         Assert.That(edited, Is.SameAs(first));
@@ -117,8 +123,7 @@ public class NoteEditingTests
         viewModel.DeleteNoteCommand.Execute(null);
         Assert.That(deleted, Is.SameAs(first));
 
-        Note saved = service.UpdateNote(first, "New front", "New back", "New notes");
-        viewModel.ApplyNoteUpdate(saved);
+        service.UpdateNote(first, "New front", "New back", "New notes");
 
         Assert.That(viewModel.Frontside, Is.EqualTo("New front"));
         Assert.That(viewModel.Backside, Is.EqualTo("New back"));
@@ -126,7 +131,7 @@ public class NoteEditingTests
         Assert.That(runner.IsFinished(), Is.False);
         Assert.That(runner.TotalCards, Is.EqualTo(2));
 
-        viewModel.RemoveNote(note.Id);
+        service.DeleteNote(note.Id);
 
         Assert.That(viewModel.Frontside, Is.EqualTo("Second front"));
         Assert.That(viewModel.Backside, Is.EqualTo("Second back"));
@@ -143,8 +148,12 @@ public class NoteEditingTests
         Card second = new(Guid.NewGuid(), Guid.NewGuid(), new Progress(ProgressState.BACKLOG, 2), Now, "Second front", "Second back");
         stores.Cards[first.Id] = first;
         stores.Cards[second.Id] = second;
-        var service = new NoteService(stores, stores);
+        var pipeline = TestServiceConfig.CreateEventPipeline(stores);
+        var service = new NoteService(stores, stores, eventQueue: pipeline.Queue);
         var runner = new HardModeRunner(new HardModeSession([first, second], new Random(1)));
+        pipeline.Registry.Register(new DelegateSynchronizer(
+            cardId => runner.RemoveCards(new[] { cardId }),
+            card => runner.UpdateCards(new[] { card })));
         Card? edited = null;
         Card? deleted = null;
         var viewModel = new HardModeGameViewModel(
@@ -152,6 +161,7 @@ public class NoteEditingTests
             () => { },
             card => edited = card,
             card => deleted = card);
+        pipeline.Updater.SessionsUpdated += () => viewModel.RefreshCurrentCard();
 
         viewModel.EditNoteCommand.Execute(null);
         Assert.That(edited, Is.SameAs(first));
@@ -159,15 +169,14 @@ public class NoteEditingTests
         viewModel.DeleteNoteCommand.Execute(null);
         Assert.That(deleted, Is.SameAs(first));
 
-        Note saved = service.UpdateNote(first, "New front", "New back", "New notes");
-        viewModel.ApplyNoteUpdate(saved);
+        service.UpdateNote(first, "New front", "New back", "New notes");
 
         Assert.That(viewModel.Frontside, Is.EqualTo("New front"));
         Assert.That(viewModel.Backside, Is.EqualTo("New back"));
         Assert.That(viewModel.Notes, Is.EqualTo("New notes"));
         Assert.That(runner.IsFinished(), Is.False);
 
-        viewModel.RemoveNote(note.Id);
+        service.DeleteNote(note.Id);
 
         Assert.That(viewModel.Frontside, Is.EqualTo("Second front"));
         Assert.That(viewModel.Backside, Is.EqualTo("Second back"));
@@ -201,23 +210,30 @@ public class NoteEditingTests
     {
         var clock = new TestTimeProvider(Now);
         var stores = new InMemoryStores();
-        var collectionService = new CollectionService(stores, stores);
+        var pipeline = TestServiceConfig.CreateEventPipeline(stores);
+        var collectionService = new CollectionService(stores, stores, pipeline.Queue);
         var progressService = new ProgressService(clock);
         var cardService = new CardService(clock, stores);
-        var noteService = new NoteService(stores, stores);
+        var noteService = new NoteService(stores, stores, eventQueue: pipeline.Queue);
 
         Deck deck = CreateUnlockedDeck(stores, Now.AddMinutes(-2), Now.AddMinutes(-1));
         Card first = deck.Cards[0];
         Card second = deck.Cards[1];
-        var sessionService = TestServiceConfig.CreateSessionService(collectionService, progressService, cardService, clock, stores);
-        var matchingService = TestServiceConfig.CreateMatchingService(collectionService, clock, new Random(1), stores);
+        var sessionService = TestServiceConfig.CreateSessionService(
+            collectionService, progressService, cardService, clock, stores,
+            eventQueue: pipeline.Queue, sessionRegistry: pipeline.Registry);
+        var matchingService = TestServiceConfig.CreateMatchingService(
+            collectionService, clock, new Random(1), stores,
+            pipeline.Queue, pipeline.Registry);
         var main = new MainViewModel(
             collectionService,
             progressService,
             null,
             sessionService,
             matchingService: matchingService,
-            noteService: noteService);
+            noteService: noteService,
+            eventQueue: pipeline.Queue,
+            sessionUpdater: pipeline.Updater);
 
         main.OpenLearningCommand.Execute(null);
         ((LearningViewModel)main.CurrentViewModel).StartStandardCommand.Execute(null);
@@ -271,15 +287,22 @@ public class NoteEditingTests
     {
         var clock = new TestTimeProvider(Now);
         var stores = new InMemoryStores();
-        var collectionService = new CollectionService(stores, stores);
+        var pipeline = TestServiceConfig.CreateEventPipeline(stores);
+        var collectionService = new CollectionService(stores, stores, pipeline.Queue);
         var progressService = new ProgressService(clock);
         var cardService = new CardService(clock, stores);
-        var noteService = new NoteService(stores, stores);
+        var noteService = new NoteService(stores, stores, eventQueue: pipeline.Queue);
 
         Deck deck = CreateUnlockedDeck(stores, Now, Now);
-        var sessionService = TestServiceConfig.CreateSessionService(collectionService, progressService, cardService, clock, stores);
-        var matchingService = TestServiceConfig.CreateMatchingService(collectionService, clock, new Random(1), stores);
-        var hardModeService = TestServiceConfig.CreateHardModeService(collectionService, new Random(1), stores);
+        var sessionService = TestServiceConfig.CreateSessionService(
+            collectionService, progressService, cardService, clock, stores,
+            eventQueue: pipeline.Queue, sessionRegistry: pipeline.Registry);
+        var matchingService = TestServiceConfig.CreateMatchingService(
+            collectionService, clock, new Random(1), stores,
+            pipeline.Queue, pipeline.Registry);
+        var hardModeService = TestServiceConfig.CreateHardModeService(
+            collectionService, new Random(1), stores,
+            pipeline.Queue, pipeline.Registry);
         var main = new MainViewModel(
             collectionService,
             progressService,
@@ -287,7 +310,9 @@ public class NoteEditingTests
             sessionService,
             matchingService: matchingService,
             hardModeService: hardModeService,
-            noteService: noteService);
+            noteService: noteService,
+            eventQueue: pipeline.Queue,
+            sessionUpdater: pipeline.Updater);
 
         main.OpenLearningCommand.Execute(null);
         ((LearningViewModel)main.CurrentViewModel).StartHardModeCommand.Execute(null);
@@ -383,6 +408,14 @@ public class NoteEditingTests
         deck.AddCard(second);
         stores.Decks[deck.Id] = deck;
         return deck;
+    }
+
+    private sealed class DelegateSynchronizer(
+        Action<Guid>? deleteCard = null,
+        Action<Card>? editCard = null) : ISessionSynchronizer
+    {
+        public void DeleteCard(Guid cardId) => deleteCard?.Invoke(cardId);
+        public void EditCard(Card card) => editCard?.Invoke(card);
     }
 
     private sealed class TestTimeProvider : TimeProvider

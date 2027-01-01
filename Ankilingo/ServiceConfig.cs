@@ -7,6 +7,7 @@ using Ankilingo.Models.accounts;
 using Ankilingo.Models.backlog;
 using Ankilingo.Models.cards;
 using Ankilingo.Models.collection;
+using Ankilingo.Models.decks;
 using Ankilingo.Models.events;
 using Ankilingo.Models.helper;
 using Ankilingo.Models.hard;
@@ -134,19 +135,24 @@ public static class ServiceConfig
         services.AddSingleton<CollectionService>();
         services.AddSingleton<SessionRewardService>();
         services.AddSingleton<HighscoreService>();
-        services.AddSingleton<SessionService>();
+        services.AddSingleton<DeckService>();
+        services.AddSingleton<SessionRegistry>();
+        services.AddSingleton<SessionUpdater>();
+        services.AddSingleton<StandardModeService>();
         services.AddSingleton<MatchingService>(provider => new MatchingService(
             provider.GetRequiredService<CollectionService>(),
             provider.GetRequiredService<TimeProvider>(),
             matchingRandomFactory(),
             provider.GetRequiredService<EventMessageQueue>(),
             provider.GetRequiredService<SessionRewardService>(),
-            provider.GetRequiredService<HighscoreService>()));
+            provider.GetRequiredService<HighscoreService>(),
+            provider.GetRequiredService<SessionRegistry>()));
         services.AddSingleton<HardModeService>(provider => new HardModeService(
             provider.GetRequiredService<CollectionService>(),
             hardModeRandomFactory(),
             provider.GetRequiredService<EventMessageQueue>(),
-            provider.GetRequiredService<SessionRewardService>()));
+            provider.GetRequiredService<SessionRewardService>(),
+            provider.GetRequiredService<SessionRegistry>()));
         services.AddSingleton<QuestFactory>();
         services.AddSingleton(provider =>
             provider.GetRequiredService<QuestFactory>().CreateRepository(questRandomFactory()));
@@ -179,6 +185,7 @@ public static class ServiceConfig
         ServiceProvider provider = services.BuildServiceProvider();
         EventMessageQueue eventQueue = provider.GetRequiredService<EventMessageQueue>();
         provider.GetRequiredService<EventLogger>().Subscribe(eventQueue);
+        provider.GetRequiredService<SessionUpdater>();
         provider.GetRequiredService<QuestService>().GetOrCreateCurrentInstances();
         return provider;
     }

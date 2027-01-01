@@ -59,6 +59,37 @@ internal sealed class InMemoryStores : ICardStore, INoteStore, IDeckStore, IAnki
 
     public void Delete(Guid id) => Decks.Remove(id);
 
+    public void Rename(Guid deckId, string name)
+    {
+        if (Decks.TryGetValue(deckId, out Deck? deck))
+            deck.SetName(name);
+    }
+
+    public void EnsureDeck(Deck deck) => Decks.TryAdd(deck.Id, deck);
+
+    public void AddCardToDeck(Guid deckId, Guid cardId)
+    {
+        if (!Decks.TryGetValue(deckId, out Deck? deck))
+            return;
+        if (!Cards.TryGetValue(cardId, out Card? card))
+            return;
+        if (!deck.Cards.Any(existing => existing.Id == cardId))
+            deck.AddCard(card);
+    }
+
+    public void RemoveCardFromDeck(Guid deckId, Guid cardId)
+    {
+        if (!Decks.TryGetValue(deckId, out Deck? deck))
+            return;
+        deck.SetCards(deck.Cards.Where(card => card.Id != cardId));
+    }
+
+    public IReadOnlyList<Guid> ReadDeckIdsForCard(Guid cardId) =>
+        Decks.Values
+            .Where(deck => deck.Cards.Any(card => card.Id == cardId))
+            .Select(deck => deck.Id)
+            .ToArray();
+
     Dictionary<string, Guid> IAnkiIdStore.ReadAll() => new(AnkiIds);
 
     public void Add(string ankiId, Guid guid) => AnkiIds.TryAdd(ankiId, guid);
