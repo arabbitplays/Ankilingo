@@ -297,7 +297,7 @@ public class SessionSynchronizationTests
         stores.Cards[second.Id] = second;
         Deck deck = CreateDeck(stores, "Unlocked", true, first, second);
 
-        StandardModeRunner runner = standardService.CreateSessionRunner();
+        StandardModeRunner runner = standardService.CreateSessionRunner()!;
         Assert.That(runner.CurrentCard, Is.Null);
         runner.PickNewCard();
         Assert.That(runner.CurrentCard!.Id, Is.EqualTo(first.Id));
@@ -337,7 +337,7 @@ public class SessionSynchronizationTests
         Card forward = new(Guid.NewGuid(), note.Id, new Progress(ProgressState.BACKLOG, 4), Now.AddMinutes(-1), "Front", "Back");
         stores.Cards[forward.Id] = forward;
         Deck deck = CreateDeck(stores, "Unlocked", true, forward);
-        StandardModeRunner runner = standardService.CreateSessionRunner();
+        StandardModeRunner runner = standardService.CreateSessionRunner()!;
         runner.PickNewCard();
 
         NoteUpdateResult result = noteService.ApplyNoteUpdate(
@@ -372,7 +372,7 @@ public class SessionSynchronizationTests
         Card forward = new(Guid.NewGuid(), note.Id, new Progress(ProgressState.BACKLOG, 3), Now.AddMinutes(-1), "Front", "Back");
         stores.Cards[forward.Id] = forward;
         CreateDeck(stores, "Unlocked", true, forward);
-        StandardModeRunner runner = standardService.CreateSessionRunner();
+        StandardModeRunner runner = standardService.CreateSessionRunner()!;
         runner.PickNewCard();
         Deck locked = CreateDeck(stores, "Locked", false);
 
@@ -405,7 +405,7 @@ public class SessionSynchronizationTests
         Card card = new(Guid.NewGuid(), note.Id, new Progress(ProgressState.BACKLOG, 3), Now.AddMinutes(-1), "Front", "Back");
         stores.Cards[card.Id] = card;
         CreateDeck(stores, "Unlocked", true, card);
-        StandardModeRunner runner = standardService.CreateSessionRunner();
+        StandardModeRunner runner = standardService.CreateSessionRunner()!;
         runner.PickNewCard();
         Deck locked = CreateDeck(stores, "Locked", false);
 
@@ -436,7 +436,7 @@ public class SessionSynchronizationTests
         Card card = new(Guid.NewGuid(), note.Id, new Progress(ProgressState.BACKLOG, 3), Now.AddMinutes(-1), "Front", "Back");
         stores.Cards[card.Id] = card;
         Deck unlocked = CreateDeck(stores, "Unlocked", true, card);
-        StandardModeRunner runner = standardService.CreateSessionRunner();
+        StandardModeRunner runner = standardService.CreateSessionRunner()!;
         runner.PickNewCard();
 
         // Simulate the deck becoming locked without pruning the already-running session.
@@ -538,6 +538,30 @@ public class SessionSynchronizationTests
         matchingService.ReleaseRunner(runner);
         noteService.DeleteNote(remainingCard.NoteId);
         Assert.That(runner.UsesAnyCard(new[] { remainingCard.Id }), Is.True);
+    }
+
+    [Test]
+    public void MatchingRunner_RemovingLastUnmatchedPairs_FinishesAndGrantsRewardOnce()
+    {
+        Guid matched = Guid.NewGuid();
+        Guid unmatched = Guid.NewGuid();
+        int rewards = 0;
+        var runner = new MatchingRunner(
+            new MatchingSession(
+                [new MatchingPair(matched, "Front1", "Back1"), new MatchingPair(unmatched, "Front2", "Back2")],
+                TimeSpan.FromMinutes(1),
+                new TestTimeProvider(Now),
+                new Random(1)),
+            onSessionFinished: (pairs, streak) => ++rewards * 10);
+
+        Assert.That(runner.Match(matched, matched), Is.EqualTo(MatchingResult.Correct));
+        runner.RemoveCards([unmatched]);
+        runner.RemoveCards([unmatched]);
+
+        Assert.That(rewards, Is.EqualTo(1));
+        Assert.That(runner.RewardCoinsGranted, Is.EqualTo(10));
+        Assert.That(runner.IsFinished(), Is.True);
+        Assert.That(rewards, Is.EqualTo(1));
     }
 
     [Test]
@@ -706,7 +730,7 @@ public class SessionSynchronizationTests
             "Front", "Back", lapses: 2);
         stores.Cards[card.Id] = card;
         CreateDeck(stores, "Unlocked", true, card);
-        StandardModeRunner runner = standardService.CreateSessionRunner();
+        StandardModeRunner runner = standardService.CreateSessionRunner()!;
         Assert.That(runner.PickNewCard().Id, Is.EqualTo(card.Id));
         Deck locked = CreateDeck(stores, "Locked", false);
         var events = new List<EventMessage>();
@@ -972,7 +996,7 @@ public class SessionSynchronizationTests
             collectionService, clock, new Random(1), stores,
             pipeline.Queue, pipeline.Registry);
 
-        StandardModeRunner standardRunner = standardService.CreateSessionRunner();
+        StandardModeRunner standardRunner = standardService.CreateSessionRunner()!;
         Assert.That(standardRunner.TotalCards, Is.EqualTo(1));
         Assert.That(standardRunner.PickNewCard().Id, Is.EqualTo(victimStandard.Id));
         HardModeRunner hardRunner = hardService.CreateRunner()!;

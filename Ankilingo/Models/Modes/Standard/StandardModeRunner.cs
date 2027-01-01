@@ -99,17 +99,13 @@ public class StandardModeRunner
             _eventQueue?.Publish(new StandardCardCompleted());
         }
 
-        if (_modeSession.IsComplete && !_onFinishInvoked)
-        {
-            _onFinishInvoked = true;
-            _eventQueue?.Publish(new StandardSessionFinished(CompletedCards, Lapses));
-            RewardCoinsGranted = _onFinish?.Invoke() ?? 0;
-        }
+        FinishIfComplete();
     }
 
+    /// <summary>Whether every card has left the session, including the one currently shown.</summary>
     public bool IsFinished()
     {
-        return _modeSession.IsComplete;
+        return _modeSession.IsComplete && _currentCard is null;
     }
 
     public Card PickNewCard()
@@ -177,7 +173,23 @@ public class StandardModeRunner
             _currentCard = null;
 
         _modeSession.RemoveCards(removedIds, currentRemoved);
+        FinishIfComplete();
         return currentRemoved;
+    }
+
+    /// <summary>
+    ///     Finishes the session once its queues are empty, however they got there: by answering
+    ///     the last card or by the last cards being deleted or moved out of the session. Publishes
+    ///     the finish event and grants the reward exactly once.
+    /// </summary>
+    private void FinishIfComplete()
+    {
+        if (_onFinishInvoked || !IsFinished())
+            return;
+
+        _onFinishInvoked = true;
+        _eventQueue?.Publish(new StandardSessionFinished(CompletedCards, Lapses));
+        RewardCoinsGranted = _onFinish?.Invoke() ?? 0;
     }
 
     private Card HoldCurrentCard(Card card)

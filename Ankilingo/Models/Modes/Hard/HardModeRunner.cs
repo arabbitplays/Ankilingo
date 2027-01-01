@@ -71,12 +71,7 @@ public class HardModeRunner
 
         CompletedCards++;
         _eventQueue?.Publish(new HardModeCardCompleted());
-        if (IsFinished() && !_onFinishInvoked)
-        {
-            _onFinishInvoked = true;
-            _eventQueue?.Publish(new HardModeSessionFinished(CompletedCards, FalseAnswers));
-            RewardCoinsGranted = _onFinish?.Invoke() ?? 0;
-        }
+        FinishIfComplete();
     }
 
     /// <summary>Refreshes content of cards that are already part of this session.</summary>
@@ -107,7 +102,22 @@ public class HardModeRunner
             _currentPrompt = null;
 
         _session.RemoveCards(removedIds, currentRemoved);
+        FinishIfComplete();
         return currentRemoved;
+    }
+
+    /// <summary>
+    ///     Finishes the session once no prompt is left, whether the last card was answered or
+    ///     deleted. Publishes the finish event and grants the reward exactly once.
+    /// </summary>
+    private void FinishIfComplete()
+    {
+        if (_onFinishInvoked || !IsFinished())
+            return;
+
+        _onFinishInvoked = true;
+        _eventQueue?.Publish(new HardModeSessionFinished(CompletedCards, FalseAnswers));
+        RewardCoinsGranted = _onFinish?.Invoke() ?? 0;
     }
 
     public bool IsFinished()

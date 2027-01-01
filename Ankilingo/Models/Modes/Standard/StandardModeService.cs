@@ -83,7 +83,12 @@ public class StandardModeService : ISessionSynchronizer
         _currentRunner?.UpdateCards([card]);
     }
 
-    public StandardModeRunner CreateSessionRunner()
+    /// <summary>
+    ///     Returns today's session runner, creating the session on first use. Returns null, and
+    ///     caches nothing, when there is no card to study today, so a later call can still start
+    ///     a session once cards are added or become due.
+    /// </summary>
+    public StandardModeRunner? CreateSessionRunner()
     {
         var now = _timeProvider.GetLocalNow();
         var currentDate = GetSessionDate(now);
@@ -91,6 +96,12 @@ public class StandardModeService : ISessionSynchronizer
         if (_currentRunner is not null && _currentSession?.CreatedDate == currentDate) return _currentRunner;
 
         var session = CreateLearningSession(now);
+        if (session.InitialReviewCount + session.InitialUntouchedCount == 0)
+        {
+            Logger.Info("Standard session could not start: no cards to study on {0}.", session.CreatedDate);
+            return null;
+        }
+
         _currentSession = session;
         _currentRunner = new StandardModeRunner(
             session,

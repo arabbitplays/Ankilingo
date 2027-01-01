@@ -117,7 +117,14 @@ public partial class LearningViewModel : ViewModelBase
             .Select(deck => deck.Id)
             .ToHashSet();
 
-        StandardModeRunner runner = _standardModeService.CreateSessionRunner();
+        StandardModeRunner? runner = _standardModeService.CreateSessionRunner();
+        if (runner is null)
+        {
+            StatusText = "No cards to study today. Add or import cards to start a session.";
+            return;
+        }
+
+        StatusText = string.Empty;
 
         string[] unlockedDeckNames = _collectionService.GetDecks()
             .Where(deck => deck.State == DeckState.UNLOCKED && !unlockedBefore.Contains(deck.Id))

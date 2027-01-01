@@ -117,6 +117,8 @@ public class MatchingRunner
     {
         ArgumentNullException.ThrowIfNull(cardIds);
         _session.RemoveCards(cardIds);
+        if (_session.IsComplete)
+            PublishFinished();
     }
 
     private void UpdateHighscore()

@@ -138,6 +138,33 @@ public class HardModeTests
     }
 
     [Test]
+    public void Runner_RemovingLastCards_FinishesSessionAndGrantsRewardOnce()
+    {
+        var queue = new EventMessageQueue();
+        var events = new List<EventMessage>();
+        queue.Subscribe(events.Add, typeof(HardModeSessionFinished));
+        Card first = MakeCard("Front1", "Back1", lapses: 3);
+        Card second = MakeCard("Front2", "Back2", lapses: 2);
+        int rewards = 0;
+        var runner = new HardModeRunner(
+            new HardModeSession([first, second], new Random(2)), queue, () => ++rewards * 20);
+
+        HardModePrompt shown = runner.PickNewCard();
+        Card queued = shown.Card.Id == first.Id ? second : first;
+        runner.RemoveCards([queued.Id]);
+        Assert.That(runner.IsFinished(), Is.False);
+        Assert.That(rewards, Is.Zero);
+
+        runner.RemoveCards([shown.Card.Id]);
+        runner.RemoveCards([shown.Card.Id]);
+
+        Assert.That(runner.IsFinished(), Is.True);
+        Assert.That(rewards, Is.EqualTo(1));
+        Assert.That(runner.RewardCoinsGranted, Is.EqualTo(20));
+        Assert.That(events, Is.EqualTo(new EventMessage[] { new HardModeSessionFinished(0, 0) }));
+    }
+
+    [Test]
     public void GameViewModel_ShowsCardAndJobAndHandlesFalseAndCorrectAnswers()
     {
         Card card = MakeCard("Front", "Back", lapses: 4);

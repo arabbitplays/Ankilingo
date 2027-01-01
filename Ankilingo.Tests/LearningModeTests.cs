@@ -76,7 +76,7 @@ public class LearningModeTests
         StandardModeService learningModeService = TestServiceConfig.CreateSessionService(
             collectionService, progressService, cardService, clock, stores,
             new ProgramOptions { Debug = true });
-        StandardModeRunner runner = learningModeService.CreateSessionRunner();
+        StandardModeRunner runner = learningModeService.CreateSessionRunner()!;
 
         Assert.That(runner.TotalCards, Is.EqualTo(StandardModeService.DebugMaxCardsPerSession));
         Assert.That(runner.TotalCards, Is.EqualTo(15));
@@ -103,9 +103,52 @@ public class LearningModeTests
 
         StandardModeService learningModeService = TestServiceConfig.CreateSessionService(
             collectionService, progressService, cardService, clock, stores);
-        StandardModeRunner runner = learningModeService.CreateSessionRunner();
+        StandardModeRunner runner = learningModeService.CreateSessionRunner()!;
 
         Assert.That(runner.TotalCards, Is.EqualTo(25));
+    }
+
+    [Test]
+    public void LearningViewModel_StartStandard_DoesNotStartOrCacheSession_WhenNoCardsAreDue()
+    {
+        var clock = new TestTimeProvider(Now);
+        var stores = new InMemoryStores();
+        var collectionService = TestServiceConfig.CreateCollectionService(stores);
+        var progressService = new ProgressService(clock);
+        var cardService = new CardService(clock, stores);
+        var sessionService = TestServiceConfig.CreateSessionService(collectionService, progressService, cardService, clock, stores);
+        var matchingService = TestServiceConfig.CreateMatchingService(collectionService, clock, new Random(1), stores);
+
+        StandardModeRunner? standardRunner = null;
+        var viewModel = new LearningViewModel(
+            sessionService,
+            matchingService,
+            collectionService,
+            runner => standardRunner = runner,
+            _ => { });
+
+        // No cards at all, then only a card that is not due today.
+        viewModel.StartStandardCommand.Execute(null);
+        Deck deck = Deck.Create("Unlocked");
+        deck.Unlock();
+        Card later = MakeCard("Later", "Back", ProgressState.BACKLOG, Now.AddDays(3));
+        stores.Cards[later.Id] = later;
+        stores.AddCardToDeck(deck, later);
+        stores.Decks[deck.Id] = deck;
+        viewModel.StartStandardCommand.Execute(null);
+
+        Assert.That(standardRunner, Is.Null);
+        Assert.That(viewModel.StatusText, Is.Not.Empty);
+        Assert.That(viewModel.IsStandardSessionFinished, Is.False);
+
+        Card due = MakeCard("Due", "Back", ProgressState.BACKLOG, Now.AddMinutes(-1));
+        stores.Cards[due.Id] = due;
+        stores.AddCardToDeck(deck, due);
+        viewModel.StartStandardCommand.Execute(null);
+
+        Assert.That(standardRunner, Is.Not.Null);
+        Assert.That(standardRunner!.TotalCards, Is.EqualTo(1));
+        Assert.That(viewModel.StatusText, Is.Empty);
     }
 
     [Test]

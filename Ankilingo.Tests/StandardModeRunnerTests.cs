@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using Ankilingo.Models.Cards;
+using Ankilingo.Models.Events;
+using Ankilingo.Models.Events.Messages;
 using Ankilingo.Models.Modes.Standard;
 using Ankilingo.Models.Scheduling;
 
@@ -187,6 +189,61 @@ public class StandardModeRunnerTests
         Assert.That(runner.IsFinished(), Is.False);
         // learning cards are not due yet, but are still dequeued as fallback
         Assert.That(runner.PickNewCard().Id, Is.EqualTo(untouched[0].Id));
+    }
+
+    [Test]
+    public void IsFinished_IsFalseWhileLastCardIsShown()
+    {
+        var clock = new TestTimeProvider(Start);
+        var stores = new InMemoryStores();
+        var runner = new StandardModeRunner(
+            new StandardModeSession([MakeCard(ProgressState.BACKLOG, 3, Start)], []),
+            new ProgressService(clock),
+            new CardService(clock, stores),
+            clock);
+
+        Card last = runner.PickNewCard();
+
+        Assert.That(runner.IsFinished(), Is.False);
+        runner.AnswerCard(last, ProgressUpdate.INCREASE);
+        Assert.That(runner.IsFinished(), Is.True);
+    }
+
+    [Test]
+    public void RemoveCards_FinishesSessionAndGrantsRewardOnce_WhenLastCardsAreRemoved()
+    {
+        var clock = new TestTimeProvider(Start);
+        var stores = new InMemoryStores();
+        var queue = new EventMessageQueue();
+        var events = new List<EventMessage>();
+        queue.Subscribe(events.Add, typeof(StandardSessionFinished));
+        Card answered = MakeCard(ProgressState.BACKLOG, 3, Start);
+        Card shown = MakeCard(ProgressState.BACKLOG, 3, Start);
+        Card queued = MakeCard(ProgressState.UNTOUCHED, 0, Start);
+        int rewards = 0;
+        var runner = new StandardModeRunner(
+            new StandardModeSession([answered, shown], [queued]),
+            new ProgressService(clock),
+            new CardService(clock, stores),
+            clock,
+            onFinish: () => ++rewards * 100,
+            eventQueue: queue);
+
+        runner.AnswerCard(runner.PickNewCard(), ProgressUpdate.INCREASE);
+        Guid shownId = runner.PickNewCard().Id;
+        Guid queuedId = shownId == shown.Id ? queued.Id : shown.Id;
+
+        runner.RemoveCards([queuedId]);
+        Assert.That(runner.IsFinished(), Is.False);
+        Assert.That(rewards, Is.Zero);
+
+        runner.RemoveCards([shownId]);
+        runner.RemoveCards([shownId]);
+
+        Assert.That(runner.IsFinished(), Is.True);
+        Assert.That(rewards, Is.EqualTo(1));
+        Assert.That(runner.RewardCoinsGranted, Is.EqualTo(100));
+        Assert.That(events, Is.EqualTo(new EventMessage[] { new StandardSessionFinished(1, 0) }));
     }
 
     private static Card MakeCard(ProgressState state, int level, DateTimeOffset dueUtc, int lapses = 0)
