@@ -32,10 +32,10 @@ public sealed class AccountCardStore : ICardStore
 
     public Card? Read(Guid id)
     {
-        Card? card = _contentStore.Read(id);
-        return card is null
+        CardContent? content = _contentStore.Read(id);
+        return content is null
             ? null
-            : card.WithProgress(_progressStore.Read(id, _account.AccountId) ?? NewProgress(id));
+            : Card.Create(content, _progressStore.Read(id, _account.AccountId) ?? NewProgress(id));
     }
 
     public bool HasProgress(Guid id) => _progressStore.Read(id, _account.AccountId) is not null;
@@ -54,7 +54,7 @@ public sealed class AccountCardStore : ICardStore
         ArgumentNullException.ThrowIfNull(card);
         _unitOfWork.Run(() =>
         {
-            _contentStore.Upsert(card);
+            _contentStore.Upsert(CardContent.FromCard(card));
             _progressStore.Upsert(CardProgress.FromCard(card, _account.AccountId));
         });
     }
@@ -69,16 +69,16 @@ public sealed class AccountCardStore : ICardStore
         });
     }
 
-    private IReadOnlyList<Card> WithProgress(IReadOnlyList<Card> cards) =>
-        cards.Count == 0
-            ? cards
-            : WithProgress(cards, _progressStore.ReadMany(_account.AccountId, cards.Select(card => card.Id).ToArray()));
+    private IReadOnlyList<Card> WithProgress(IReadOnlyList<CardContent> contents) =>
+        contents.Count == 0
+            ? []
+            : WithProgress(contents, _progressStore.ReadMany(_account.AccountId, contents.Select(card => card.Id).ToArray()));
 
-    private IReadOnlyList<Card> WithProgress(IReadOnlyList<Card> cards, IReadOnlyList<CardProgress> progress)
+    private IReadOnlyList<Card> WithProgress(IReadOnlyList<CardContent> contents, IReadOnlyList<CardProgress> progress)
     {
         var progressByCardId = progress.ToDictionary(entry => entry.CardId);
-        return cards
-            .Select(card => card.WithProgress(progressByCardId.GetValueOrDefault(card.Id) ?? NewProgress(card.Id)))
+        return contents
+            .Select(content => Card.Create(content, progressByCardId.GetValueOrDefault(content.Id) ?? NewProgress(content.Id)))
             .ToArray();
     }
 

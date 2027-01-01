@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using Ankilingo.Models.Cards;
-using Ankilingo.Models.Scheduling;
 using Microsoft.Data.Sqlite;
 
 namespace Ankilingo.Persistence;
@@ -15,7 +14,7 @@ public sealed class CardStore : ICardContentStore
         _database = database ?? throw new ArgumentNullException(nameof(database));
     }
 
-    public Card? Read(Guid id)
+    public CardContent? Read(Guid id)
     {
         using SqliteSession conn = _database.Open();
 
@@ -31,7 +30,7 @@ public sealed class CardStore : ICardContentStore
         return reader.Read() ? MapCard(reader) : null;
     }
 
-    public IReadOnlyList<Card> ReadAll()
+    public IReadOnlyList<CardContent> ReadAll()
     {
         using SqliteSession conn = _database.Open();
 
@@ -40,7 +39,7 @@ public sealed class CardStore : ICardContentStore
         return ReadCards(cmd);
     }
 
-    public IReadOnlyList<Card> ReadAllFromDeck(Guid deckId)
+    public IReadOnlyList<CardContent> ReadAllFromDeck(Guid deckId)
     {
         using SqliteSession conn = _database.Open();
 
@@ -56,7 +55,7 @@ public sealed class CardStore : ICardContentStore
         return ReadCards(cmd);
     }
 
-    public IReadOnlyList<Card> ReadAllFromNote(Guid noteId)
+    public IReadOnlyList<CardContent> ReadAllFromNote(Guid noteId)
     {
         using SqliteSession conn = _database.Open();
 
@@ -71,7 +70,7 @@ public sealed class CardStore : ICardContentStore
         return ReadCards(cmd);
     }
 
-    public void Upsert(Card card)
+    public void Upsert(CardContent card)
     {
         ArgumentNullException.ThrowIfNull(card);
 
@@ -108,9 +107,9 @@ public sealed class CardStore : ICardContentStore
         cmd.ExecuteNonQuery();
     }
 
-    private static List<Card> ReadCards(SqliteCommand cmd)
+    private static List<CardContent> ReadCards(SqliteCommand cmd)
     {
-        var cards = new List<Card>();
+        var cards = new List<CardContent>();
         using var reader = cmd.ExecuteReader();
         while (reader.Read())
         {
@@ -120,16 +119,11 @@ public sealed class CardStore : ICardContentStore
         return cards;
     }
 
-    private static Card MapCard(SqliteDataReader reader)
-    {
-        var cardId = Guid.Parse(reader.GetString(0));
-        var noteId = Guid.Parse(reader.GetString(1));
-        var front = reader.GetString(2);
-        var back = reader.GetString(3);
-        var templateIdx = reader.GetInt32(4);
-        var notes = reader.GetString(5);
-
-        // Content only: the account-scoped card store fills in the account's progress.
-        return new Card(cardId, noteId, Progress.Create(), DateTimeOffset.MinValue, front, back, templateIdx, 0, notes);
-    }
+    private static CardContent MapCard(SqliteDataReader reader) => new(
+        Guid.Parse(reader.GetString(0)),
+        Guid.Parse(reader.GetString(1)),
+        reader.GetString(2),
+        reader.GetString(3),
+        reader.GetInt32(4),
+        reader.GetString(5));
 }

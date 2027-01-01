@@ -578,6 +578,18 @@ public class PersistenceStoreTests
     }
 
     [Test]
+    public void CardStore_RoundTripsContentWithoutProgress()
+    {
+        var content = new CardContent(Guid.NewGuid(), Guid.NewGuid(), "Front", "Back", 1, "Notes");
+
+        _cardContentStore.Upsert(content);
+
+        Assert.That(_cardContentStore.Read(content.Id), Is.EqualTo(content));
+        Assert.That(_cardContentStore.ReadAllFromNote(content.NoteId), Is.EqualTo(new[] { content }));
+        Assert.That(_cardProgressStore.Read(content.Id, _account.Id), Is.Null);
+    }
+
+    [Test]
     public void AccountCardStore_ReadAllDueBefore_TreatsCardsNeverStudiedByTheAccountAsDue()
     {
         var now = new DateTimeOffset(2026, 12, 22, 12, 0, 0, TimeSpan.Zero);
@@ -586,7 +598,7 @@ public class PersistenceStoreTests
         Card neverStudied = CreateCard(now.AddDays(3));
         _cardStore.Upsert(studiedLater);
         _cardStore.Upsert(studiedDue);
-        _cardContentStore.Upsert(neverStudied);
+        _cardContentStore.Upsert(CardContent.FromCard(neverStudied));
 
         var due = _cardStore.ReadAllDueBefore(now);
 

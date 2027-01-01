@@ -63,22 +63,24 @@ public class Card
         return new Card(Id, NoteId, progress, dueUtc, Frontside, Backside, TemplateIdx, Lapses, Notes);
     }
 
-    public Card WithProgress(CardProgress cardProgress)
+    /// <summary>Combines shared card content with one account's progress on it.</summary>
+    public static Card Create(CardContent content, CardProgress cardProgress)
     {
+        ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(cardProgress);
-        if (cardProgress.CardId != Id)
+        if (cardProgress.CardId != content.Id)
             throw new ArgumentException("Progress belongs to a different card.", nameof(cardProgress));
 
         return new Card(
-            Id,
-            NoteId,
+            content.Id,
+            content.NoteId,
             cardProgress.Progress,
             cardProgress.DueUtc,
-            Frontside,
-            Backside,
-            TemplateIdx,
+            content.Frontside,
+            content.Backside,
+            content.TemplateIdx,
             cardProgress.Lapses,
-            Notes);
+            content.Notes);
     }
 
     public Card WithLapses(int lapses)

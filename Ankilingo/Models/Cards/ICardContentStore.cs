@@ -4,15 +4,15 @@ using System.Collections.Generic;
 namespace Ankilingo.Models.Cards;
 
 /// <summary>
-///     Stores the account-independent content of cards. Cards read from here carry no learning
-///     progress; use the account-scoped <see cref="ICardStore" /> for cards with progress.
+///     Stores the account-independent content of cards. Use the account-scoped
+///     <see cref="ICardStore" /> for cards combined with the logged-in account's progress.
 /// </summary>
 public interface ICardContentStore
 {
-    Card? Read(Guid id);
-    IReadOnlyList<Card> ReadAll();
-    IReadOnlyList<Card> ReadAllFromDeck(Guid deckId);
-    IReadOnlyList<Card> ReadAllFromNote(Guid noteId);
-    void Upsert(Card card);
+    CardContent? Read(Guid id);
+    IReadOnlyList<CardContent> ReadAll();
+    IReadOnlyList<CardContent> ReadAllFromDeck(Guid deckId);
+    IReadOnlyList<CardContent> ReadAllFromNote(Guid noteId);
+    void Upsert(CardContent card);
     void Delete(Guid id);
 }
