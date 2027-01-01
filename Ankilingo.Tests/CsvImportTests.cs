@@ -86,6 +86,7 @@ public class CsvImportTests
         Assert.That(_stores.Notes.Values.Select(note => note.Frontside), Is.EquivalentTo(new[] { "hola", "adios" }));
         Assert.That(_collection.Decks.Select(deck => deck.Name),
             Is.EquivalentTo(new[] { "Spanish", CsvImportMapper.FallbackDeckName }));
+        Assert.That(_stores.Decks.Values.Select(deck => deck.State), Is.All.EqualTo(DeckState.LOCKED));
         Assert.That(_stores.Cards.Values.All(card => card.Progress.State == ProgressState.UNTOUCHED));
     }
 

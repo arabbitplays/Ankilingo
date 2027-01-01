@@ -12,6 +12,18 @@ namespace Ankilingo.Tests;
 public class DeckViewModelsTests
 {
     [Test]
+    public void DeckService_CreateDeck_StartsLocked()
+    {
+        var stores = new InMemoryStores();
+        DeckService deckService = TestServiceConfig.CreateDeckService(stores);
+
+        Deck deck = deckService.CreateDeck("Own deck");
+
+        Assert.That(deck.State, Is.EqualTo(DeckState.LOCKED));
+        Assert.That(stores.Decks[deck.Id].State, Is.EqualTo(DeckState.LOCKED));
+    }
+
+    [Test]
     public void DeckMainViewModel_ListsDecksWithCardCounts()
     {
         var stores = new InMemoryStores();

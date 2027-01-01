@@ -43,9 +43,9 @@ public class DeckService
             throw new ArgumentException("Collection id cannot be empty.", nameof(collectionId));
 
         string trimmedName = name.Trim();
+        // Like imported decks, user-created decks start locked; standard sessions unlock them
+        // one at a time when they run out of new cards.
         Deck deck = Deck.Create(trimmedName, collectionId);
-        // User-created decks start unlocked so their notes can be studied immediately.
-        deck.Unlock();
         _deckStore.EnsureDeck(deck);
         _eventQueue.Publish(new DeckCreated(deck));
         return deck;
