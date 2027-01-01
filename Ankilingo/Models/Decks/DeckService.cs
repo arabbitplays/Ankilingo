@@ -57,30 +57,9 @@ public class DeckService
     /// </summary>
     public DeckDeletionResult DeleteDeck(Guid deckId)
     {
-        Guid[] noteIdsInDeck = _deckStore.ReadNoteIdsForDeck(deckId).ToArray();
-        var removedCardIds = new List<Guid>();
-        var removedNoteIds = new List<Guid>();
+        DeckDeletionResult result = DeckDeletionResult.Empty;
+        _unitOfWork.Run(() => result = DeckDeleter.Delete(deckId, _deckStore, _noteStore, _cardStore));
 
-        _unitOfWork.Run(() =>
-        {
-            _deckStore.Delete(deckId);
-            foreach (Guid noteId in noteIdsInDeck)
-            {
-                if (_deckStore.ReadDeckIdsForNote(noteId).Count > 0)
-                    continue;
-
-                foreach (Card card in _cardStore.ReadAllFromNote(noteId))
-                {
-                    _cardStore.Delete(card.Id);
-                    removedCardIds.Add(card.Id);
-                }
-
-                _noteStore.Delete(noteId);
-                removedNoteIds.Add(noteId);
-            }
-        });
-
-        var result = new DeckDeletionResult(removedCardIds, removedNoteIds);
         _eventQueue.Publish(new DeckDeleted(deckId, result));
         return result;
     }

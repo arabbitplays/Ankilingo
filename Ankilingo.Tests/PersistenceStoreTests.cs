@@ -307,25 +307,49 @@ public class PersistenceStoreTests
     [Test]
     public void AnkiIdStore_AddAndReadAll_PreservesMapping()
     {
+        _collectionStore.Upsert(new Collection());
         var guid = Guid.NewGuid();
-        _ankiIdStore.Add("12345", guid);
-        _ankiIdStore.Add("12345", Guid.NewGuid());
+        _ankiIdStore.Add(Collection.DefaultId, "12345", guid);
+        _ankiIdStore.Add(Collection.DefaultId, "12345", Guid.NewGuid());
 
-        Dictionary<string, Guid> map = _ankiIdStore.ReadAll();
+        Dictionary<string, Guid> map = _ankiIdStore.ReadAll(Collection.DefaultId);
 
         Assert.That(map, Has.Count.EqualTo(1));
         Assert.That(map["12345"], Is.EqualTo(guid));
     }
 
     [Test]
+    public void AnkiIdStore_KeepsMappingsPerCollectionAndDropsThemWithTheCollection()
+    {
+        Collection first = Collection.Create("First");
+        Collection second = Collection.Create("Second");
+        _collectionStore.Upsert(first);
+        _collectionStore.Upsert(second);
+        var firstGuid = Guid.NewGuid();
+        var secondGuid = Guid.NewGuid();
+
+        _ankiIdStore.Add(first.Id, "12345", firstGuid);
+        _ankiIdStore.Add(second.Id, "12345", secondGuid);
+
+        Assert.That(_ankiIdStore.ReadAll(first.Id)["12345"], Is.EqualTo(firstGuid));
+        Assert.That(_ankiIdStore.ReadAll(second.Id)["12345"], Is.EqualTo(secondGuid));
+
+        _collectionStore.Delete(first.Id);
+
+        Assert.That(_ankiIdStore.ReadAll(first.Id), Is.Empty);
+        Assert.That(_ankiIdStore.ReadAll(second.Id), Has.Count.EqualTo(1));
+    }
+
+    [Test]
     public void AnkiIdMapper_PersistsNewMappingsOnlyOnCommit()
     {
+        _collectionStore.Upsert(new Collection());
         var mapper = new AnkiIdMapper(_ankiIdStore);
         Assert.That(mapper.GetGuid("67890"), Is.Null);
 
         var guid = Guid.NewGuid();
         mapper.Add("67890", guid);
-        Assert.That(_ankiIdStore.ReadAll(), Is.Empty);
+        Assert.That(_ankiIdStore.ReadAll(Collection.DefaultId), Is.Empty);
         Assert.That(new AnkiIdMapper(_ankiIdStore).GetGuid("67890"), Is.Null);
 
         mapper.Commit();
@@ -340,7 +364,7 @@ public class PersistenceStoreTests
         mapper.DiscardPending();
 
         Assert.That(mapper.GetGuid("67890"), Is.Null);
-        Assert.That(_ankiIdStore.ReadAll(), Is.Empty);
+        Assert.That(_ankiIdStore.ReadAll(Collection.DefaultId), Is.Empty);
     }
 
     [Test]
@@ -786,7 +810,7 @@ public class PersistenceStoreTests
         new(_deckStore, _noteStore, cardStore, new EventMessageQueue(), _database);
 
     private CollectionService CreateCollectionService() =>
-        new(_deckStore, _cardStore, _noteStore, _collectionStore, new EventMessageQueue());
+        new(_deckStore, _cardStore, _noteStore, _collectionStore, new EventMessageQueue(), _database);
 
     private static ImportResult CreateImportResult(
         Guid noteId, Guid cardId, Progress progress, DateTimeOffset dueUtc, int lapses)

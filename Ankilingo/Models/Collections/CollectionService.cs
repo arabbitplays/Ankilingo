@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using Ankilingo.Models.Cards;
 using Ankilingo.Models.Decks;
@@ -16,6 +17,7 @@ public class CollectionService
     private readonly IDeckStore _deckStore;
     private readonly EventMessageQueue _eventQueue;
     private readonly INoteStore _noteStore;
+    private readonly IUnitOfWork _unitOfWork;
     private Guid? _currentCollectionId;
 
     public CollectionService(
@@ -23,8 +25,10 @@ public class CollectionService
         ICardStore cardStore,
         INoteStore noteStore,
         ICollectionStore collectionStore,
-        EventMessageQueue eventQueue)
+        EventMessageQueue eventQueue,
+        IUnitOfWork unitOfWork)
     {
+        _unitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
         _deckStore = deckStore ?? throw new ArgumentNullException(nameof(deckStore));
         _cardStore = cardStore ?? throw new ArgumentNullException(nameof(cardStore));
         _noteStore = noteStore ?? throw new ArgumentNullException(nameof(noteStore));
@@ -35,6 +39,12 @@ public class CollectionService
     /// <summary>The collection currently used by decks, study sessions and highscores.</summary>
     public Guid CurrentCollectionId => _currentCollectionId ??= EnsureCurrentCollection().Id;
 
+    /// <summary>
+    ///     Raised with the new collection id after <see cref="CurrentCollectionId" /> changes, so
+    ///     services that cache collection state, such as today's study session, can drop it.
+    /// </summary>
+    public event Action<Guid>? CurrentCollectionChanged;
+
     public void SetCurrentCollection(Guid collectionId)
     {
         if (collectionId == Guid.Empty)
@@ -42,18 +52,126 @@ public class CollectionService
         if (_collectionStore.Read(collectionId) is null)
             throw new InvalidOperationException($"Collection {collectionId} does not exist.");
 
+        if (_currentCollectionId == collectionId)
+            return;
+
         _currentCollectionId = collectionId;
+        CurrentCollectionChanged?.Invoke(collectionId);
     }
 
-    public IReadOnlyList<Collection> GetCollections() => _collectionStore.ReadAll();
+    /// <summary>All collections, sorted by name. Creates the default collection when there is none.</summary>
+    public IReadOnlyList<Collection> GetCollections()
+    {
+        _ = CurrentCollectionId;
+        return _collectionStore.ReadAll()
+            .OrderBy(collection => collection.Name, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(collection => collection.Id)
+            .ToArray();
+    }
 
     public Collection? GetCollection(Guid collectionId) => _collectionStore.Read(collectionId);
 
     public Collection CreateCollection(string name)
     {
-        Collection collection = Collection.Create(name);
-        _collectionStore.Upsert(collection);
+        if (!TryCreateCollection(name, out Collection? collection, out string? error))
+            throw new ArgumentException(error, nameof(name));
         return collection;
+    }
+
+    /// <summary>Creates a collection. Returns false with a user-facing error when the name is empty or taken.</summary>
+    public bool TryCreateCollection(
+        string name,
+        [NotNullWhen(true)] out Collection? collection,
+        [NotNullWhen(false)] out string? error)
+    {
+        collection = null;
+        // Resolve the current collection first, so that when none is stored yet it becomes the
+        // default rather than the new collection.
+        _ = CurrentCollectionId;
+        if (!TryValidateName(name, exceptId: null, out error))
+            return false;
+
+        collection = Collection.Create(name);
+        _collectionStore.Upsert(collection);
+        return true;
+    }
+
+    /// <summary>Renames a collection. Returns false with a user-facing error when the name is empty or taken.</summary>
+    public bool TryRenameCollection(Guid collectionId, string name, [NotNullWhen(false)] out string? error)
+    {
+        Collection? collection = _collectionStore.Read(collectionId);
+        if (collection is null)
+        {
+            error = "Collection no longer exists.";
+            return false;
+        }
+
+        if (!TryValidateName(name, collectionId, out error))
+            return false;
+
+        collection.SetName(name);
+        _collectionStore.Upsert(collection);
+        return true;
+    }
+
+    /// <summary>
+    ///     Deletes a collection with all its decks, and the notes and cards only those decks held.
+    ///     The last collection cannot be deleted. Deleting the current collection first switches to
+    ///     another one. Highscores and Anki import ids of the collection go with it.
+    /// </summary>
+    public bool TryDeleteCollection(Guid collectionId, [NotNullWhen(false)] out string? error)
+    {
+        if (_collectionStore.Read(collectionId) is null)
+        {
+            error = "Collection no longer exists.";
+            return false;
+        }
+
+        Collection? fallback = GetCollections().FirstOrDefault(candidate => candidate.Id != collectionId);
+        if (fallback is null)
+        {
+            error = "The last collection cannot be deleted.";
+            return false;
+        }
+
+        if (CurrentCollectionId == collectionId)
+            SetCurrentCollection(fallback.Id);
+
+        var deletions = new List<(Guid DeckId, DeckDeletionResult Result)>();
+        _unitOfWork.Run(() =>
+        {
+            foreach (Deck deck in _deckStore.ReadByCollection(collectionId))
+                deletions.Add((deck.Id, DeckDeleter.Delete(deck.Id, _deckStore, _noteStore, _cardStore)));
+            _collectionStore.Delete(collectionId);
+        });
+
+        foreach ((Guid deckId, DeckDeletionResult result) in deletions)
+            _eventQueue.Publish(new DeckDeleted(deckId, result));
+
+        error = null;
+        return true;
+    }
+
+    private bool TryValidateName(string? name, Guid? exceptId, [NotNullWhen(false)] out string? error)
+    {
+        string trimmed = name?.Trim() ?? string.Empty;
+        if (trimmed.Length == 0)
+        {
+            error = "Collection name cannot be empty.";
+            return false;
+        }
+
+        bool taken = _collectionStore.ReadAll().Any(existing =>
+            existing.Id != exceptId &&
+            string.Equals(existing.Name, trimmed, StringComparison.OrdinalIgnoreCase));
+        if (taken)
+        {
+            error = "A collection with that name already exists.";
+            return false;
+        }
+
+        error = null;
+        return true;
     }
 
     /// <summary>
@@ -61,7 +179,10 @@ public class CollectionService
     ///     callers that only need deck names, ids or state; use <see cref="LoadCollection()" />
     ///     when cards are needed, since <see cref="Deck.Cards" /> is empty here.
     /// </summary>
-    public IReadOnlyList<Deck> GetDecks() => _deckStore.ReadByCollection(CurrentCollectionId);
+    public IReadOnlyList<Deck> GetDecks() => GetDecks(CurrentCollectionId);
+
+    /// <summary>Decks of <paramref name="collectionId" /> without their notes and cards.</summary>
+    public IReadOnlyList<Deck> GetDecks(Guid collectionId) => _deckStore.ReadByCollection(collectionId);
 
     public Collection LoadCollection() => LoadCollection(CurrentCollectionId);
 

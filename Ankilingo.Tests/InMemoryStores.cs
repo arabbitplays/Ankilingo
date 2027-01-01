@@ -19,7 +19,7 @@ internal sealed class InMemoryStores : ICardStore, INoteStore, IDeckStore, IAnki
     public Dictionary<Guid, Note> Notes { get; } = new();
     public Dictionary<Guid, Deck> Decks { get; } = new();
     public Dictionary<Guid, Collection> Collections { get; } = new();
-    public Dictionary<string, Guid> AnkiIds { get; } = new();
+    public Dictionary<(Guid CollectionId, string AnkiId), Guid> AnkiIds { get; } = new();
     public Dictionary<Guid, Account> Accounts { get; } = new();
     public Dictionary<Guid, HashSet<string>> MutedHelpers { get; } = new();
     public Dictionary<(Guid AccountId, DateOnly WeekStart), List<StoredQuestInstance>> QuestInstances { get; } = new();
@@ -128,9 +128,12 @@ internal sealed class InMemoryStores : ICardStore, INoteStore, IDeckStore, IAnki
     public IReadOnlyList<Guid> ReadNoteIdsForDeck(Guid deckId) =>
         Decks.TryGetValue(deckId, out Deck? deck) ? deck.NoteIds : Array.Empty<Guid>();
 
-    Dictionary<string, Guid> IAnkiIdStore.ReadAll() => new(AnkiIds);
+    Dictionary<string, Guid> IAnkiIdStore.ReadAll(Guid collectionId) =>
+        AnkiIds.Where(entry => entry.Key.CollectionId == collectionId)
+            .ToDictionary(entry => entry.Key.AnkiId, entry => entry.Value);
 
-    public void Add(string ankiId, Guid guid) => AnkiIds.TryAdd(ankiId, guid);
+    void IAnkiIdStore.Add(Guid collectionId, string ankiId, Guid guid) =>
+        AnkiIds.TryAdd((collectionId, ankiId), guid);
 
     Account? IAccountStore.Read(Guid id) => Accounts.GetValueOrDefault(id);
 

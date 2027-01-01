@@ -13,12 +13,13 @@ public sealed class AnkiIdStore : IAnkiIdStore
         _database = database ?? throw new ArgumentNullException(nameof(database));
     }
 
-    public Dictionary<string, Guid> ReadAll()
+    public Dictionary<string, Guid> ReadAll(Guid collectionId)
     {
         using SqliteSession conn = _database.Open();
 
         using var cmd = conn.CreateCommand();
-        cmd.CommandText = "SELECT AnkiId, Guid FROM AnkiIds;";
+        cmd.CommandText = "SELECT AnkiId, Guid FROM AnkiIds WHERE CollectionId = $collectionId;";
+        cmd.Parameters.AddWithValue("$collectionId", collectionId.ToString());
 
         var map = new Dictionary<string, Guid>();
         using var reader = cmd.ExecuteReader();
@@ -30,15 +31,16 @@ public sealed class AnkiIdStore : IAnkiIdStore
         return map;
     }
 
-    public void Add(string ankiId, Guid guid)
+    public void Add(Guid collectionId, string ankiId, Guid guid)
     {
         using SqliteSession conn = _database.Open();
 
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
-                          INSERT OR IGNORE INTO AnkiIds (AnkiId, Guid)
-                          VALUES ($ankiId, $guid);
+                          INSERT OR IGNORE INTO AnkiIds (CollectionId, AnkiId, Guid)
+                          VALUES ($collectionId, $ankiId, $guid);
                           """;
+        cmd.Parameters.AddWithValue("$collectionId", collectionId.ToString());
         cmd.Parameters.AddWithValue("$ankiId", ankiId);
         cmd.Parameters.AddWithValue("$guid", guid.ToString());
         cmd.ExecuteNonQuery();

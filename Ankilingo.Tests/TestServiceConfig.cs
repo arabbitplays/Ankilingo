@@ -26,7 +26,7 @@ internal static class TestServiceConfig
     public static CollectionService CreateCollectionService(
         InMemoryStores stores,
         EventMessageQueue? eventQueue = null) =>
-        new(stores, stores, stores, stores, eventQueue ?? new EventMessageQueue());
+        new(stores, stores, stores, stores, eventQueue ?? new EventMessageQueue(), stores);
 
     public static NoteService CreateNoteService(InMemoryStores stores, EventMessageQueue? eventQueue = null)
     {

@@ -71,8 +71,11 @@ public sealed class SqliteDatabase : IUnitOfWork
                                       FOREIGN KEY (NoteId) REFERENCES Notes(Id) ON DELETE CASCADE
                                   );
                                   CREATE TABLE IF NOT EXISTS AnkiIds (
-                                      AnkiId TEXT PRIMARY KEY,
-                                      Guid TEXT NOT NULL
+                                      CollectionId TEXT NOT NULL,
+                                      AnkiId TEXT NOT NULL,
+                                      Guid TEXT NOT NULL,
+                                      PRIMARY KEY (CollectionId, AnkiId),
+                                      FOREIGN KEY (CollectionId) REFERENCES Collections(Id) ON DELETE CASCADE
                                   );
                                   CREATE TABLE IF NOT EXISTS MutedHelpers (
                                       AccountId TEXT NOT NULL,

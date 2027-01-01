@@ -49,6 +49,7 @@ public class StandardModeService : ISessionSynchronizer
         _eventQueue = eventQueue ?? throw new ArgumentNullException(nameof(eventQueue));
         _sessionRewardService = sessionRewardService ?? throw new ArgumentNullException(nameof(sessionRewardService));
         sessionRegistry.Register(this);
+        _collectionService.CurrentCollectionChanged += _ => InvalidateCurrentSession();
     }
 
     public bool IsCurrentSessionFinished()

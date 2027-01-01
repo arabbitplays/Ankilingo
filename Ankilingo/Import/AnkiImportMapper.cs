@@ -28,6 +28,7 @@ public sealed class AnkiImportMapper
         if (collectionId == Guid.Empty)
             throw new ArgumentException("Collection id cannot be empty.", nameof(collectionId));
 
+        _idMapper.UseCollection(collectionId);
         Dictionary<string, AnkiModel> modelsById = source.Models.ToDictionary(model => model.Id);
         Dictionary<string, Note> notesByAnkiId = MapNotes(
             source.Notes, modelsById, out int addedNoteCount, out HashSet<Guid> notesWithoutMappedField);
