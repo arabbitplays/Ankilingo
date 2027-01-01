@@ -36,14 +36,7 @@ public class CardService
     public IReadOnlyDictionary<Guid, Card> GetCards(IReadOnlyCollection<Guid> ids)
     {
         ArgumentNullException.ThrowIfNull(ids);
-        var cards = new Dictionary<Guid, Card>();
-        foreach (Guid id in ids)
-        {
-            if (_cardStore.Read(id) is { } card)
-                cards[id] = card;
-        }
-
-        return cards;
+        return _cardStore.ReadMany(ids).ToDictionary(card => card.Id);
     }
 
     public void DeleteCard(Guid id)

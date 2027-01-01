@@ -104,16 +104,18 @@ public sealed class SessionUpdater
 
     private IReadOnlyList<Guid> FindMovedCardsToRemove(NoteMoved moved)
     {
-        Collection collection = _collectionService.LoadCollection();
-        bool targetUnlocked = collection.Decks.Any(deck =>
-            deck.Id == moved.TargetDeckId && deck.State == DeckState.UNLOCKED);
+        // Only deck states are needed, so the decks are read without their notes and cards.
+        HashSet<Guid> unlockedDeckIds = _collectionService.GetDecks()
+            .Where(deck => deck.State == DeckState.UNLOCKED)
+            .Select(deck => deck.Id)
+            .ToHashSet();
+        bool targetUnlocked = unlockedDeckIds.Contains(moved.TargetDeckId);
         if (targetUnlocked)
             return Array.Empty<Guid>();
 
         // Cards already coming from a locked deck are allowed to stay when moved to
         // another locked deck; only moving out of an unlocked deck removes them.
-        bool sourceWasUnlocked = moved.SourceDeckIds.Any(sourceDeckId =>
-            collection.Decks.Any(deck => deck.Id == sourceDeckId && deck.State == DeckState.UNLOCKED));
+        bool sourceWasUnlocked = moved.SourceDeckIds.Any(unlockedDeckIds.Contains);
         return sourceWasUnlocked ? moved.CardIds : Array.Empty<Guid>();
     }
 }

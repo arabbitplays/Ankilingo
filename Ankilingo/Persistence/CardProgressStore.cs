@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using Ankilingo.Models.Scheduling;
 using Microsoft.Data.Sqlite;
 
@@ -8,6 +9,7 @@ namespace Ankilingo.Persistence;
 
 public sealed class CardProgressStore : ICardProgressStore
 {
+
     private readonly SqliteDatabase _database;
 
     public CardProgressStore(SqliteDatabase database)
@@ -54,22 +56,28 @@ public sealed class CardProgressStore : ICardProgressStore
 
         using SqliteSession conn = _database.Open();
 
-        using var cmd = conn.CreateCommand();
-        var parameterNames = new List<string>(cardIds.Count);
-        foreach (Guid cardId in cardIds)
+        var result = new List<CardProgress>();
+        foreach (Guid[] chunk in cardIds.Chunk(SqliteDatabase.MaxIdsPerQuery))
         {
-            string name = "$card" + parameterNames.Count;
-            parameterNames.Add(name);
-            cmd.Parameters.AddWithValue(name, cardId.ToString());
+            using var cmd = conn.CreateCommand();
+            var parameterNames = new List<string>(chunk.Length);
+            foreach (Guid cardId in chunk)
+            {
+                string name = "$card" + parameterNames.Count;
+                parameterNames.Add(name);
+                cmd.Parameters.AddWithValue(name, cardId.ToString());
+            }
+
+            cmd.CommandText = $"""
+                               SELECT CardId, AccountId, ProgressState, ProgressLevel, DueUtc, Lapses
+                               FROM CardProgress
+                               WHERE AccountId = $accountId AND CardId IN ({string.Join(", ", parameterNames)});
+                               """;
+            cmd.Parameters.AddWithValue("$accountId", accountId.ToString());
+            result.AddRange(ReadAll(cmd));
         }
 
-        cmd.CommandText = $"""
-                           SELECT CardId, AccountId, ProgressState, ProgressLevel, DueUtc, Lapses
-                           FROM CardProgress
-                           WHERE AccountId = $accountId AND CardId IN ({string.Join(", ", parameterNames)});
-                           """;
-        cmd.Parameters.AddWithValue("$accountId", accountId.ToString());
-        return ReadAll(cmd);
+        return result;
     }
 
     public void Upsert(CardProgress progress)

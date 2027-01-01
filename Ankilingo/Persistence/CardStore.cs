@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Ankilingo.Models.Cards;
 using Microsoft.Data.Sqlite;
 
@@ -28,6 +29,37 @@ public sealed class CardStore : ICardContentStore
 
         using var reader = cmd.ExecuteReader();
         return reader.Read() ? MapCard(reader) : null;
+    }
+
+    public IReadOnlyList<CardContent> ReadMany(IReadOnlyCollection<Guid> ids)
+    {
+        ArgumentNullException.ThrowIfNull(ids);
+        if (ids.Count == 0)
+            return [];
+
+        using SqliteSession conn = _database.Open();
+
+        var cards = new List<CardContent>(ids.Count);
+        foreach (Guid[] chunk in ids.Chunk(SqliteDatabase.MaxIdsPerQuery))
+        {
+            using var cmd = conn.CreateCommand();
+            var parameterNames = new List<string>(chunk.Length);
+            foreach (Guid id in chunk)
+            {
+                string name = "$id" + parameterNames.Count;
+                parameterNames.Add(name);
+                cmd.Parameters.AddWithValue(name, id.ToString());
+            }
+
+            cmd.CommandText = $"""
+                               SELECT Id, NoteId, Front, Back, TemplateIdx, Notes
+                               FROM Cards
+                               WHERE Id IN ({string.Join(", ", parameterNames)});
+                               """;
+            cards.AddRange(ReadCards(cmd));
+        }
+
+        return cards;
     }
 
     public IReadOnlyList<CardContent> ReadAllFromDeck(Guid deckId)

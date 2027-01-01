@@ -40,6 +40,8 @@ public sealed class AccountCardStore : ICardStore
 
     public bool HasProgress(Guid id) => _progressStore.Read(id, _account.AccountId) is not null;
 
+    public IReadOnlyList<Card> ReadMany(IReadOnlyCollection<Guid> ids) => WithProgress(_contentStore.ReadMany(ids));
+
     public IReadOnlyList<Card> ReadAllFromDeck(Guid deckId) => WithProgress(_contentStore.ReadAllFromDeck(deckId));
 
     public IReadOnlyList<Card> ReadAllFromNote(Guid noteId) => WithProgress(_contentStore.ReadAllFromNote(noteId));

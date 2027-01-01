@@ -17,6 +17,9 @@ public interface ICardStore
     /// </summary>
     bool HasProgress(Guid id);
 
+    /// <summary>The cards with the given ids that exist, in no particular order.</summary>
+    IReadOnlyList<Card> ReadMany(IReadOnlyCollection<Guid> ids);
+
     IReadOnlyList<Card> ReadAllFromDeck(Guid deckId);
     IReadOnlyList<Card> ReadAllFromNote(Guid noteId);
     void Upsert(Card card);

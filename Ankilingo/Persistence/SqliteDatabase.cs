@@ -141,6 +141,9 @@ public sealed class SqliteDatabase : IUnitOfWork
                                   );
                                   """;
 
+    /// <summary>Ids per <c>IN (...)</c> query, well below SQLite's limit on parameters per statement.</summary>
+    public const int MaxIdsPerQuery = 500;
+
     private readonly string _connectionString;
     private readonly AsyncLocal<SqliteSession?> _unitOfWork = new();
 

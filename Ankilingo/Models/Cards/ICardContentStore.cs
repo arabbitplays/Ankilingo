@@ -10,6 +10,9 @@ namespace Ankilingo.Models.Cards;
 public interface ICardContentStore
 {
     CardContent? Read(Guid id);
+
+    /// <summary>The cards with the given ids that exist, in no particular order.</summary>
+    IReadOnlyList<CardContent> ReadMany(IReadOnlyCollection<Guid> ids);
     IReadOnlyList<CardContent> ReadAllFromDeck(Guid deckId);
     IReadOnlyList<CardContent> ReadAllFromNote(Guid noteId);
     void Upsert(CardContent card);

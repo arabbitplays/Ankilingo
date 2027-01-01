@@ -771,6 +771,61 @@ public class PersistenceStoreTests
     }
 
     [Test]
+    public void CardProgressStore_ReadMany_ReadsMoreIdsThanOneQueryTakes()
+    {
+        var studied = new List<Guid>();
+        var ids = new List<Guid>();
+        _database.Run(() =>
+        {
+            for (int i = 0; i < SqliteDatabase.MaxIdsPerQuery * 2 + 10; i++)
+            {
+                Card card = CreateCard(DateTimeOffset.UnixEpoch);
+                ids.Add(card.Id);
+                if (i % 3 == 0)
+                {
+                    _cardStore.Upsert(card);
+                    studied.Add(card.Id);
+                }
+            }
+        });
+
+        IReadOnlyList<CardProgress> progress = _cardProgressStore.ReadMany(_account.Id, ids);
+
+        Assert.That(progress.Select(entry => entry.CardId), Is.EquivalentTo(studied));
+    }
+
+    [Test]
+    public void AccountCardStore_ReadMany_ReadsExistingCardsWithTheAccountsProgress()
+    {
+        var ids = new List<Guid>();
+        var studied = new HashSet<Guid>();
+        _database.Run(() =>
+        {
+            for (int i = 0; i < SqliteDatabase.MaxIdsPerQuery + 10; i++)
+            {
+                Card card = CreateCard(DateTimeOffset.UnixEpoch).WithProgress(new Progress(ProgressState.BACKLOG, 2), DateTimeOffset.UnixEpoch);
+                ids.Add(card.Id);
+                if (i % 2 == 0)
+                {
+                    _cardStore.Upsert(card);
+                    studied.Add(card.Id);
+                }
+                else
+                {
+                    _cardContentStore.Upsert(CardContent.FromCard(card));
+                }
+            }
+        });
+        ids.Add(Guid.NewGuid());
+
+        IReadOnlyList<Card> cards = _cardStore.ReadMany(ids);
+
+        Assert.That(cards.Select(card => card.Id), Is.EquivalentTo(ids.Take(ids.Count - 1)));
+        Assert.That(cards.Where(card => card.Progress.State == ProgressState.BACKLOG).Select(card => card.Id),
+            Is.EquivalentTo(studied));
+    }
+
+    [Test]
     public void DeckStore_ReadsSingleDeckById()
     {
         Deck deck = Deck.Create("Languages");
