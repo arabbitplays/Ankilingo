@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
-using Ankilingo.Models.collection;
+using Ankilingo.Models.Collections;
 using Microsoft.Data.Sqlite;
 
-namespace Ankilingo.Models.collection;
+namespace Ankilingo.Persistence;
 
 public sealed class CollectionStore : ICollectionStore
 {

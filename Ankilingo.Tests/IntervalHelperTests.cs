@@ -1,6 +1,4 @@
-using System;
-using Ankilingo.Models.progress;
-using NUnit.Framework;
+using Ankilingo.Models.Scheduling;
 
 namespace Ankilingo.Tests;
 

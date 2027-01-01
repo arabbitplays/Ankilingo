@@ -1,5 +1,5 @@
 using System;
-using Ankilingo.Models.accounts;
+using Ankilingo.Models.Accounts;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 

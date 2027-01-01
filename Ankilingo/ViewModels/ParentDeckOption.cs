@@ -1,5 +1,5 @@
 using System;
-using Ankilingo.Models.collection;
+using Ankilingo.Models.Decks;
 
 namespace Ankilingo.ViewModels;
 

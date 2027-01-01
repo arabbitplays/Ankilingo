@@ -1,0 +1,188 @@
+using System;
+using System.Collections.Generic;
+using Ankilingo.Models.Cards;
+using Ankilingo.Models.Events;
+using Ankilingo.Models.Events.Messages;
+using Ankilingo.Models.Scheduling;
+
+namespace Ankilingo.Models.Modes.Standard;
+
+public class StandardModeRunner
+{
+    public const int DailyGoalCardCount = 30;
+    public const int CompletionCoinReward = SessionRewardService.StandardSessionCompletionCoins;
+
+    private static readonly TimeSpan LearningThreshold = TimeSpan.FromHours(1);
+    private readonly CardService _cardService;
+    private readonly EventMessageQueue? _eventQueue;
+    private readonly int _newCardInterval;
+    private readonly Func<int>? _onFinish;
+    private readonly ProgressService _progressService;
+
+    private readonly StandardModeSession _modeSession;
+    private readonly TimeProvider _timeProvider;
+
+    private int _completedSinceNewCard;
+    private bool _onFinishInvoked;
+    private Card? _currentCard;
+
+    public StandardModeRunner(
+        StandardModeSession modeSession,
+        ProgressService progressService,
+        CardService cardService,
+        TimeProvider? timeProvider = null,
+        Func<int>? onFinish = null,
+        EventMessageQueue? eventQueue = null)
+    {
+        _modeSession = modeSession ?? throw new ArgumentNullException(nameof(modeSession));
+        _progressService = progressService ?? throw new ArgumentNullException(nameof(progressService));
+        _cardService = cardService ?? throw new ArgumentNullException(nameof(cardService));
+        _timeProvider = timeProvider ?? TimeProvider.System;
+        _onFinish = onFinish;
+        _eventQueue = eventQueue;
+
+        // how many card have to be correctly answered, before an untouched card is shown
+        _newCardInterval = _modeSession.InitialUntouchedCount > 0
+            ? Math.Max(1, _modeSession.InitialReviewCount / _modeSession.InitialUntouchedCount / 2)
+            : int.MaxValue;
+    }
+
+    public int CardsAnswered { get; private set; }
+    public int CompletedCards { get; private set; }
+    public int Lapses { get; private set; }
+    public int RewardCoinsGranted { get; private set; }
+    public int TotalCards => _modeSession.InitialReviewCount + _modeSession.InitialUntouchedCount;
+
+    public int ReviewCount => _modeSession.ReviewCount;
+    public int UntouchedCount => _modeSession.UntouchedCount;
+    public int LearningCount => _modeSession.LearningCount;
+    public Card? CurrentCard => _currentCard;
+
+    public Dictionary<ProgressUpdate, TimeSpan> GetTimeSpanOptions(Card card)
+    {
+        ArgumentNullException.ThrowIfNull(card);
+        return _progressService.GetTimeSpanOptions(card.Progress);
+    }
+
+    public void AnswerCard(Card card, ProgressUpdate update)
+    {
+        ArgumentNullException.ThrowIfNull(card);
+        if (_currentCard?.Id == card.Id)
+        {
+            _currentCard = null;
+        }
+
+        CardsAnswered++;
+
+        var newProgress = _progressService.UpdateProgress(card.Progress, update);
+        var dueUtc = _progressService.GetDueUtc(newProgress);
+        var updatedCard = card.WithProgress(newProgress, dueUtc);
+        
+        if (update == ProgressUpdate.RESET)
+        {
+            updatedCard = updatedCard.WithLapses(updatedCard.Lapses + 1);
+            Lapses++;
+        }
+
+        _cardService.UpsertCard(updatedCard);
+        _modeSession.RemoveFromLearningQueue(card);
+
+        if (dueUtc < _timeProvider.GetUtcNow() + LearningThreshold)
+        {
+            _modeSession.AddToLearningQueue(updatedCard);
+        }
+        else
+        {
+            // the card is completed and leaves the session
+            CompletedCards++;
+            _completedSinceNewCard++;
+            _eventQueue?.Publish(new StandardCardCompleted());
+        }
+
+        if (_modeSession.IsComplete && !_onFinishInvoked)
+        {
+            _onFinishInvoked = true;
+            _eventQueue?.Publish(new StandardSessionFinished(CompletedCards, Lapses));
+            RewardCoinsGranted = _onFinish?.Invoke() ?? 0;
+        }
+    }
+
+    public bool IsFinished()
+    {
+        return _modeSession.IsComplete;
+    }
+
+    public Card PickNewCard()
+    {
+        if (_currentCard is not null) return _currentCard;
+
+        var now = _timeProvider.GetUtcNow();
+
+        var nextLearningCard = _modeSession.PeekLearningCard();
+        if (nextLearningCard is not null && nextLearningCard.DueUtc <= now)
+            // when the due time of the learning queue front card is in the past, return this one
+            return HoldCurrentCard(_modeSession.DequeueLearningCard()!);
+
+        if (_completedSinceNewCard >= _newCardInterval)
+        {
+            var untouchedCard = _modeSession.DequeueUntouchedCard();
+            if (untouchedCard is not null)
+            {
+                _completedSinceNewCard = 0;
+                return HoldCurrentCard(untouchedCard);
+            }
+        }
+
+        var reviewCard = _modeSession.DequeueReviewCard();
+        if (reviewCard is not null) return HoldCurrentCard(reviewCard);
+
+        var remainingUntouchedCard = _modeSession.DequeueUntouchedCard();
+        if (remainingUntouchedCard is not null)
+        {
+            _completedSinceNewCard = 0;
+            return HoldCurrentCard(remainingUntouchedCard);
+        }
+
+        var remainingLearningCard = _modeSession.DequeueLearningCard();
+        if (remainingLearningCard is not null) return HoldCurrentCard(remainingLearningCard);
+
+        throw new InvalidOperationException("No card available although the learning session is not finished.");
+    }
+
+    /// <summary>Refreshes content of cards that are already part of this session.</summary>
+    public void UpdateCards(IEnumerable<Card> updatedCards)
+    {
+        ArgumentNullException.ThrowIfNull(updatedCards);
+        foreach (Card updated in updatedCards)
+        {
+            if (_currentCard?.Id == updated.Id)
+                _currentCard.UpdateContent(updated.Frontside, updated.Backside, updated.Notes);
+        }
+
+        _modeSession.UpdateCards(updatedCards);
+    }
+
+    /// <summary>
+    ///     Removes deleted cards from the session. Returns true when the currently held
+    ///     card was among them.
+    /// </summary>
+    public bool RemoveCards(IReadOnlyCollection<Guid> cardIds)
+    {
+        if (cardIds.Count == 0)
+            return false;
+
+        var removedIds = new HashSet<Guid>(cardIds);
+        bool currentRemoved = _currentCard is not null && removedIds.Contains(_currentCard.Id);
+        if (currentRemoved)
+            _currentCard = null;
+
+        _modeSession.RemoveCards(removedIds, currentRemoved);
+        return currentRemoved;
+    }
+
+    private Card HoldCurrentCard(Card card)
+    {
+        _currentCard = card;
+        return card;
+    }
+}

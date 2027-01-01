@@ -1,11 +1,10 @@
 using System;
 using System.Collections.ObjectModel;
 using System.Globalization;
-using Ankilingo.Models.accounts;
-using Ankilingo.Models.helper;
-using Ankilingo.Models.progression;
-using Ankilingo.Models.quests;
-using Ankilingo.Services.Helper;
+using Ankilingo.Models.Accounts;
+using Ankilingo.Models.Helpers;
+using Ankilingo.Models.Progression;
+using Ankilingo.Models.Quests;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 

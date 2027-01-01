@@ -1,11 +1,9 @@
 using System;
 using System.Collections.ObjectModel;
 using System.Linq;
-using Ankilingo.Models.accounts;
-using Ankilingo.Models.helper;
-using Ankilingo.Models.shop;
-using Ankilingo.Services.Helper;
-using CommunityToolkit.Mvvm.ComponentModel;
+using Ankilingo.Models.Accounts;
+using Ankilingo.Models.Helpers;
+using Ankilingo.Models.Shopping;
 using CommunityToolkit.Mvvm.Input;
 
 namespace Ankilingo.ViewModels;

@@ -1,14 +1,13 @@
-using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Windows.Input;
 using Ankilingo.Export;
-using Ankilingo.Models.collection;
-using Ankilingo.Models.notes;
-using Ankilingo.Models.progress;
+using Ankilingo.Models.Collections;
+using Ankilingo.Models.Decks;
+using Ankilingo.Models.Notes;
+using Ankilingo.Models.Scheduling;
 using Ankilingo.ViewModels;
-using NUnit.Framework;
 
 namespace Ankilingo.Tests;
 

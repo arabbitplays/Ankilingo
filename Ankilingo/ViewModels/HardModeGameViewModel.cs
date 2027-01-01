@@ -1,9 +1,7 @@
 using System;
-using System.Collections.Generic;
-using Ankilingo.Models.cards;
-using Ankilingo.Models.hard;
-using Ankilingo.Models.helper;
-using Ankilingo.Services.Helper;
+using Ankilingo.Models.Cards;
+using Ankilingo.Models.Helpers;
+using Ankilingo.Models.Modes.Hard;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 

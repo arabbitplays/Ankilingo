@@ -2,9 +2,8 @@ using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
-using Ankilingo.Models.helper;
-using Ankilingo.Models.helper.buttons;
-using Ankilingo.Services.Helper;
+using Ankilingo.Models.Helpers;
+using Ankilingo.Models.Helpers.Buttons;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media.Imaging;
@@ -18,7 +17,7 @@ public partial class HelperOverlay : UserControl
 {
     private readonly GlobalHelperState? _state;
     private readonly HelperService? _helperService;
-    private Models.helper.Helper? _current;
+    private Helper? _current;
 
     private Window? _hostWindow;
     private CancellationTokenSource? _animationCts;
@@ -82,7 +81,7 @@ public partial class HelperOverlay : UserControl
         Margin = new Thickness(windowWidth * 0.2, 0, 0, 0);
     }
 
-    private void OnHelperShown(Models.helper.Helper? helper)
+    private void OnHelperShown(Helper? helper)
     {
         if (_current != null)
             _current.StateChanged -= Render;

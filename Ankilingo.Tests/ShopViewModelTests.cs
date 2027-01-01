@@ -1,15 +1,14 @@
-using System;
 using System.IO;
 using System.Linq;
 using System.Windows.Input;
-using Ankilingo.Models.accounts;
-using Ankilingo.Models.collection;
-using Ankilingo.Models.helper;
-using Ankilingo.Models.helper.sprites;
-using Ankilingo.Models.progress;
-using Ankilingo.Models.shop;
-using Ankilingo.Services.Config;
-using Ankilingo.Services.Helper;
+using Ankilingo.Models.Accounts;
+using Ankilingo.Models.Collections;
+using Ankilingo.Models.Helpers;
+using Ankilingo.Models.Helpers.Dtos;
+using Ankilingo.Models.Helpers.Sprites;
+using Ankilingo.Models.Scheduling;
+using Ankilingo.Models.Shopping;
+using Ankilingo.Persistence.Json;
 using Ankilingo.ViewModels;
 
 namespace Ankilingo.Tests;
@@ -23,7 +22,7 @@ public class ShopViewModelTests
         var accountService = TestAccounts.Register(stores, "Alice");
         Account account = accountService.GetAccount()!;
         account.AddStreakFreezes(-account.StreakFreezes);
-        accountService.AddCoins(account, 1000);
+        accountService.AddCoins(account, 10500); // Blue Cat costs 10000
         Shop shop = new ShopFactory(accountService).CreateShop(account);
         HelperService helperService = CreateHelperService(stores, accountService);
         var viewModel = new ShopViewModel(shop, accountService, helperService, null);
@@ -104,8 +103,9 @@ public class ShopViewModelTests
 
         ((ICommand)viewModel.ShowConsumablesCommand).Execute(null);
         Assert.That(viewModel.IsConsumablesTabSelected, Is.True);
-        Assert.That(viewModel.Items, Has.Count.EqualTo(1));
-        Assert.That(viewModel.Items[0].Name, Is.EqualTo(ShopFactory.StreakFreezeName));
+        Assert.That(
+            viewModel.Items.Select(item => item.Name),
+            Is.EqualTo(new[] { ShopFactory.StreakFreezeName, ShopFactory.DoubleXpBoostName }));
 
         ((ICommand)viewModel.ShowSkinsCommand).Execute(null);
         Assert.That(viewModel.IsSkinsTabSelected, Is.True);

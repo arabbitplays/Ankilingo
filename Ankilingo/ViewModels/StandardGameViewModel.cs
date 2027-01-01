@@ -1,10 +1,9 @@
 using System;
 using System.Collections.Generic;
-using Ankilingo.Models.cards;
-using Ankilingo.Models.notes;
-using Ankilingo.Models.progress;
-using Ankilingo.Models.session;
-using Ankilingo.Services.Helper;
+using Ankilingo.Models.Cards;
+using Ankilingo.Models.Helpers;
+using Ankilingo.Models.Modes.Standard;
+using Ankilingo.Models.Scheduling;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 

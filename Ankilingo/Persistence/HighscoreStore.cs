@@ -1,6 +1,5 @@
 using System;
-using Ankilingo.Models.collection;
-using Ankilingo.Models.highscores;
+using Ankilingo.Models.Highscores;
 using Microsoft.Data.Sqlite;
 
 namespace Ankilingo.Persistence;

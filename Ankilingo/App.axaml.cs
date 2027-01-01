@@ -1,12 +1,12 @@
 using System;
+using Ankilingo.Models.Accounts;
+using Ankilingo.Services.Accounts;
+using Ankilingo.ViewModels;
+using Ankilingo.Views;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
-using Ankilingo.Models.accounts;
-using Ankilingo.Services.Accounts;
-using Ankilingo.ViewModels;
-using Ankilingo.Views;
 using Microsoft.Extensions.DependencyInjection;
 using NLog;
 

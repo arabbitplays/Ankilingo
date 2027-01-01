@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using Ankilingo.Models.quests;
+using Ankilingo.Models.Quests;
 using Microsoft.Data.Sqlite;
 
 namespace Ankilingo.Persistence;

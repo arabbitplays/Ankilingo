@@ -1,11 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Ankilingo.Models.backlog;
-using Ankilingo.Models.cards;
-using Ankilingo.Models.collection;
-using Ankilingo.Models.events;
-using Ankilingo.Models.notes;
+using Ankilingo.Models.Cards;
+using Ankilingo.Models.Collections;
+using Ankilingo.Models.Decks;
+using Ankilingo.Models.Events;
+using Ankilingo.Models.Events.Messages;
+using Ankilingo.Models.Notes;
 using NLog;
 
 namespace Ankilingo.Import;
@@ -123,7 +124,10 @@ public sealed class ImportCommitter
                 Card? existingCard = _cardStore.Read(importedCard.Id);
                 if (existingCard is not null)
                 {
-                    importedCard.PreserveProgressFrom(existingCard);
+                    // Keep the account's own progress; if it never studied the card
+                    // (e.g. another account imported it), the imported progress wins.
+                    if (_cardStore.HasProgress(importedCard.Id))
+                        importedCard.PreserveProgressFrom(existingCard);
                     updatedCards.Add(importedCard);
                 }
                 else

@@ -1,7 +1,8 @@
 using System;
+using Ankilingo.Models.Notes;
 using Microsoft.Data.Sqlite;
 
-namespace Ankilingo.Models.notes;
+namespace Ankilingo.Persistence;
 
 public sealed class NoteStore : INoteStore
 {

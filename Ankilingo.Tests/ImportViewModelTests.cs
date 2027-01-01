@@ -1,8 +1,6 @@
 using Ankilingo.Import;
-using Ankilingo.Models;
-using Ankilingo.Models.collection;
+using Ankilingo.Models.Collections;
 using Ankilingo.ViewModels;
-using NUnit.Framework;
 
 namespace Ankilingo.Tests;
 

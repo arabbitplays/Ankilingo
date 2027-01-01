@@ -1,7 +1,6 @@
 using System;
 using System.ComponentModel;
 using Ankilingo.ViewModels;
-using Avalonia;
 using Avalonia.Controls;
 
 namespace Ankilingo.Views;

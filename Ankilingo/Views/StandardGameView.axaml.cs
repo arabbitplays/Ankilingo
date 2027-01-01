@@ -1,7 +1,7 @@
 using System;
 using System.ComponentModel;
 using System.Threading.Tasks;
-using Ankilingo.Models.progress;
+using Ankilingo.Models.Scheduling;
 using Ankilingo.ViewModels;
 using Avalonia;
 using Avalonia.Controls;

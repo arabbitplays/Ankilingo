@@ -1,9 +1,7 @@
-using System;
 using System.Collections.Generic;
-using Ankilingo.Models.backlog;
-using Ankilingo.Models.cards;
-using Ankilingo.Models.progress;
-using Ankilingo.Models.session;
+using Ankilingo.Models.Cards;
+using Ankilingo.Models.Modes.Standard;
+using Ankilingo.Models.Scheduling;
 
 namespace Ankilingo.Tests;
 

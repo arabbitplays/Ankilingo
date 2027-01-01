@@ -1,13 +1,11 @@
-using System;
 using System.Collections.Generic;
 using System.IO.Compression;
 using Ankilingo.Import;
-using Ankilingo.Models;
-using Ankilingo.Models.backlog;
-using Ankilingo.Models.cards;
-using Ankilingo.Models.collection;
-using Ankilingo.Models.notes;
-using Ankilingo.Models.progress;
+using Ankilingo.Models.Cards;
+using Ankilingo.Models.Collections;
+using Ankilingo.Models.Decks;
+using Ankilingo.Models.Notes;
+using Ankilingo.Models.Scheduling;
 
 namespace Ankilingo.Tests;
 

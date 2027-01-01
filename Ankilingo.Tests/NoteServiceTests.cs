@@ -1,10 +1,9 @@
-using System;
 using System.Linq;
-using Ankilingo.Models.cards;
-using Ankilingo.Models.collection;
-using Ankilingo.Models.notes;
-using Ankilingo.Models.progress;
-using NUnit.Framework;
+using Ankilingo.Models.Cards;
+using Ankilingo.Models.Collections;
+using Ankilingo.Models.Decks;
+using Ankilingo.Models.Notes;
+using Ankilingo.Models.Scheduling;
 
 namespace Ankilingo.Tests;
 

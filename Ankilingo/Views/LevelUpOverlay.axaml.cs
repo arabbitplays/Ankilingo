@@ -2,7 +2,7 @@ using System;
 using System.ComponentModel;
 using System.Threading;
 using System.Threading.Tasks;
-using Ankilingo.Models.progression;
+using Ankilingo.Models.Progression;
 using Ankilingo.ViewModels;
 using Avalonia.Animation;
 using Avalonia.Animation.Easings;

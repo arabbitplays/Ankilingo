@@ -1,8 +1,7 @@
 using System;
 using System.Linq;
-using Ankilingo.Models.collection;
-using Ankilingo.Models.progress;
-using CommunityToolkit.Mvvm.ComponentModel;
+using Ankilingo.Models.Decks;
+using Ankilingo.Models.Scheduling;
 using CommunityToolkit.Mvvm.Input;
 
 namespace Ankilingo.ViewModels;

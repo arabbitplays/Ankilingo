@@ -1,22 +1,19 @@
-using System;
 using System.Collections.Generic;
 using System.IO;
 using Ankilingo.Import;
-using Ankilingo.Models.accounts;
-using Ankilingo.Models.backlog;
-using Ankilingo.Models.cards;
-using Ankilingo.Models.collection;
-using Ankilingo.Models.helper;
-using Ankilingo.Models.highscores;
-using Ankilingo.Models.notes;
-using Ankilingo.Models.progress;
-using Ankilingo.Models.quests;
+using Ankilingo.Models.Accounts;
+using Ankilingo.Models.Cards;
+using Ankilingo.Models.Collections;
+using Ankilingo.Models.Decks;
+using Ankilingo.Models.Highscores;
+using Ankilingo.Models.Notes;
+using Ankilingo.Models.Quests;
+using Ankilingo.Models.Scheduling;
 using Ankilingo.Persistence;
 using Ankilingo.Services.Accounts;
 using Ankilingo.ViewModels;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
-using NUnit.Framework;
 
 namespace Ankilingo.Tests;
 
@@ -489,20 +486,6 @@ public class PersistenceStoreTests
         _accountStore.Delete(account.Id);
         Assert.That(_accountStore.Read(account.Id), Is.Null);
         Assert.That(_accountStore.ReadAll().Select(item => item.Id), Is.EqualTo(new[] { _account.Id }));
-
-        using var conn = new SqliteConnection($"Data Source={_dbPath}");
-        conn.Open();
-        using var pragma = conn.CreateCommand();
-        pragma.CommandText = "PRAGMA table_info(Accounts);";
-        var columns = new List<string>();
-        using var reader = pragma.ExecuteReader();
-        while (reader.Read())
-        {
-            columns.Add(reader.GetString(1));
-        }
-        Assert.That(columns, Does.Contain("Xp"));
-        Assert.That(columns, Does.Not.Contain("Level"));
-        Assert.That(columns, Does.Not.Contain("Tier"));
     }
 
     [Test]
@@ -632,73 +615,64 @@ public class PersistenceStoreTests
     }
 
     [Test]
-    public void CardStore_Initialize_MovesLegacyCardProgressToExistingAccounts()
+    public void ImportCommit_KeepsImportedProgress_ForAccountThatNeverStudiedTheCard()
     {
-        string legacyPath = Path.Combine(Path.GetTempPath(), $"ankilingo-legacy-{Guid.NewGuid():N}.db");
-        try
-        {
-            var legacyAccountStore = new AccountStore(legacyPath);
-            legacyAccountStore.Initialize();
-            Account account = Account.Create("Alice");
-            legacyAccountStore.Upsert(account);
-            Guid cardId = Guid.NewGuid();
-            using (var conn = new SqliteConnection($"Data Source={legacyPath}"))
-            {
-                conn.Open();
-                using var cmd = conn.CreateCommand();
-                cmd.CommandText = """
-                                  CREATE TABLE Cards (
-                                      Id TEXT PRIMARY KEY,
-                                      NoteId TEXT NOT NULL,
-                                      Front TEXT NOT NULL,
-                                      Back TEXT NOT NULL,
-                                      ProgressState INTEGER NOT NULL,
-                                      ProgressLevel INTEGER NOT NULL,
-                                      DueUtc TEXT NOT NULL,
-                                      TemplateIdx INTEGER NOT NULL DEFAULT 0,
-                                      Lapses INTEGER NOT NULL DEFAULT 0,
-                                      Notes TEXT NOT NULL DEFAULT ''
-                                  );
-                                  INSERT INTO Cards VALUES ($id, $noteId, 'Front', 'Back', 2, 5,
-                                      '2026-12-24T08:00:00.0000000+00:00', 1, 3, 'Note');
-                                  """;
-                cmd.Parameters.AddWithValue("$id", cardId.ToString());
-                cmd.Parameters.AddWithValue("$noteId", Guid.NewGuid().ToString());
-                cmd.ExecuteNonQuery();
-            }
+        Account other = Account.Create("Other");
+        _accountStore.Upsert(other);
+        AccountCardStore otherCardStore = CreateAccountCardStore(TestAccounts.Context(other.Id));
+        var noteId = Guid.NewGuid();
+        var cardId = Guid.NewGuid();
+        var firstDue = new DateTimeOffset(2030, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var secondDue = new DateTimeOffset(2031, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
-            var contentStore = new CardStore(legacyPath);
-            contentStore.Initialize();
-            var progressStore = new CardProgressStore(legacyPath);
-            progressStore.Initialize();
+        // The logged-in account imports the card first, then the other account imports the same card.
+        CreateImportCommitter(_cardStore).Commit(new Collection(),
+            CreateImportResult(noteId, cardId, new Progress(ProgressState.BACKLOG, 7), firstDue, lapses: 4));
+        CreateImportCommitter(otherCardStore).Commit(new Collection(),
+            CreateImportResult(noteId, cardId, new Progress(ProgressState.NEW, 3), secondDue, lapses: 1));
 
-            Card content = contentStore.Read(cardId)!;
-            Assert.That(content.Frontside, Is.EqualTo("Front"));
-            Assert.That(content.TemplateIdx, Is.EqualTo(1));
-            Assert.That(content.Notes, Is.EqualTo("Note"));
-            Assert.That(progressStore.Read(cardId, account.Id), Is.EqualTo(new CardProgress(
-                cardId,
-                account.Id,
-                new Progress(ProgressState.BACKLOG, 5),
-                new DateTimeOffset(2026, 12, 24, 8, 0, 0, TimeSpan.Zero),
-                3)));
+        Card seenByOther = otherCardStore.Read(cardId)!;
+        Assert.That(seenByOther.Progress, Is.EqualTo(new Progress(ProgressState.NEW, 3)));
+        Assert.That(seenByOther.DueUtc, Is.EqualTo(secondDue));
+        Assert.That(seenByOther.Lapses, Is.EqualTo(1));
 
-            using var check = new SqliteConnection($"Data Source={legacyPath}");
-            check.Open();
-            using var pragma = check.CreateCommand();
-            pragma.CommandText = "PRAGMA table_info(Cards);";
-            var columns = new List<string>();
-            using var reader = pragma.ExecuteReader();
-            while (reader.Read())
-                columns.Add(reader.GetString(1));
-            Assert.That(columns, Is.EqualTo(new[] { "Id", "NoteId", "Front", "Back", "TemplateIdx", "Notes" }));
-        }
-        finally
-        {
-            SqliteConnection.ClearAllPools();
-            foreach (string suffix in new[] { "", "-wal", "-shm" })
-                File.Delete(legacyPath + suffix);
-        }
+        Card seenByAccount = _cardStore.Read(cardId)!;
+        Assert.That(seenByAccount.Progress, Is.EqualTo(new Progress(ProgressState.BACKLOG, 7)));
+        Assert.That(seenByAccount.DueUtc, Is.EqualTo(firstDue));
+        Assert.That(seenByAccount.Lapses, Is.EqualTo(4));
+    }
+
+    [Test]
+    public void ImportCommit_KeepsStoredProgress_ForAccountThatStudiedTheCard()
+    {
+        var noteId = Guid.NewGuid();
+        var cardId = Guid.NewGuid();
+        var studiedDue = new DateTimeOffset(2030, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+        CreateImportCommitter(_cardStore).Commit(new Collection(),
+            CreateImportResult(noteId, cardId, new Progress(ProgressState.BACKLOG, 7), studiedDue, lapses: 4));
+        CreateImportCommitter(_cardStore).Commit(new Collection(),
+            CreateImportResult(noteId, cardId, new Progress(ProgressState.NEW, 0), studiedDue.AddDays(9), lapses: 0));
+
+        Card seenByAccount = _cardStore.Read(cardId)!;
+        Assert.That(seenByAccount.Progress, Is.EqualTo(new Progress(ProgressState.BACKLOG, 7)));
+        Assert.That(seenByAccount.DueUtc, Is.EqualTo(studiedDue));
+        Assert.That(seenByAccount.Lapses, Is.EqualTo(4));
+    }
+
+    private ImportCommitter CreateImportCommitter(ICardStore cardStore) =>
+        new(new AnkiIdMapper(_ankiIdStore), _deckStore, _noteStore, cardStore);
+
+    private static ImportResult CreateImportResult(
+        Guid noteId, Guid cardId, Progress progress, DateTimeOffset dueUtc, int lapses)
+    {
+        // A fresh deck object per import, as the mapper creates one per run.
+        var deck = new Deck(Guid.Parse("7f1c3a52-0000-0000-0000-000000000001"), "Imported");
+        var note = new Note(noteId, "Front", "Back");
+        var card = new Card(cardId, noteId, progress, dueUtc, "Front", "Back", lapses: lapses);
+        note.AddCard(card);
+        deck.AddNote(note);
+        return new ImportResult([deck], [note], [card], 1, 1, 0, 0, 1, 1);
     }
 
     private static Card CreateCard(DateTimeOffset dueUtc) =>

@@ -1,9 +1,10 @@
 using System;
 using System.Collections.Generic;
-using Ankilingo.Models.notes;
+using Ankilingo.Models.Decks;
+using Ankilingo.Models.Notes;
 using Microsoft.Data.Sqlite;
 
-namespace Ankilingo.Models.collection;
+namespace Ankilingo.Persistence;
 
 public sealed class DeckStore : IDeckStore
 {

@@ -1,6 +1,6 @@
 using System;
 using System.Windows.Input;
-using Ankilingo.Models.quests;
+using Ankilingo.Models.Quests;
 using CommunityToolkit.Mvvm.Input;
 
 namespace Ankilingo.ViewModels;

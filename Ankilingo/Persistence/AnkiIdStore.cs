@@ -1,8 +1,9 @@
 using System;
 using System.Collections.Generic;
+using Ankilingo.Import;
 using Microsoft.Data.Sqlite;
 
-namespace Ankilingo.Import;
+namespace Ankilingo.Persistence;
 
 public sealed class AnkiIdStore : IAnkiIdStore
 {

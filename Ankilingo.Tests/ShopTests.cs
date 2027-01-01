@@ -1,7 +1,6 @@
-using System;
 using System.Linq;
-using Ankilingo.Models.accounts;
-using Ankilingo.Models.shop;
+using Ankilingo.Models.Accounts;
+using Ankilingo.Models.Shopping;
 
 namespace Ankilingo.Tests;
 
@@ -27,7 +26,7 @@ public class ShopTests
 
         Shop shop = factory.CreateShop(account);
 
-        Assert.That(shop.Items, Has.Count.EqualTo(7));
+        Assert.That(shop.Items, Has.Count.EqualTo(8));
         ShopItem white = shop.Items.Single(item => item.Name == "WhiteCat");
         Assert.That(white.DisplayName, Is.EqualTo("White Cat"));
         Assert.That(white.OwnedCount, Is.EqualTo(1));
@@ -67,6 +66,7 @@ public class ShopTests
                 "OrangeCat",
                 "YellowCat",
                 ShopFactory.StreakFreezeName,
+                ShopFactory.DoubleXpBoostName,
             }));
     }
 

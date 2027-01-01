@@ -1,26 +1,22 @@
-using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
-using System.Text.Json;
-using Ankilingo.Models.accounts;
-using Ankilingo.Models.backlog;
-using Ankilingo.Models.cards;
-using Ankilingo.Models.collection;
-using Ankilingo.Models.events;
-using Ankilingo.Models.helper;
-using Ankilingo.Models.helper.buttons;
-using Ankilingo.Models.matching;
-using Ankilingo.Models.progress;
-using Ankilingo.Models.progression;
-using Ankilingo.Models.quests;
-using Ankilingo.Models.session;
-using Ankilingo.Models.shop;
-using Ankilingo.Services.Config;
-using Ankilingo.Services.Helper;
-using Ankilingo.ViewModels;
+using Ankilingo.Models.Accounts;
+using Ankilingo.Models.Cards;
+using Ankilingo.Models.Decks;
+using Ankilingo.Models.Events;
+using Ankilingo.Models.Events.Messages;
+using Ankilingo.Models.Helpers;
+using Ankilingo.Models.Helpers.Buttons;
+using Ankilingo.Models.Helpers.Dtos;
+using Ankilingo.Models.Modes;
+using Ankilingo.Models.Quests;
+using Ankilingo.Models.Scheduling;
+using Ankilingo.Models.Shopping;
+using Ankilingo.Persistence.Json;
 using Ankilingo.Services.Accounts;
+using Ankilingo.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Ankilingo.Tests;
@@ -44,17 +40,19 @@ public class XpRewardTests
 
         int stdCoins = rewards.AwardStandardSessionCompletion();
         int hardCoins = rewards.AwardHardModeSessionCompletion();
-        int matchCoins = rewards.AwardMatchingPairs(12, 4); // 3 + 4 = 7 coins -> round(12.6) = 13 XP
+        int matchCoins = rewards.AwardMatchingPairs(12, 4); // 12 / 4 + 4 = 7 coins, 12 / 2 + 4 = 10 base XP
 
         Assert.That(stdCoins, Is.EqualTo(100));
         Assert.That(hardCoins, Is.EqualTo(20));
         Assert.That(matchCoins, Is.EqualTo(7));
-        Assert.That(accountService.GetAccount()!.Xp, Is.EqualTo(180 + 36 + 13));
 
+        // 0 -> 180 reaches level 2 and grants 2h double XP, so the following rewards are doubled.
+        // 180 -> 320 reaches level 3 (at 303) and grants another 2h.
+        Assert.That(accountService.GetAccount()!.Xp, Is.EqualTo(180 + 140 + 20));
         Assert.That(received, Has.Count.EqualTo(3));
-        Assert.That(received[0], Is.EqualTo(new XpGained(100, 180, 0, 180)));
-        Assert.That(received[1], Is.EqualTo(new XpGained(20, 36, 180, 216)));
-        Assert.That(received[2], Is.EqualTo(new XpGained(7, 13, 216, 229)));
+        Assert.That(received[0], Is.EqualTo(new XpGained(100, 180, 0, 180, 180, false, 2)));
+        Assert.That(received[1], Is.EqualTo(new XpGained(20, 140, 180, 320, 70, true, 2)));
+        Assert.That(received[2], Is.EqualTo(new XpGained(7, 20, 320, 340, 10, true, 0)));
     }
 
     [Test]
@@ -170,13 +168,13 @@ public class XpRewardTests
         using ServiceProvider provider = TestServiceConfig.BuildServices(Now);
         using AccountScope scope = TestServiceConfig.LogIn(
             provider,
-            new Account(Guid.NewGuid(), "Alice", Streak.Empty, 0, xp: 100, streakFreezes: 0));
+            new Account(Guid.NewGuid(), "Alice", Streak.Empty, 0, xp: 50, streakFreezes: 0));
         var queue = scope.GetRequiredService<EventMessageQueue>();
 
         var main = scope.GetRequiredService<MainViewModel>();
 
         main.Celebration.Show("Done", "Finished");
-        queue.Publish(new XpGained(200, 360, 100, 460));
+        queue.Publish(new XpGained(200, 500, 50, 550)); // Level 1 -> 3, crossing 100 and 303
 
         // Escape dismisses celebration first while level-up is pending.
         Assert.That(main.HandleEscape(), Is.True);
@@ -201,7 +199,7 @@ public class XpRewardTests
         using ServiceProvider provider = TestServiceConfig.BuildServices(Now);
         var stores = provider.GetRequiredService<InMemoryStores>();
 
-        // Level 2 spans [120, 360); +180 XP -> 300 XP stays on level 2.
+        // Level 2 spans [100, 303); +180 XP -> 300 XP stays on level 2.
         using AccountScope scope = TestServiceConfig.LogIn(
             provider,
             new Account(Guid.NewGuid(), "Alice", Streak.Empty, 0, xp: 120, streakFreezes: 0));

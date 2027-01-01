@@ -1,15 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using Ankilingo.Models.progress;
+using Ankilingo.Models.Cards;
+using Ankilingo.Models.Scheduling;
 using Microsoft.Data.Sqlite;
 
 namespace Ankilingo.Persistence;
 
 public sealed class CardProgressStore : ICardProgressStore
 {
-    /// <summary>Also used by the card store to migrate progress that used to live on cards.</summary>
-    internal const string CreateTableSql = """
+    private const string CreateTableSql = """
                                            CREATE TABLE IF NOT EXISTS CardProgress (
                                                CardId TEXT NOT NULL,
                                                AccountId TEXT NOT NULL,

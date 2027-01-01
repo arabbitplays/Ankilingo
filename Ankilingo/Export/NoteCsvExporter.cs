@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
-using Ankilingo.Models.notes;
+using Ankilingo.Models.Notes;
 
 namespace Ankilingo.Export;
 

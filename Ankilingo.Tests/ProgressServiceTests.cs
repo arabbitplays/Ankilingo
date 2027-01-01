@@ -1,4 +1,4 @@
-using Ankilingo.Models.progress;
+using Ankilingo.Models.Scheduling;
 
 namespace Ankilingo.Tests;
 

@@ -1,12 +1,10 @@
-using System;
 using System.Linq;
-using Ankilingo.Models.accounts;
-using Ankilingo.Models.backlog;
-using Ankilingo.Models.cards;
-using Ankilingo.Models.collection;
-using Ankilingo.Models.matching;
-using Ankilingo.Models.progress;
-using Ankilingo.Models.session;
+using Ankilingo.Models.Accounts;
+using Ankilingo.Models.Cards;
+using Ankilingo.Models.Collections;
+using Ankilingo.Models.Decks;
+using Ankilingo.Models.Modes.Standard;
+using Ankilingo.Models.Scheduling;
 using Ankilingo.ViewModels;
 
 namespace Ankilingo.Tests;

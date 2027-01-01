@@ -1,11 +1,11 @@
 using System;
 using System.Text.RegularExpressions;
-using Ankilingo.Models;
-using Ankilingo.Models.cards;
-using Ankilingo.Models.collection;
-using Ankilingo.Models.events;
-using Ankilingo.Models.notes;
-using Ankilingo.Models.progress;
+using Ankilingo.Models.Cards;
+using Ankilingo.Models.Collections;
+using Ankilingo.Models.Decks;
+using Ankilingo.Models.Events;
+using Ankilingo.Models.Notes;
+using Ankilingo.Models.Scheduling;
 
 namespace Ankilingo.Import;
 

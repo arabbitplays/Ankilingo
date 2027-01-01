@@ -1,42 +1,41 @@
-using System;
 using System.IO;
 using System.Linq;
-using Ankilingo.Models.accounts;
-using Ankilingo.Models.progression;
+using Ankilingo.Models.Accounts;
+using Ankilingo.Models.Progression;
 
 namespace Ankilingo.Tests;
 
 public class LevelProgressionTests
 {
-    [TestCase(1, 120L)]
-    [TestCase(2, 240L)]
-    [TestCase(3, 360L)]
-    [TestCase(4, 480L)]
-    [TestCase(10, 1200L)]
-    public void NeedForLevel_Follows100Times1Point2TimesLevel(int level, long expectedNeed)
+    [TestCase(1, 100L)]
+    [TestCase(2, 203L)]
+    [TestCase(3, 277L)]
+    [TestCase(4, 339L)]
+    [TestCase(10, 618L)]
+    public void NeedForLevel_IsTheGapBetweenConsecutiveLevelTotals(int level, long expectedNeed)
     {
         Assert.That(LevelProgression.NeedForLevel(level), Is.EqualTo(expectedNeed));
     }
 
     [TestCase(1, 0L)]
-    [TestCase(2, 120L)]
-    [TestCase(3, 360L)]
-    [TestCase(4, 720L)]
-    [TestCase(5, 1200L)]
-    [TestCase(11, 6600L)]
-    public void TotalXpForLevel_MatchesCumulativeSum(int level, long expectedTotal)
+    [TestCase(2, 100L)]
+    [TestCase(3, 303L)]
+    [TestCase(4, 580L)]
+    [TestCase(5, 919L)]
+    [TestCase(11, 3981L)]
+    public void TotalXpForLevel_Follows100TimesLevelMinusOneToThePowerOf1Point6(int level, long expectedTotal)
     {
         Assert.That(LevelProgression.TotalXpForLevel(level), Is.EqualTo(expectedTotal));
     }
 
     [TestCase(0L, 1)]
-    [TestCase(119L, 1)]
-    [TestCase(120L, 2)]
-    [TestCase(180L, 2)]
-    [TestCase(359L, 2)]
-    [TestCase(360L, 3)]
-    [TestCase(719L, 3)]
-    [TestCase(720L, 4)]
+    [TestCase(99L, 1)]
+    [TestCase(100L, 2)]
+    [TestCase(150L, 2)]
+    [TestCase(302L, 2)]
+    [TestCase(303L, 3)]
+    [TestCase(579L, 3)]
+    [TestCase(580L, 4)]
     public void GetLevel_HandlesExactBoundaries(long xp, int expectedLevel)
     {
         Assert.That(LevelProgression.GetLevel(xp), Is.EqualTo(expectedLevel));
@@ -45,22 +44,23 @@ public class LevelProgressionTests
     [Test]
     public void GetProgress_ReturnsExpectedFractionsAtBaseMidAndNearThreshold()
     {
-        LevelProgress atBase = LevelProgression.GetProgress(120);
+        // Level 2 spans [100, 303): 203 XP.
+        LevelProgress atBase = LevelProgression.GetProgress(100);
         Assert.That(atBase.Level, Is.EqualTo(2));
         Assert.That(atBase.XpIntoLevel, Is.EqualTo(0));
-        Assert.That(atBase.XpForNextLevel, Is.EqualTo(240));
+        Assert.That(atBase.XpForNextLevel, Is.EqualTo(203));
         Assert.That(atBase.Fraction, Is.EqualTo(0d).Within(1e-9));
 
-        LevelProgress atMid = LevelProgression.GetProgress(180);
+        LevelProgress atMid = LevelProgression.GetProgress(150);
         Assert.That(atMid.Level, Is.EqualTo(2));
-        Assert.That(atMid.XpIntoLevel, Is.EqualTo(60));
-        Assert.That(atMid.XpForNextLevel, Is.EqualTo(240));
-        Assert.That(atMid.Fraction, Is.EqualTo(0.25d).Within(1e-9));
+        Assert.That(atMid.XpIntoLevel, Is.EqualTo(50));
+        Assert.That(atMid.XpForNextLevel, Is.EqualTo(203));
+        Assert.That(atMid.Fraction, Is.EqualTo(50d / 203d).Within(1e-9));
 
-        LevelProgress nearEnd = LevelProgression.GetProgress(359);
+        LevelProgress nearEnd = LevelProgression.GetProgress(302);
         Assert.That(nearEnd.Level, Is.EqualTo(2));
-        Assert.That(nearEnd.XpIntoLevel, Is.EqualTo(239));
-        Assert.That(nearEnd.Fraction, Is.EqualTo(239d / 240d).Within(1e-9));
+        Assert.That(nearEnd.XpIntoLevel, Is.EqualTo(202));
+        Assert.That(nearEnd.Fraction, Is.EqualTo(202d / 203d).Within(1e-9));
     }
 
     [TestCase(1, 0)]
@@ -110,15 +110,15 @@ public class LevelProgressionTests
 
         Assert.That(steps[1].Level, Is.EqualTo(2));
         Assert.That(steps[1].StartFraction, Is.EqualTo(0d).Within(1e-9));
-        Assert.That(steps[1].EndFraction, Is.EqualTo(60d / 240d).Within(1e-9));
+        Assert.That(steps[1].EndFraction, Is.EqualTo(80d / 203d).Within(1e-9));
         Assert.That(steps[1].LevelAfterFill, Is.Null);
     }
 
     [Test]
     public void SequencePlanner_MultiLevelJump_EmitsTwoRevealsAndCorrectCarry()
     {
-        // Level 1: [0, 120), Level 2: [120, 360), Level 3: [360, 720)
-        var steps = LevelUpSequencePlanner.Plan(100, 460);
+        // Level 1: [0, 100), Level 2: [100, 303), Level 3: [303, 580)
+        var steps = LevelUpSequencePlanner.Plan(50, 400);
 
         Assert.That(steps, Has.Count.EqualTo(3));
         Assert.That(steps.Count(step => step.LevelAfterFill.HasValue), Is.EqualTo(2));
@@ -126,7 +126,7 @@ public class LevelProgressionTests
         Assert.That(steps[1].LevelAfterFill, Is.EqualTo(3));
         Assert.That(steps[2].Level, Is.EqualTo(3));
         Assert.That(steps[2].StartFraction, Is.EqualTo(0d).Within(1e-9));
-        Assert.That(steps[2].EndFraction, Is.EqualTo(100d / 360d).Within(1e-9));
+        Assert.That(steps[2].EndFraction, Is.EqualTo(97d / 277d).Within(1e-9));
         Assert.That(steps[2].LevelAfterFill, Is.Null);
     }
 

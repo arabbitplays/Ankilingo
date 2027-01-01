@@ -1,16 +1,15 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using Ankilingo.Import;
-using Ankilingo.Models.accounts;
-using Ankilingo.Models.backlog;
-using Ankilingo.Models.cards;
-using Ankilingo.Models.collection;
-using Ankilingo.Models.helper;
-using Ankilingo.Models.highscores;
-using Ankilingo.Models.notes;
-using Ankilingo.Models.progress;
-using Ankilingo.Models.quests;
+using Ankilingo.Models.Accounts;
+using Ankilingo.Models.Cards;
+using Ankilingo.Models.Collections;
+using Ankilingo.Models.Decks;
+using Ankilingo.Models.Helpers;
+using Ankilingo.Models.Highscores;
+using Ankilingo.Models.Notes;
+using Ankilingo.Models.Quests;
+using Ankilingo.Models.Scheduling;
 
 namespace Ankilingo.Tests;
 
@@ -27,6 +26,9 @@ internal sealed class InMemoryStores : ICardStore, INoteStore, IDeckStore, IAnki
     public Dictionary<(Guid AccountId, Guid CollectionId, string GameId), int> Highscores { get; } = new();
 
     Card? ICardStore.Read(Guid id) => Cards.GetValueOrDefault(id);
+
+    // Single-account store: every stored card carries the account's progress.
+    bool ICardStore.HasProgress(Guid id) => Cards.ContainsKey(id);
 
     IReadOnlyList<Card> ICardStore.ReadAllDueBefore(DateTimeOffset time) =>
         Cards.Values.Where(card => card.DueUtc <= time).ToArray();

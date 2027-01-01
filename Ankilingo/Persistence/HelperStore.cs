@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using Ankilingo.Models.helper;
+using Ankilingo.Models.Helpers;
 using Microsoft.Data.Sqlite;
 
 namespace Ankilingo.Persistence;

@@ -1,9 +1,8 @@
 using System;
-using Ankilingo.Models.accounts;
-using Ankilingo.Models.events;
-using Ankilingo.Models.quests;
-using Ankilingo.Models.session;
-using Ankilingo.Services.events;
+using Ankilingo.Models.Accounts;
+using Ankilingo.Models.Events;
+using Ankilingo.Models.Modes.Session;
+using Ankilingo.Models.Quests;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Ankilingo.Services.Accounts;

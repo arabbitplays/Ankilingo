@@ -1,7 +1,6 @@
 using System;
-using Ankilingo.Models.cards;
-using Ankilingo.Models.progress;
-using CommunityToolkit.Mvvm.ComponentModel;
+using Ankilingo.Models.Cards;
+using Ankilingo.Models.Scheduling;
 using CommunityToolkit.Mvvm.Input;
 
 namespace Ankilingo.ViewModels;

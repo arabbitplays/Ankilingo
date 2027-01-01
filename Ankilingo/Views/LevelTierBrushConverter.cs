@@ -1,6 +1,6 @@
 using System;
 using System.Globalization;
-using Ankilingo.Models.progression;
+using Ankilingo.Models.Progression;
 using Avalonia.Data.Converters;
 
 namespace Ankilingo.Views;

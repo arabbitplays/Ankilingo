@@ -1,15 +1,13 @@
-using System;
 using System.Linq;
-using Ankilingo.Models.cards;
-using Ankilingo.Models.collection;
-using Ankilingo.Models.events;
-using Ankilingo.Models.hard;
-using Ankilingo.Models.matching;
-using Ankilingo.Models.notes;
-using Ankilingo.Models.progress;
-using Ankilingo.Models.session;
+using Ankilingo.Models.Cards;
+using Ankilingo.Models.Collections;
+using Ankilingo.Models.Decks;
+using Ankilingo.Models.Modes.Hard;
+using Ankilingo.Models.Modes.Session;
+using Ankilingo.Models.Modes.Standard;
+using Ankilingo.Models.Notes;
+using Ankilingo.Models.Scheduling;
 using Ankilingo.ViewModels;
-using NUnit.Framework;
 
 namespace Ankilingo.Tests;
 

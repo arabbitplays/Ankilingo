@@ -3,9 +3,8 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using Ankilingo.Import;
-using Ankilingo.Models;
-using Ankilingo.Models.collection;
-using Ankilingo.Models.notes;
+using Ankilingo.Models.Collections;
+using Ankilingo.Models.Notes;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 

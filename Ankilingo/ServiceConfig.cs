@@ -2,27 +2,26 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Ankilingo.Import;
-using Ankilingo.Models;
-using Ankilingo.Models.accounts;
-using Ankilingo.Models.backlog;
-using Ankilingo.Models.cards;
-using Ankilingo.Models.collection;
-using Ankilingo.Models.decks;
-using Ankilingo.Models.events;
-using Ankilingo.Models.helper;
-using Ankilingo.Models.hard;
-using Ankilingo.Models.highscores;
-using Ankilingo.Models.matching;
-using Ankilingo.Models.notes;
-using Ankilingo.Models.progress;
-using Ankilingo.Models.quests;
-using Ankilingo.Models.session;
-using Ankilingo.Models.shop;
+using Ankilingo.Models.Accounts;
+using Ankilingo.Models.Cards;
+using Ankilingo.Models.Collections;
+using Ankilingo.Models.Decks;
+using Ankilingo.Models.Events;
+using Ankilingo.Models.Helpers;
+using Ankilingo.Models.Helpers.Dtos;
+using Ankilingo.Models.Highscores;
+using Ankilingo.Models.Modes;
+using Ankilingo.Models.Modes.Hard;
+using Ankilingo.Models.Modes.Matching;
+using Ankilingo.Models.Modes.Session;
+using Ankilingo.Models.Modes.Standard;
+using Ankilingo.Models.Notes;
+using Ankilingo.Models.Quests;
+using Ankilingo.Models.Scheduling;
+using Ankilingo.Models.Shopping;
 using Ankilingo.Persistence;
+using Ankilingo.Persistence.Json;
 using Ankilingo.Services.Accounts;
-using Ankilingo.Services.Config;
-using Ankilingo.Services.events;
-using Ankilingo.Services.Helper;
 using Ankilingo.Util;
 using Ankilingo.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
@@ -44,7 +43,6 @@ public static class ServiceConfig
             return store;
         });
 
-        // Accounts must exist before cards: the card store migration copies legacy progress to them.
         services.AddSingleton<IAccountStore>(_ =>
         {
             var store = new AccountStore(dbPath);
@@ -52,17 +50,15 @@ public static class ServiceConfig
             return store;
         });
 
-        services.AddSingleton<ICardContentStore>(provider =>
+        services.AddSingleton<ICardContentStore>(_ =>
         {
-            provider.GetRequiredService<IAccountStore>();
             var store = new CardStore(dbPath);
             store.Initialize();
             return store;
         });
 
-        services.AddSingleton<ICardProgressStore>(provider =>
+        services.AddSingleton<ICardProgressStore>(_ =>
         {
-            provider.GetRequiredService<ICardContentStore>();
             var store = new CardProgressStore(dbPath);
             store.Initialize();
             return store;

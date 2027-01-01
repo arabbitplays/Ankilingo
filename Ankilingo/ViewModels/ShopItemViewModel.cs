@@ -1,9 +1,8 @@
 using System;
 using System.IO;
 using System.Windows.Input;
-using Ankilingo.Models.helper;
-using Ankilingo.Models.helper.sprites;
-using Ankilingo.Models.shop;
+using Ankilingo.Models.Helpers.Sprites;
+using Ankilingo.Models.Shopping;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.Input;
 

@@ -2,10 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using Ankilingo.Models.accounts;
+using Ankilingo.Models.Accounts;
 using Microsoft.Data.Sqlite;
 
-namespace Ankilingo.Models.accounts;
+namespace Ankilingo.Persistence;
 
 public sealed class AccountStore : IAccountStore
 {
