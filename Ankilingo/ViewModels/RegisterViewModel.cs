@@ -7,17 +7,18 @@ namespace Ankilingo.ViewModels;
 
 public partial class RegisterViewModel : ViewModelBase
 {
-    private readonly AccountService? _accountService;
-    private readonly Action<AccountInfo>? _onRegistered;
+    private readonly AccountRegistry? _accountRegistry;
+    private readonly Action<Account>? _onRegistered;
 
     public RegisterViewModel()
     {
     }
 
-    public RegisterViewModel(AccountService accountService, Action<AccountInfo> onRegistered)
+    /// <param name="onRegistered">Receives the new account, to log it in.</param>
+    public RegisterViewModel(AccountRegistry accountRegistry, Action<Account> onRegistered)
     {
-        _accountService = accountService;
-        _onRegistered = onRegistered;
+        _accountRegistry = accountRegistry ?? throw new ArgumentNullException(nameof(accountRegistry));
+        _onRegistered = onRegistered ?? throw new ArgumentNullException(nameof(onRegistered));
     }
 
     [ObservableProperty]
@@ -32,7 +33,7 @@ public partial class RegisterViewModel : ViewModelBase
     [RelayCommand]
     private void Register()
     {
-        if (_accountService is null || _onRegistered is null)
+        if (_accountRegistry is null || _onRegistered is null)
         {
             return;
         }
@@ -47,8 +48,6 @@ public partial class RegisterViewModel : ViewModelBase
         ErrorMessage = string.Empty;
         HasError = false;
 
-        Account account = _accountService.CreateAccount(Name.Trim());
-        AccountInfo info = _accountService.GetAccountInfo(account);
-        _onRegistered(info);
+        _onRegistered(_accountRegistry.CreateAccount(Name));
     }
 }

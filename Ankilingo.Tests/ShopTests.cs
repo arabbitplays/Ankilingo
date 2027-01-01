@@ -7,9 +7,11 @@ namespace Ankilingo.Tests;
 
 public class ShopTests
 {
+    private const int BlueCatPrize = 10000;
+
     private static Account CreateAccountWithNoFreezes(AccountService accountService)
     {
-        Account account = accountService.CreateAccount("Alice");
+        Account account = accountService.GetAccount()!;
         account.AddStreakFreezes(-account.StreakFreezes);
         accountService.SaveAccount(account);
         return account;
@@ -19,7 +21,7 @@ public class ShopTests
     public void CreateShop_WiresCatalogAndAccountCounts()
     {
         var stores = new InMemoryStores();
-        var accountService = new AccountService(stores);
+        var accountService = TestAccounts.Register(stores);
         Account account = CreateAccountWithNoFreezes(accountService);
         var factory = new ShopFactory(accountService);
 
@@ -45,7 +47,7 @@ public class ShopTests
     public void AvailableItems_ContainsOwnedOrAffordableItemsOnly()
     {
         var stores = new InMemoryStores();
-        var accountService = new AccountService(stores);
+        var accountService = TestAccounts.Register(stores);
         Account account = CreateAccountWithNoFreezes(accountService);
         Shop shop = new ShopFactory(accountService).CreateShop(account);
 
@@ -53,7 +55,7 @@ public class ShopTests
             shop.AvailableItems.Select(item => item.Name),
             Is.EqualTo(new[] { "WhiteCat" }));
 
-        accountService.AddCoins(account, ShopFactory.HelperSkinPrize);
+        accountService.AddCoins(account, BlueCatPrize);
         Assert.That(
             shop.AvailableItems.Select(item => item.Name),
             Is.EquivalentTo(new[]
@@ -72,9 +74,9 @@ public class ShopTests
     public void Buy_HelperSkin_DeductsCoinsAddsOwnedAndSelects()
     {
         var stores = new InMemoryStores();
-        var accountService = new AccountService(stores);
+        var accountService = TestAccounts.Register(stores);
         Account account = CreateAccountWithNoFreezes(accountService);
-        accountService.AddCoins(account, ShopFactory.HelperSkinPrize + 25);
+        accountService.AddCoins(account, BlueCatPrize + 25);
         Shop shop = new ShopFactory(accountService).CreateShop(account);
         ShopItem skin = shop.Items.Single(item => item.Name == "BlueCat");
 
@@ -95,9 +97,9 @@ public class ShopTests
     public void Buy_OwnedHelperSkin_SelectsWithoutChargingAgain()
     {
         var stores = new InMemoryStores();
-        var accountService = new AccountService(stores);
+        var accountService = TestAccounts.Register(stores);
         Account account = CreateAccountWithNoFreezes(accountService);
-        accountService.AddCoins(account, ShopFactory.HelperSkinPrize);
+        accountService.AddCoins(account, BlueCatPrize);
         Shop shop = new ShopFactory(accountService).CreateShop(account);
         ShopItem blue = shop.Items.Single(item => item.Name == "BlueCat");
         ShopItem white = shop.Items.Single(item => item.Name == "WhiteCat");
@@ -119,7 +121,7 @@ public class ShopTests
     public void Buy_StreakFreeze_RespectsMaxOwnedCountAndPersists()
     {
         var stores = new InMemoryStores();
-        var accountService = new AccountService(stores);
+        var accountService = TestAccounts.Register(stores);
         Account account = CreateAccountWithNoFreezes(accountService);
         accountService.AddCoins(account, ShopFactory.StreakFreezePrize * 3);
         Shop shop = new ShopFactory(accountService).CreateShop(account);
@@ -137,7 +139,7 @@ public class ShopTests
     public void Buy_WithInsufficientCoins_FailsWithoutChanges()
     {
         var stores = new InMemoryStores();
-        var accountService = new AccountService(stores);
+        var accountService = TestAccounts.Register(stores);
         Account account = CreateAccountWithNoFreezes(accountService);
         accountService.AddCoins(account, ShopFactory.StreakFreezePrize - 1);
         Shop shop = new ShopFactory(accountService).CreateShop(account);
@@ -152,7 +154,7 @@ public class ShopTests
     [Test]
     public void ShopObject_UsesProvidedItemLambdas()
     {
-        var account = new Account(Guid.NewGuid(), "Alice", Streak.Empty, 100, 0, ["WhiteCat"]);
+        var account = new Account(Guid.NewGuid(), "Alice", Streak.Empty, 100, 0, 0, ["WhiteCat"]);
         int owned = 0;
         var item = new ShopItem(
             ItemType.HelperAccessory,
@@ -183,7 +185,7 @@ public class ShopTests
     [Test]
     public void ShopObject_ConsumableUsesRepeatedChargesUntilMax()
     {
-        var account = new Account(Guid.NewGuid(), "Alice", Streak.Empty, 100, 0, ["WhiteCat"]);
+        var account = new Account(Guid.NewGuid(), "Alice", Streak.Empty, 100, 0, 0, ["WhiteCat"]);
         int owned = 0;
         var item = new ShopItem(
             ItemType.Consumable,

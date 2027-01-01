@@ -8,20 +8,6 @@ namespace Ankilingo.Tests;
 
 public class LevelProgressionTests
 {
-    [TestCase(100, 180L)]
-    [TestCase(20, 36L)]
-    [TestCase(1, 2L)]
-    [TestCase(2, 4L)]
-    [TestCase(3, 5L)]
-    [TestCase(4, 7L)]
-    [TestCase(5, 9L)]
-    [TestCase(0, 0L)]
-    [TestCase(-10, 0L)]
-    public void XpFromCoins_RoundsAwayFromZeroAndClampsNonPositive(int coins, long expectedXp)
-    {
-        Assert.That(LevelProgression.XpFromCoins(coins), Is.EqualTo(expectedXp));
-    }
-
     [TestCase(1, 120L)]
     [TestCase(2, 240L)]
     [TestCase(3, 360L)]
@@ -147,7 +133,7 @@ public class LevelProgressionTests
     [Test]
     public void Account_AddXp_ValidatesNegativeAndOverflow()
     {
-        var account = new Account(Guid.NewGuid(), "Alice", Streak.Empty, 0, 0, xp: 100);
+        var account = new Account(Guid.NewGuid(), "Alice", Streak.Empty, 0, xp: 100, streakFreezes: 0);
         Assert.Throws<ArgumentOutOfRangeException>(() => account.AddXp(-1));
         Assert.Throws<ArgumentOutOfRangeException>(() => account.AddXp(long.MaxValue));
 
@@ -155,6 +141,6 @@ public class LevelProgressionTests
         Assert.That(account.Xp, Is.EqualTo(150));
 
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            new Account(Guid.NewGuid(), "Bob", Streak.Empty, 0, 0, xp: -5));
+            new Account(Guid.NewGuid(), "Bob", Streak.Empty, 0, xp: -5, streakFreezes: 0));
     }
 }

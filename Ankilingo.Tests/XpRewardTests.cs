@@ -20,6 +20,7 @@ using Ankilingo.Models.shop;
 using Ankilingo.Services.Config;
 using Ankilingo.Services.Helper;
 using Ankilingo.ViewModels;
+using Ankilingo.Services.Accounts;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Ankilingo.Tests;
@@ -33,8 +34,8 @@ public class XpRewardTests
     {
         var stores = new InMemoryStores();
         var clock = new FixedTimeProvider(Now);
-        var accountService = new AccountService(stores, clock);
-        var account = accountService.CreateAccount("Alice");
+        var accountService = TestAccounts.Register(stores, "Alice", clock);
+        var account = accountService.GetAccount()!;
         var queue = new EventMessageQueue();
         var received = new List<XpGained>();
         queue.Subscribe(msg => received.Add((XpGained)msg), typeof(XpGained));
@@ -60,7 +61,7 @@ public class XpRewardTests
     public void SessionRewardService_WithoutAccount_ReturnsZeroAndPublishesNothing()
     {
         var stores = new InMemoryStores();
-        var accountService = new AccountService(stores, new FixedTimeProvider(Now));
+        var accountService = new AccountService(stores, TestAccounts.Context(Guid.NewGuid()), new FixedTimeProvider(Now));
         var queue = new EventMessageQueue();
         var received = new List<EventMessage>();
         queue.Subscribe(received.Add);
@@ -76,9 +77,8 @@ public class XpRewardTests
     {
         var stores = new InMemoryStores();
         var clock = new FixedTimeProvider(Now);
-        var accountService = new AccountService(stores, clock);
-        var account = new Account(Guid.NewGuid(), "Alice", Streak.Empty, 500, 0, xp: 100);
-        accountService.SaveAccount(account);
+        var account = new Account(Guid.NewGuid(), "Alice", Streak.Empty, 500, xp: 100, streakFreezes: 0);
+        var accountService = TestAccounts.ServiceFor(stores, account, clock);
 
         var quest = new Quest(
             Guid.NewGuid(),
@@ -128,13 +128,12 @@ public class XpRewardTests
     {
         using ServiceProvider provider = TestServiceConfig.BuildServices(Now);
         var stores = provider.GetRequiredService<InMemoryStores>();
-        var accountService = provider.GetRequiredService<AccountService>();
-        var helperState = provider.GetRequiredService<GlobalHelperState>();
+        using AccountScope scope = TestServiceConfig.LogIn(provider, Account.Create("Alice"));
+        var helperState = scope.GetRequiredService<GlobalHelperState>();
 
-        accountService.CreateAccount("Alice");
         SeedUnlockedDeckWithDueCard(stores);
 
-        var main = provider.GetRequiredService<MainViewModel>();
+        var main = scope.GetRequiredService<MainViewModel>();
         Assert.That(main.CurrentLevel, Is.EqualTo(1));
 
         main.OpenLearningCommand.Execute(null);
@@ -169,11 +168,12 @@ public class XpRewardTests
     public void MultiLevelJump_AndEscapePrecedence_WorkAsExpected()
     {
         using ServiceProvider provider = TestServiceConfig.BuildServices(Now);
-        var accountService = provider.GetRequiredService<AccountService>();
-        var queue = provider.GetRequiredService<EventMessageQueue>();
+        using AccountScope scope = TestServiceConfig.LogIn(
+            provider,
+            new Account(Guid.NewGuid(), "Alice", Streak.Empty, 0, xp: 100, streakFreezes: 0));
+        var queue = scope.GetRequiredService<EventMessageQueue>();
 
-        accountService.SaveAccount(new Account(Guid.NewGuid(), "Alice", Streak.Empty, 0, 0, xp: 100));
-        var main = provider.GetRequiredService<MainViewModel>();
+        var main = scope.GetRequiredService<MainViewModel>();
 
         main.Celebration.Show("Done", "Finished");
         queue.Publish(new XpGained(200, 360, 100, 460));
@@ -200,13 +200,14 @@ public class XpRewardTests
     {
         using ServiceProvider provider = TestServiceConfig.BuildServices(Now);
         var stores = provider.GetRequiredService<InMemoryStores>();
-        var accountService = provider.GetRequiredService<AccountService>();
 
         // Level 2 spans [120, 360); +180 XP -> 300 XP stays on level 2.
-        accountService.SaveAccount(new Account(Guid.NewGuid(), "Alice", Streak.Empty, 0, 0, xp: 120));
+        using AccountScope scope = TestServiceConfig.LogIn(
+            provider,
+            new Account(Guid.NewGuid(), "Alice", Streak.Empty, 0, xp: 120, streakFreezes: 0));
         SeedUnlockedDeckWithDueCard(stores);
 
-        var main = provider.GetRequiredService<MainViewModel>();
+        var main = scope.GetRequiredService<MainViewModel>();
         main.OpenLearningCommand.Execute(null);
         ((LearningViewModel)main.CurrentViewModel).StartStandardCommand.Execute(null);
         var game = (StandardGameViewModel)main.CurrentViewModel;

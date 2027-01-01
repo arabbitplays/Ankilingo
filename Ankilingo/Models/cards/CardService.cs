@@ -5,6 +5,10 @@ using Ankilingo.Models.progress;
 
 namespace Ankilingo.Models.cards;
 
+/// <summary>
+///     Card operations for the logged-in account. The injected <see cref="ICardStore" /> is
+///     account-scoped, so progress read and written here always belongs to that account.
+/// </summary>
 public class CardService
 {
     private readonly ICardStore _cardStore;
@@ -12,18 +16,20 @@ public class CardService
 
     public CardService(TimeProvider timeProvider, ICardStore cardStore)
     {
-        _timeProvider = timeProvider;
-        _cardStore = cardStore;
+        _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
+        _cardStore = cardStore ?? throw new ArgumentNullException(nameof(cardStore));
     }
 
     public void UpsertCard(Card card)
     {
+        ArgumentNullException.ThrowIfNull(card);
         _cardStore.Upsert(card);
     }
 
     public void UpsertCards(IEnumerable<Card> cards)
     {
-        foreach (var card in cards) _cardStore.Upsert(card);
+        ArgumentNullException.ThrowIfNull(cards);
+        foreach (var card in cards) UpsertCard(card);
     }
 
     public Backlog LoadBacklog()
@@ -43,6 +49,9 @@ public class CardService
 
     public void RepeatCard(Card card, Progress newProgress)
     {
-        // store new progress
+        ArgumentNullException.ThrowIfNull(card);
+        ArgumentNullException.ThrowIfNull(newProgress);
+
+        UpsertCard(card.WithProgress(newProgress, _timeProvider.GetUtcNow()));
     }
 }

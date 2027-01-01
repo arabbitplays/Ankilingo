@@ -19,7 +19,7 @@ public class AccountAndRewardTests
     [Test]
     public void AddStreakFreezes_ClampsToCap()
     {
-        var account = new Account(Guid.NewGuid(), "Alice", Streak.Empty, 0, 1);
+        var account = new Account(Guid.NewGuid(), "Alice", Streak.Empty, 0, 0, 1);
 
         account.AddStreakFreezes(5);
 
@@ -31,8 +31,8 @@ public class AccountAndRewardTests
     {
         var stores = new InMemoryStores();
         var clock = new FixedLocalTimeProvider(Now);
-        var accountService = new AccountService(stores, clock);
-        Account account = accountService.CreateAccount("Alice");
+        var accountService = TestAccounts.Register(stores, "Alice", clock);
+        Account account = accountService.GetAccount()!;
         int initialCoins = account.Coins;
 
         accountService.AddCoins(account, 30);
@@ -62,11 +62,12 @@ public class AccountAndRewardTests
         stores.AddCardToDeck(deck, card);
         stores.Decks[deck.Id] = deck;
 
-        var accountService = new AccountService(stores, clock);
-        Account account = new Account(Guid.NewGuid(), "Alice", Streak.Empty, 50, 0);
-        accountService.SaveAccount(account);
-        var sessionService = TestServiceConfig.CreateSessionService(collectionService, progressService, cardService, clock, stores);
-        var matchingService = TestServiceConfig.CreateMatchingService(collectionService, clock, new Random(1), stores);
+        Account account = new Account(Guid.NewGuid(), "Alice", Streak.Empty, 50, 0, 0);
+        var accountService = TestAccounts.ServiceFor(stores, account, clock);
+        var sessionService = TestServiceConfig.CreateSessionService(
+            collectionService, progressService, cardService, clock, stores, accountService: accountService);
+        var matchingService = TestServiceConfig.CreateMatchingService(
+            collectionService, clock, new Random(1), stores, accountService: accountService);
         var main = new MainViewModel(
             collectionService,
             progressService,

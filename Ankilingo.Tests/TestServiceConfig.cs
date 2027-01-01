@@ -11,6 +11,7 @@ using Ankilingo.Models.notes;
 using Ankilingo.Models.quests;
 using Ankilingo.Models.progress;
 using Ankilingo.Models.session;
+using Ankilingo.Services.Accounts;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Ankilingo.Tests;
@@ -26,13 +27,14 @@ internal static class TestServiceConfig
         InMemoryStores stores,
         ProgramOptions? options = null,
         EventMessageQueue? eventQueue = null,
-        SessionRegistry? sessionRegistry = null) => new(
+        SessionRegistry? sessionRegistry = null,
+        AccountService? accountService = null) => new(
         collectionService,
         progressService,
         cardService,
         timeProvider,
         eventQueue ?? new EventMessageQueue(),
-        new SessionRewardService(new AccountService(stores, timeProvider)),
+        new SessionRewardService(accountService ?? TestAccounts.Register(stores, clock: timeProvider)),
         options,
         sessionRegistry);
 
@@ -42,12 +44,13 @@ internal static class TestServiceConfig
         Random random,
         InMemoryStores stores,
         EventMessageQueue? eventQueue = null,
-        SessionRegistry? sessionRegistry = null) => new(
+        SessionRegistry? sessionRegistry = null,
+        AccountService? accountService = null) => new(
         collectionService,
         timeProvider,
         random,
         eventQueue ?? new EventMessageQueue(),
-        new SessionRewardService(new AccountService(stores, timeProvider)),
+        new SessionRewardService(accountService ?? TestAccounts.Register(stores, clock: timeProvider)),
         highscoreService: null,
         sessionRegistry);
 
@@ -60,7 +63,7 @@ internal static class TestServiceConfig
         collectionService,
         random,
         eventQueue ?? new EventMessageQueue(),
-        new SessionRewardService(new AccountService(stores)),
+        new SessionRewardService(TestAccounts.Register(stores)),
         sessionRegistry);
 
     public static (EventMessageQueue Queue, SessionRegistry Registry, SessionUpdater Updater) CreateEventPipeline(
@@ -95,6 +98,13 @@ internal static class TestServiceConfig
             () => new Random(randomSeed + 303));
 
         return ServiceConfig.BuildProvider(services);
+    }
+
+    /// <summary>Stores <paramref name="account" /> and logs it in, as the app does at startup.</summary>
+    public static AccountScope LogIn(IServiceProvider provider, Account account)
+    {
+        provider.GetRequiredService<IAccountStore>().Upsert(account);
+        return provider.GetRequiredService<IAccountScopeFactory>().CreateScope(account.Id);
     }
 
     private sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider

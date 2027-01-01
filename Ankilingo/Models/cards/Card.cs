@@ -21,7 +21,7 @@ public class Card
 
         Id = id;
         NoteId = noteId;
-        Progress = progress;
+        Progress = progress ?? Progress.Create();
         DueUtc = dueUtc;
         Frontside = frontside;
         Backside = backside;
@@ -33,7 +33,13 @@ public class Card
     public Guid Id { get; }
 
     public Guid NoteId { get; }
+
+    /// <summary>
+    ///     Learning progress of the account this card was loaded for. It is persisted per account
+    ///     as <see cref="CardProgress" />; card content is shared between accounts.
+    /// </summary>
     public Progress Progress { get; private set; }
+
     public DateTimeOffset DueUtc { get; private set; }
 
     public string Frontside { get; private set; }
@@ -55,6 +61,24 @@ public class Card
     public Card WithProgress(Progress progress, DateTimeOffset dueUtc)
     {
         return new Card(Id, NoteId, progress, dueUtc, Frontside, Backside, TemplateIdx, Lapses, Notes);
+    }
+
+    public Card WithProgress(CardProgress cardProgress)
+    {
+        ArgumentNullException.ThrowIfNull(cardProgress);
+        if (cardProgress.CardId != Id)
+            throw new ArgumentException("Progress belongs to a different card.", nameof(cardProgress));
+
+        return new Card(
+            Id,
+            NoteId,
+            cardProgress.Progress,
+            cardProgress.DueUtc,
+            Frontside,
+            Backside,
+            TemplateIdx,
+            cardProgress.Lapses,
+            Notes);
     }
 
     public Card WithLapses(int lapses)

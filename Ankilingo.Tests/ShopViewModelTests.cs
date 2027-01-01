@@ -20,8 +20,8 @@ public class ShopViewModelTests
     public void ShopViewModel_BuysAndSelectsSkinsAndUpdatesHelperSpriteSet()
     {
         var stores = new InMemoryStores();
-        var accountService = new AccountService(stores);
-        Account account = accountService.CreateAccount("Alice");
+        var accountService = TestAccounts.Register(stores, "Alice");
+        Account account = accountService.GetAccount()!;
         account.AddStreakFreezes(-account.StreakFreezes);
         accountService.AddCoins(account, 1000);
         Shop shop = new ShopFactory(accountService).CreateShop(account);
@@ -56,8 +56,8 @@ public class ShopViewModelTests
     public void ShopViewModel_ShowsAllSkinsEvenWhenAccountCannotAffordThem()
     {
         var stores = new InMemoryStores();
-        var accountService = new AccountService(stores);
-        Account account = accountService.CreateAccount("Alice");
+        var accountService = TestAccounts.Register(stores, "Alice");
+        Account account = accountService.GetAccount()!;
         account.AddStreakFreezes(-account.StreakFreezes);
         accountService.SaveAccount(account);
         Shop shop = new ShopFactory(accountService).CreateShop(account);
@@ -89,8 +89,8 @@ public class ShopViewModelTests
     public void ShopViewModel_SwitchesBetweenThreeItemTypeTabs()
     {
         var stores = new InMemoryStores();
-        var accountService = new AccountService(stores);
-        Account account = accountService.CreateAccount("Alice");
+        var accountService = TestAccounts.Register(stores, "Alice");
+        Account account = accountService.GetAccount()!;
         Shop shop = new ShopFactory(accountService).CreateShop(account);
         var viewModel = new ShopViewModel(shop, accountService, null, null);
 
@@ -116,8 +116,8 @@ public class ShopViewModelTests
     public void ShopViewModel_ConsumableAtMaxIsDisabled()
     {
         var stores = new InMemoryStores();
-        var accountService = new AccountService(stores);
-        Account account = accountService.CreateAccount("Alice");
+        var accountService = TestAccounts.Register(stores, "Alice");
+        Account account = accountService.GetAccount()!;
         accountService.AddCoins(account, 1000);
         Shop shop = new ShopFactory(accountService).CreateShop(account);
         var viewModel = new ShopViewModel(shop, accountService, null, null);
@@ -133,8 +133,7 @@ public class ShopViewModelTests
     public void MainViewModel_NavigatesFromAccountToShopAndBack()
     {
         var stores = new InMemoryStores();
-        var accountService = new AccountService(stores);
-        accountService.CreateAccount("Alice");
+        var accountService = TestAccounts.Register(stores, "Alice");
         var main = new MainViewModel(
             new CollectionService(stores, stores),
             new ProgressService(),
@@ -159,16 +158,16 @@ public class ShopViewModelTests
     public void MainViewModel_AppliesPersistedSelectedSkinToHelperService()
     {
         var stores = new InMemoryStores();
-        var accountService = new AccountService(stores);
         Account account = new Account(
             Guid.NewGuid(),
             "Alice",
             Streak.Empty,
             0,
             0,
+            0,
             ["WhiteCat", "BlueCat"],
             "BlueCat");
-        accountService.SaveAccount(account);
+        var accountService = TestAccounts.ServiceFor(stores, account);
         HelperService helperService = CreateHelperService(stores, accountService);
 
         var main = new MainViewModel(

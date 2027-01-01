@@ -58,7 +58,6 @@ public partial class MainViewModel : ViewModelBase
         _deckMainViewModel = new DeckMainViewModel();
         CurrentViewModel = _deckMainViewModel;
         ImportDialogViewModel = new ImportViewModel();
-        IsLoggedIn = true;
         Celebration.Dismissed += OnCelebrationDismissed;
         LevelUp.Dismissed += OnLevelUpDismissed;
     }
@@ -118,24 +117,10 @@ public partial class MainViewModel : ViewModelBase
         CurrentViewModel = _deckMainViewModel;
         ImportDialogViewModel = new ImportViewModel();
 
-        if (_accountService is not null)
+        _helperService?.Show(HelperIds.Greeting);
+        if (_accountService?.GetAccountInfo() is { } info)
         {
-            AccountInfo? info = _accountService.GetAccountInfo();
-            if (info is null)
-            {
-                CurrentViewModel = new RegisterViewModel(_accountService, LogIn);
-                IsLoggedIn = false;
-                _helperService?.Show(HelperIds.Registration);
-                return;
-            }
-
-            _helperService?.Show(HelperIds.Greeting);
             LogIn(info);
-        }
-        else
-        {
-            IsLoggedIn = true;
-            _helperService?.Show(HelperIds.Greeting);
         }
     }
 
@@ -155,9 +140,6 @@ public partial class MainViewModel : ViewModelBase
 
     [ObservableProperty]
     public partial bool IsImportPopupOpen { get; private set; }
-
-    [ObservableProperty]
-    public partial bool IsLoggedIn { get; private set; }
 
     [ObservableProperty]
     public partial string CurrentAccountName { get; private set; } = string.Empty;
@@ -296,11 +278,6 @@ public partial class MainViewModel : ViewModelBase
                 matching.Refresh(isActive);
                 break;
         }
-    }
-
-    partial void OnIsLoggedInChanged(bool value)
-    {
-        OnPropertyChanged(nameof(CurrentAccountInitial));
     }
 
     partial void OnCurrentAccountNameChanged(string value) => OnPropertyChanged(nameof(CurrentAccountInitial));
@@ -686,17 +663,8 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private void ShowAccount()
     {
-        if (_accountService is null || !IsLoggedIn)
+        if (_accountService?.GetAccountInfo() is not { } info)
         {
-            return;
-        }
-
-        AccountInfo? info = _accountService.GetAccountInfo();
-        if (info is null)
-        {
-            NavigateToRoot(new RegisterViewModel(_accountService, LogIn));
-            IsLoggedIn = false;
-            _helperService?.Show(HelperIds.Registration);
             return;
         }
 
@@ -711,7 +679,7 @@ public partial class MainViewModel : ViewModelBase
 
     private void OpenShop()
     {
-        if (_accountService is null || _shopFactory is null || !IsLoggedIn)
+        if (_accountService is null || _shopFactory is null)
         {
             return;
         }
@@ -742,7 +710,6 @@ public partial class MainViewModel : ViewModelBase
     {
         CurrentAccountName = info.Name;
         CurrentLevel = LevelProgression.GetLevel(info.Xp);
-        IsLoggedIn = true;
         Account? account = _accountService?.GetAccount();
         if (account is not null)
         {
@@ -875,11 +842,6 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private void ShowDecks()
     {
-        if (!IsLoggedIn)
-        {
-            return;
-        }
-
         _deckMainViewModel.Refresh();
         NavigateTo(_deckMainViewModel);
     }

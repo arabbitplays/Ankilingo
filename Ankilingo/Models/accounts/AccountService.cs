@@ -8,40 +8,27 @@ namespace Ankilingo.Models.accounts;
 public class AccountService
 {
     private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
+    private readonly AccountContext _accountContext;
     private readonly IAccountStore _accountStore;
     private readonly TimeProvider _timeProvider;
 
-    public AccountService(IAccountStore accountStore, TimeProvider? timeProvider = null)
+    public AccountService(IAccountStore accountStore, AccountContext accountContext, TimeProvider? timeProvider = null)
     {
         _accountStore = accountStore ?? throw new ArgumentNullException(nameof(accountStore));
+        _accountContext = accountContext ?? throw new ArgumentNullException(nameof(accountContext));
         _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
     public DateOnly Today => LocalDay.GetDate(_timeProvider.GetLocalNow());
     public DateTimeOffset UtcNow => _timeProvider.GetUtcNow();
 
-    public Account? GetAccount()
-    {
-        return _accountStore.ReadAll().FirstOrDefault();
-    }
-
-    public Account CreateAccount(string name)
-    {
-        Account account = Account.Create(name.Trim());
-        _accountStore.Upsert(account);
-        Logger.Info("Account created.");
-        return account;
-    }
+    /// <summary>The logged-in account, or null if it was deleted while logged in.</summary>
+    public Account? GetAccount() => _accountStore.Read(_accountContext.AccountId);
 
     public void SaveAccount(Account account)
     {
         ArgumentNullException.ThrowIfNull(account);
         _accountStore.Upsert(account);
-    }
-
-    public void DeleteAccount(Guid id)
-    {
-        _accountStore.Delete(id);
     }
 
     public void AddCoins(Account account, int amount)

@@ -21,36 +21,26 @@ public class AccountViewModelsTests
         new(2026, 12, 25, 12, 0, 0, TimeSpan.Zero);
 
     [Test]
-    public void MainViewModel_WithoutAccount_OpensRegisterViewAndLogsInAfterRegistration()
+    public void RegisterViewModel_ValidatesNameAndHandsOverTheCreatedAccount()
     {
         var stores = new InMemoryStores();
-        var clock = new FixedLocalTimeProvider(Now);
-        var accountService = new AccountService(stores, clock);
-        var viewModel = new MainViewModel(
-            new CollectionService(stores, stores),
-            new ProgressService(),
-            null,
-            null,
-            accountService);
+        Account? registered = null;
+        var register = new RegisterViewModel(new AccountRegistry(stores), account => registered = account);
 
-        Assert.That(viewModel.IsLoggedIn, Is.False);
-        Assert.That(viewModel.CurrentViewModel, Is.TypeOf<RegisterViewModel>());
-
-        var register = (RegisterViewModel)viewModel.CurrentViewModel;
         ((ICommand)register.RegisterCommand).Execute(null);
         Assert.That(register.HasError, Is.True);
-        Assert.That(viewModel.CurrentViewModel, Is.SameAs(register));
+        Assert.That(registered, Is.Null);
 
         register.Name = "  Alice  ";
         ((ICommand)register.RegisterCommand).Execute(null);
 
-        Assert.That(viewModel.IsLoggedIn, Is.True);
-        Assert.That(viewModel.CurrentAccountName, Is.EqualTo("Alice"));
-        Assert.That(viewModel.CurrentViewModel, Is.TypeOf<DeckMainViewModel>());
-        Assert.That(accountService.GetAccount()!.Name, Is.EqualTo("Alice"));
-        Assert.That(accountService.GetAccount()!.Streak, Is.EqualTo(Streak.Empty));
-        Assert.That(accountService.GetAccount()!.StreakFreezes, Is.EqualTo(2));
-        Assert.That(accountService.GetAccount()!.Coins, Is.Zero);
+        Assert.That(register.HasError, Is.False);
+        Assert.That(registered, Is.Not.Null);
+        Assert.That(registered!.Name, Is.EqualTo("Alice"));
+        Assert.That(registered.Streak, Is.EqualTo(Streak.Empty));
+        Assert.That(registered.StreakFreezes, Is.EqualTo(2));
+        Assert.That(registered.Coins, Is.Zero);
+        Assert.That(new AccountRegistry(stores).FindAccountToLogIn(), Is.EqualTo(registered));
     }
 
     [Test]
@@ -58,7 +48,6 @@ public class AccountViewModelsTests
     {
         var stores = new InMemoryStores();
         var clock = new FixedLocalTimeProvider(Now);
-        var accountService = new AccountService(stores, clock);
         var account = new Account(
             Guid.NewGuid(),
             "Alice",
@@ -67,8 +56,9 @@ public class AccountViewModelsTests
                 5,
                 [new DateOnly(2026, 12, 23), new DateOnly(2026, 12, 24)]),
             42,
+            0,
             1);
-        ((IAccountStore)stores).Upsert(account);
+        var accountService = TestAccounts.ServiceFor(stores, account, clock);
 
         var viewModel = new MainViewModel(
             new CollectionService(stores, stores),
@@ -77,7 +67,6 @@ public class AccountViewModelsTests
             null,
             accountService);
 
-        Assert.That(viewModel.IsLoggedIn, Is.True);
         Assert.That(viewModel.CurrentAccountName, Is.EqualTo("Alice"));
         Assert.That(viewModel.CurrentViewModel, Is.TypeOf<DeckMainViewModel>());
 
@@ -108,17 +97,18 @@ public class AccountViewModelsTests
     {
         var stores = new InMemoryStores();
         var clock = new FixedLocalTimeProvider(Now);
-        var accountService = new AccountService(stores, clock);
-        AccountInfo info = accountService.GetAccountInfo(
-            new Account(
-                Guid.NewGuid(),
-                "Alice",
-                new Streak(
-                    new DateOnly(2026, 12, 20),
-                    6,
-                    [new DateOnly(2026, 12, 23), new DateOnly(2026, 12, 24)]),
-                10,
-                0));
+        var account = new Account(
+            Guid.NewGuid(),
+            "Alice",
+            new Streak(
+                new DateOnly(2026, 12, 20),
+                6,
+                [new DateOnly(2026, 12, 23), new DateOnly(2026, 12, 24)]),
+            10,
+            0,
+            0);
+        var accountService = TestAccounts.ServiceFor(stores, account, clock);
+        AccountInfo info = accountService.GetAccountInfo(account);
 
         var viewModel = new AccountViewModel(accountService, info);
 
@@ -149,8 +139,8 @@ public class AccountViewModelsTests
     {
         var stores = new InMemoryStores();
         var clock = new FixedLocalTimeProvider(Now);
-        var accountService = new AccountService(stores, clock);
-        Account account = accountService.CreateAccount("Alice");
+        var accountService = TestAccounts.Register(stores, clock: clock);
+        Account account = accountService.GetAccount()!;
         var queue = new EventMessageQueue();
         var questService = new QuestService(CreateQuestRepository(), stores, clock, queue);
         questService.GetOrCreateCurrentInstances();
@@ -210,8 +200,7 @@ public class AccountViewModelsTests
     {
         var stores = new InMemoryStores();
         var clock = new FixedLocalTimeProvider(Now);
-        var accountService = new AccountService(stores, clock);
-        accountService.CreateAccount("Alice");
+        var accountService = TestAccounts.Register(stores, clock: clock);
         var questService = new QuestService(CreateQuestRepository(), stores, clock, new EventMessageQueue());
         HelperService helperService = CreateHelperService(new GlobalHelperState(), accountService, stores);
         var main = new MainViewModel(

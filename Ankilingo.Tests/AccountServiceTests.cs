@@ -12,9 +12,7 @@ public class AccountServiceTests
     public void CreateAccount_GrantsOnlyStandardWhiteHelperSkin()
     {
         var stores = new InMemoryStores();
-        var service = new AccountService(stores);
-
-        Account account = service.CreateAccount("Alice");
+        Account account = new AccountRegistry(stores).CreateAccount("Alice");
 
         Assert.That(account.OwnedAssets, Is.EqualTo(new[] { "WhiteCat" }));
         Assert.That(((IAccountStore)stores).Read(account.Id)!.OwnedAssets, Is.EqualTo(new[] { "WhiteCat" }));
@@ -27,7 +25,7 @@ public class AccountServiceTests
         Account account = Account.Create("Alice");
         ((IAccountStore)stores).Upsert(account);
         var clock = new FixedLocalTimeProvider(InitialNow);
-        var service = new AccountService(stores, clock);
+        var service = new AccountService(stores, TestAccounts.Context(account.Id), clock);
 
         bool changed = service.CheckOffStreakForToday(account);
 
@@ -43,7 +41,7 @@ public class AccountServiceTests
         Account account = Account.Create("Alice");
         ((IAccountStore)stores).Upsert(account);
         var clock = new FixedLocalTimeProvider(InitialNow);
-        var service = new AccountService(stores, clock);
+        var service = new AccountService(stores, TestAccounts.Context(account.Id), clock);
 
         Assert.That(service.CheckOffStreakForToday(account), Is.True);
         Assert.That(service.CheckOffStreakForToday(account), Is.False);
@@ -59,10 +57,11 @@ public class AccountServiceTests
             "Alice",
             new Streak(new DateOnly(2026, 12, 20), 5, [new DateOnly(2026, 12, 23)]),
             10,
+            0,
             0);
         ((IAccountStore)stores).Upsert(account);
         var clock = new FixedLocalTimeProvider(InitialNow); // Dec 25 follows the streak ending Dec 24
-        var service = new AccountService(stores, clock);
+        var service = new AccountService(stores, TestAccounts.Context(account.Id), clock);
 
         bool changed = service.CheckOffStreakForToday(account);
 
@@ -85,10 +84,11 @@ public class AccountServiceTests
             "Alice",
             new Streak(new DateOnly(2026, 12, 20), 3),
             10,
+            0,
             2);
         ((IAccountStore)stores).Upsert(account);
         var clock = new FixedLocalTimeProvider(InitialNow); // Dec 25; Dec 23 and Dec 24 were missed
-        var service = new AccountService(stores, clock);
+        var service = new AccountService(stores, TestAccounts.Context(account.Id), clock);
 
         Assert.That(service.CheckOffStreakForToday(account), Is.False);
         Assert.That(account.Streak, Is.EqualTo(new Streak(new DateOnly(2026, 12, 20), 3)));
@@ -104,10 +104,11 @@ public class AccountServiceTests
             "Alice",
             new Streak(new DateOnly(2026, 12, 25), 3),
             10,
+            0,
             2);
         ((IAccountStore)stores).Upsert(account);
         var clock = new FixedLocalTimeProvider(InitialNow.AddDays(-1));
-        var service = new AccountService(stores, clock);
+        var service = new AccountService(stores, TestAccounts.Context(account.Id), clock);
 
         Assert.That(service.CheckOffStreakForToday(account), Is.False);
         Assert.That(account.Streak, Is.EqualTo(new Streak(new DateOnly(2026, 12, 25), 3)));
@@ -116,14 +117,11 @@ public class AccountServiceTests
     }
 
     [Test]
-    public void CheckOffStreakForToday_WithoutExplicitAccount_UsesCurrentAccount()
+    public void CheckOffStreakForToday_WithoutExplicitAccount_UsesLoggedInAccount()
     {
         var stores = new InMemoryStores();
-        var service = new AccountService(stores, new FixedLocalTimeProvider(InitialNow));
+        var service = TestAccounts.Register(stores, clock: new FixedLocalTimeProvider(InitialNow));
 
-        Assert.That(service.CheckOffStreakForToday(), Is.False);
-
-        Account account = service.CreateAccount("Alice");
         Assert.That(service.CheckOffStreakForToday(), Is.True);
         Assert.That(service.CheckOffStreakForToday(), Is.False);
         Assert.That(service.GetAccount()!.Streak, Is.EqualTo(Streak.StartOn(new DateOnly(2026, 12, 25))));
@@ -133,9 +131,8 @@ public class AccountServiceTests
     public void CreateAccount_StartsWithTwoFreezesAndNothingElse()
     {
         var stores = new InMemoryStores();
-        var service = new AccountService(stores, new FixedLocalTimeProvider(InitialNow));
-
-        Account account = service.CreateAccount("Alice");
+        var service = TestAccounts.Register(stores, clock: new FixedLocalTimeProvider(InitialNow));
+        Account account = service.GetAccount()!;
 
         Assert.That(account.Name, Is.EqualTo("Alice"));
         Assert.That(account.Streak, Is.EqualTo(Streak.Empty));
@@ -153,10 +150,10 @@ public class AccountServiceTests
     }
 
     [Test]
-    public void GetAccountInfo_WhenNoAccount_ReturnsNull()
+    public void GetAccountInfo_WhenLoggedInAccountWasDeleted_ReturnsNull()
     {
         var stores = new InMemoryStores();
-        var service = new AccountService(stores, new FixedLocalTimeProvider(InitialNow));
+        var service = new AccountService(stores, TestAccounts.Context(Guid.NewGuid()), new FixedLocalTimeProvider(InitialNow));
 
         Assert.That(service.GetAccountInfo(), Is.Null);
     }
@@ -170,10 +167,11 @@ public class AccountServiceTests
             "Alice",
             new Streak(new DateOnly(2026, 12, 20), 5),
             42,
+            0,
             2);
         ((IAccountStore)stores).Upsert(account);
         var clock = new FixedLocalTimeProvider(InitialNow); // streak ends Dec 24, today is Dec 25
-        var service = new AccountService(stores, clock);
+        var service = new AccountService(stores, TestAccounts.Context(account.Id), clock);
 
         AccountInfo? info = service.GetAccountInfo();
 
@@ -201,10 +199,11 @@ public class AccountServiceTests
             "Alice",
             new Streak(new DateOnly(2026, 12, 20), 3),
             42,
+            0,
             2);
         ((IAccountStore)stores).Upsert(account);
         var clock = new FixedLocalTimeProvider(InitialNow); // Dec 25; missed Dec 23 and Dec 24
-        var service = new AccountService(stores, clock);
+        var service = new AccountService(stores, TestAccounts.Context(account.Id), clock);
 
         AccountInfo? info = service.GetAccountInfo();
 
@@ -239,10 +238,11 @@ public class AccountServiceTests
             "Alice",
             new Streak(new DateOnly(2026, 12, 20), 3, [new DateOnly(2026, 12, 21)]),
             42,
+            0,
             1);
         ((IAccountStore)stores).Upsert(account);
         var clock = new FixedLocalTimeProvider(InitialNow); // 2 missed days, only 1 freeze
-        var service = new AccountService(stores, clock);
+        var service = new AccountService(stores, TestAccounts.Context(account.Id), clock);
 
         AccountInfo? info = service.GetAccountInfo();
 

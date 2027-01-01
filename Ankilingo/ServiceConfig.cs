@@ -19,6 +19,7 @@ using Ankilingo.Models.quests;
 using Ankilingo.Models.session;
 using Ankilingo.Models.shop;
 using Ankilingo.Persistence;
+using Ankilingo.Services.Accounts;
 using Ankilingo.Services.Config;
 using Ankilingo.Services.events;
 using Ankilingo.Services.Helper;
@@ -30,13 +31,11 @@ namespace Ankilingo;
 
 public static class ServiceConfig
 {
-    public static ServiceProvider BuildServices(ProgramOptions? options = null)
+    public static ServiceProvider BuildServices(ProgramOptions? options = null, string? databasePath = null)
     {
         var services = new ServiceCollection();
 
-        services.AddSingleton(options ?? new ProgramOptions());
-
-        string dbPath = GetDatabasePath();
+        string dbPath = databasePath ?? GetDatabasePath();
 
         services.AddSingleton<ICollectionStore>(_ =>
         {
@@ -45,12 +44,31 @@ public static class ServiceConfig
             return store;
         });
 
-        services.AddSingleton<ICardStore>(_ =>
+        // Accounts must exist before cards: the card store migration copies legacy progress to them.
+        services.AddSingleton<IAccountStore>(_ =>
         {
+            var store = new AccountStore(dbPath);
+            store.Initialize();
+            return store;
+        });
+
+        services.AddSingleton<ICardContentStore>(provider =>
+        {
+            provider.GetRequiredService<IAccountStore>();
             var store = new CardStore(dbPath);
             store.Initialize();
             return store;
         });
+
+        services.AddSingleton<ICardProgressStore>(provider =>
+        {
+            provider.GetRequiredService<ICardContentStore>();
+            var store = new CardProgressStore(dbPath);
+            store.Initialize();
+            return store;
+        });
+
+        services.AddScoped<ICardStore, AccountCardStore>();
 
         services.AddSingleton<INoteStore>(_ =>
         {
@@ -69,13 +87,6 @@ public static class ServiceConfig
         services.AddSingleton<IAnkiIdStore>(_ =>
         {
             var store = new AnkiIdStore(dbPath);
-            store.Initialize();
-            return store;
-        });
-
-        services.AddSingleton<IAccountStore>(_ =>
-        {
-            var store = new AccountStore(dbPath);
             store.Initialize();
             return store;
         });
@@ -112,7 +123,11 @@ public static class ServiceConfig
         return BuildProvider(services);
     }
 
-    /// <summary>Registers the shared application graph against pre-registered stores.</summary>
+    /// <summary>
+    ///     Registers the application graph against pre-registered stores. Apart from a few
+    ///     account-independent singletons, services are scoped to one logged-in account: resolve
+    ///     them from an <see cref="AccountScope" /> created by <see cref="IAccountScopeFactory" />.
+    /// </summary>
     public static void AddApplicationServices(
         IServiceCollection services,
         ProgramOptions options,
@@ -130,28 +145,30 @@ public static class ServiceConfig
 
         services.AddSingleton(options);
         services.AddSingleton(timeProvider);
-        services.AddSingleton<AnkiIdMapper>();
-        services.AddSingleton<EventMessageQueue>();
-        services.AddSingleton<EventLogger>();
-        services.AddSingleton<CardService>();
-        services.AddSingleton<NoteService>();
-        services.AddSingleton<AccountService>();
-        services.AddSingleton<ShopFactory>();
         services.AddSingleton<ProgressService>();
-        services.AddSingleton<Collection>();
-        services.AddSingleton(provider => new CollectionService(
-            provider.GetRequiredService<IDeckStore>(),
-            provider.GetRequiredService<ICardStore>(),
-            provider.GetRequiredService<INoteStore>(),
-            provider.GetRequiredService<ICollectionStore>(),
-            provider.GetRequiredService<EventMessageQueue>()));
-        services.AddSingleton<SessionRewardService>();
-        services.AddSingleton<HighscoreService>();
-        services.AddSingleton<DeckService>();
-        services.AddSingleton<SessionRegistry>();
-        services.AddSingleton<SessionUpdater>();
-        services.AddSingleton<StandardModeService>();
-        services.AddSingleton<MatchingService>(provider => new MatchingService(
+        services.AddSingleton<QuestFactory>();
+        services.AddSingleton<IConfigLoader<List<HelperDto>>>(
+            _ => new JsonReadonlyConfigLoader<List<HelperDto>>(
+                Path.Combine("Assets", "Helper", "helperTexts.json")));
+        services.AddSingleton<AccountRegistry>();
+        services.AddSingleton<IAccountScopeFactory, AccountScopeFactory>();
+
+        services.AddScoped<AccountContext>();
+        services.AddScoped<EventMessageQueue>();
+        services.AddScoped<EventLogger>();
+        services.AddScoped<Collection>();
+        services.AddScoped<AccountService>();
+        services.AddScoped<CardService>();
+        services.AddScoped<NoteService>();
+        services.AddScoped<DeckService>();
+        services.AddScoped<CollectionService>();
+        services.AddScoped<SessionRewardService>();
+        services.AddScoped<HighscoreService>();
+        services.AddScoped<ShopFactory>();
+        services.AddScoped<SessionRegistry>();
+        services.AddScoped<SessionUpdater>();
+        services.AddScoped<StandardModeService>();
+        services.AddScoped<MatchingService>(provider => new MatchingService(
             provider.GetRequiredService<CollectionService>(),
             provider.GetRequiredService<TimeProvider>(),
             matchingRandomFactory(),
@@ -159,30 +176,27 @@ public static class ServiceConfig
             provider.GetRequiredService<SessionRewardService>(),
             provider.GetRequiredService<HighscoreService>(),
             provider.GetRequiredService<SessionRegistry>()));
-        services.AddSingleton<HardModeService>(provider => new HardModeService(
+        services.AddScoped<HardModeService>(provider => new HardModeService(
             provider.GetRequiredService<CollectionService>(),
             hardModeRandomFactory(),
             provider.GetRequiredService<EventMessageQueue>(),
             provider.GetRequiredService<SessionRewardService>(),
             provider.GetRequiredService<SessionRegistry>()));
-        services.AddSingleton<QuestFactory>();
-        services.AddSingleton(provider =>
+        services.AddScoped(provider =>
             provider.GetRequiredService<QuestFactory>().CreateRepository(questRandomFactory()));
-        services.AddSingleton<QuestService>();
+        services.AddScoped<QuestService>();
 
-        services.AddSingleton<IConfigLoader<List<HelperDto>>>(
-            _ => new JsonReadonlyConfigLoader<List<HelperDto>>(
-                Path.Combine("Assets", "Helper", "helperTexts.json")));
-        services.AddSingleton<HelperFactory>();
-        services.AddSingleton<HelperRepository>();
-        services.AddSingleton<GlobalHelperState>();
-        services.AddSingleton<HelperService>();
-        services.AddSingleton(provider => new Lazy<HelperService>(provider.GetRequiredService<HelperService>));
+        services.AddScoped<HelperFactory>();
+        services.AddScoped<HelperRepository>();
+        services.AddScoped<GlobalHelperState>();
+        services.AddScoped<HelperService>();
+        services.AddScoped(provider => new Lazy<HelperService>(provider.GetRequiredService<HelperService>));
 
-        services.AddSingleton<AnkiImportLoader>();
-        services.AddSingleton<AnkiImportMapper>();
-        services.AddSingleton<ImportCommitter>();
-        services.AddSingleton<AnkiImporter>(provider => new AnkiImporter(
+        services.AddScoped<AnkiIdMapper>();
+        services.AddScoped<AnkiImportLoader>();
+        services.AddScoped<AnkiImportMapper>();
+        services.AddScoped<ImportCommitter>();
+        services.AddScoped<AnkiImporter>(provider => new AnkiImporter(
             provider.GetRequiredService<AnkiImportLoader>(),
             provider.GetRequiredService<AnkiImportMapper>(),
             provider.GetRequiredService<ImportCommitter>(),
@@ -190,16 +204,11 @@ public static class ServiceConfig
         services.AddTransient<MainViewModel>();
     }
 
-    /// <summary>Builds and initializes a provider after stores and services are registered.</summary>
+    /// <summary>Builds the provider after stores and services are registered.</summary>
     public static ServiceProvider BuildProvider(IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
-        ServiceProvider provider = services.BuildServiceProvider();
-        EventMessageQueue eventQueue = provider.GetRequiredService<EventMessageQueue>();
-        provider.GetRequiredService<EventLogger>().Subscribe(eventQueue);
-        provider.GetRequiredService<SessionUpdater>();
-        provider.GetRequiredService<QuestService>().GetOrCreateCurrentInstances();
-        return provider;
+        return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
     }
 
     private static string GetDatabasePath() => Path.Combine(PathUtil.GetAppDataPath(), "ankilingo.db");

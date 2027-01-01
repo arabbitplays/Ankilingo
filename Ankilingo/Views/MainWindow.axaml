@@ -63,8 +63,7 @@
                             Orientation="Horizontal"
                             Spacing="10"
                             VerticalAlignment="Center">
-                    <Border IsVisible="{Binding IsLoggedIn}"
-                            VerticalAlignment="Center"
+                    <Border VerticalAlignment="Center"
                             Background="#FF262B36"
                             BorderBrush="#FF3A404B"
                             BorderThickness="1"
@@ -84,7 +83,6 @@
                             BorderThickness="0"
                             CornerRadius="32"
                             Command="{Binding ShowAccountCommand}"
-                            IsVisible="{Binding IsLoggedIn}"
                             ToolTip.Tip="Account">
                         <Grid Width="64" Height="64">
                             <Border Width="32"
@@ -121,7 +119,7 @@
                             VerticalAlignment="Center"
                             Margin="0,0,12,0" />
 
-                    <Border Classes="headerMenu" IsVisible="{Binding IsLoggedIn}">
+                    <Border Classes="headerMenu">
                         <Grid>
                             <Button x:Name="FileMenuButton" Content="File" Padding="10,7" Background="Transparent" BorderThickness="0"
                                     PointerEntered="OnFileMenuPointerEntered" PointerExited="OnMenuPointerExited" />
@@ -137,7 +135,7 @@
                         </Grid>
                     </Border>
 
-                    <Border Classes="headerMenu" IsVisible="{Binding IsLoggedIn}">
+                    <Border Classes="headerMenu">
                         <Grid>
                             <Button x:Name="ViewMenuButton" Content="View" Padding="10,7" Background="Transparent" BorderThickness="0"
                                     PointerEntered="OnViewMenuPointerEntered" PointerExited="OnMenuPointerExited" />

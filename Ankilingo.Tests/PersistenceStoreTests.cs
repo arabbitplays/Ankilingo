@@ -12,7 +12,10 @@ using Ankilingo.Models.notes;
 using Ankilingo.Models.progress;
 using Ankilingo.Models.quests;
 using Ankilingo.Persistence;
+using Ankilingo.Services.Accounts;
+using Ankilingo.ViewModels;
 using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
 
 namespace Ankilingo.Tests;
@@ -21,7 +24,11 @@ public class PersistenceStoreTests
 {
     private string _dbPath = null!;
     private CollectionStore _collectionStore = null!;
-    private CardStore _cardStore = null!;
+    private CardStore _cardContentStore = null!;
+    private CardProgressStore _cardProgressStore = null!;
+    private Account _account = null!;
+    private AccountContext _accountContext = null!;
+    private AccountCardStore _cardStore = null!;
     private NoteStore _noteStore = null!;
     private DeckStore _deckStore = null!;
     private AnkiIdStore _ankiIdStore = null!;
@@ -35,7 +42,8 @@ public class PersistenceStoreTests
     {
         _dbPath = Path.Combine(Path.GetTempPath(), $"ankilingo-{Guid.NewGuid():N}.db");
         _collectionStore = new CollectionStore(_dbPath);
-        _cardStore = new CardStore(_dbPath);
+        _cardContentStore = new CardStore(_dbPath);
+        _cardProgressStore = new CardProgressStore(_dbPath);
         _noteStore = new NoteStore(_dbPath);
         _deckStore = new DeckStore(_dbPath);
         _ankiIdStore = new AnkiIdStore(_dbPath);
@@ -45,16 +53,26 @@ public class PersistenceStoreTests
         _highscoreStore = new HighscoreStore(_dbPath);
 
         _collectionStore.Initialize();
-        _cardStore.Initialize();
+        _accountStore.Initialize();
+        _cardContentStore.Initialize();
+        _cardProgressStore.Initialize();
         _noteStore.Initialize();
         _deckStore.Initialize();
         _ankiIdStore.Initialize();
-        _accountStore.Initialize();
         _helperStore.Initialize();
         _questStore.Initialize();
         _highscoreStore.Initialize();
         _collectionStore.Upsert(new Collection());
+
+        // Card reads and writes go through the account-scoped store, as in the app.
+        _account = Account.Create("Logged in");
+        _accountStore.Upsert(_account);
+        _accountContext = TestAccounts.Context(_account.Id);
+        _cardStore = CreateAccountCardStore(_accountContext);
     }
+
+    private AccountCardStore CreateAccountCardStore(AccountContext accountContext) =>
+        new(_cardContentStore, _cardProgressStore, accountContext);
 
     [TearDown]
     public void TearDown()
@@ -406,7 +424,7 @@ public class PersistenceStoreTests
         var second = Collection.Create("Second");
         _collectionStore.Upsert(first);
         _collectionStore.Upsert(second);
-        var accountService = new AccountService(_accountStore);
+        var accountService = new AccountService(_accountStore, TestAccounts.Context(account.Id));
         var collectionService = new CollectionService(_deckStore, _cardStore, _noteStore, _collectionStore);
         var service = new HighscoreService(_highscoreStore, accountService, collectionService);
 
@@ -430,10 +448,10 @@ public class PersistenceStoreTests
                 6,
                 [new DateOnly(2026, 12, 23), new DateOnly(2026, 12, 24)]),
             42,
+            275,
             3,
             ["WhiteCat", "Midnight"],
-            "Midnight",
-            xp: 275);
+            "Midnight");
 
         _accountStore.Upsert(account);
 
@@ -447,9 +465,9 @@ public class PersistenceStoreTests
         Assert.That(loaded.OwnedAssets, Is.EqualTo(new[] { "WhiteCat", "Midnight" }));
         Assert.That(loaded.SelectedHelperSkin, Is.EqualTo("Midnight"));
         Assert.That(loaded.SelectedHelperAccessory, Is.Null);
-        Assert.That(_accountStore.ReadAll(), Has.Length.EqualTo(1));
+        Assert.That(_accountStore.ReadAll(), Has.Length.EqualTo(2));
 
-        var accountService = new AccountService(_accountStore);
+        var accountService = new AccountService(_accountStore, TestAccounts.Context(account.Id));
         Assert.That(accountService.GetAccountInfo()!.Xp, Is.EqualTo(275));
 
         account.AddCoins(8);
@@ -466,11 +484,11 @@ public class PersistenceStoreTests
                 new DateOnly(2026, 12, 20),
                 7,
                 [new DateOnly(2026, 12, 23), new DateOnly(2026, 12, 24)])));
-        Assert.That(_accountStore.ReadAll(), Has.Length.EqualTo(1));
+        Assert.That(_accountStore.ReadAll(), Has.Length.EqualTo(2));
 
         _accountStore.Delete(account.Id);
         Assert.That(_accountStore.Read(account.Id), Is.Null);
-        Assert.That(_accountStore.ReadAll(), Is.Empty);
+        Assert.That(_accountStore.ReadAll().Select(item => item.Id), Is.EqualTo(new[] { _account.Id }));
 
         using var conn = new SqliteConnection($"Data Source={_dbPath}");
         conn.Open();
@@ -551,6 +569,138 @@ public class PersistenceStoreTests
         Assert.That(note.Cards[0].Notes, Is.EqualTo("Additional note"));
     }
 
+    [Test]
+    public void AccountCardStore_KeepsProgressPerAccountWhileSharingContent()
+    {
+        Account other = Account.Create("Other");
+        _accountStore.Upsert(other);
+        AccountCardStore otherCardStore = CreateAccountCardStore(TestAccounts.Context(other.Id));
+        var due = new DateTimeOffset(2026, 12, 30, 12, 0, 0, TimeSpan.Zero);
+        var card = new Card(Guid.NewGuid(), Guid.NewGuid(), new Progress(ProgressState.BACKLOG, 4), due,
+            "Front", "Back", lapses: 2);
+
+        _cardStore.Upsert(card);
+
+        Card seenByOther = otherCardStore.Read(card.Id)!;
+        Assert.That(seenByOther.Frontside, Is.EqualTo("Front"));
+        Assert.That(seenByOther.Progress, Is.EqualTo(Progress.Create()));
+        Assert.That(seenByOther.Lapses, Is.Zero);
+        Assert.That(seenByOther.DueUtc, Is.EqualTo(DateTimeOffset.MinValue));
+
+        otherCardStore.Upsert(seenByOther.WithProgress(new Progress(ProgressState.NEW, 1), due.AddDays(5)));
+
+        Card seenByAccount = _cardStore.Read(card.Id)!;
+        Assert.That(seenByAccount.Progress, Is.EqualTo(new Progress(ProgressState.BACKLOG, 4)));
+        Assert.That(seenByAccount.DueUtc, Is.EqualTo(due));
+        Assert.That(seenByAccount.Lapses, Is.EqualTo(2));
+        Assert.That(otherCardStore.Read(card.Id)!.Progress, Is.EqualTo(new Progress(ProgressState.NEW, 1)));
+        Assert.That(_cardProgressStore.ReadAll(_account.Id).Select(p => p.CardId), Is.EqualTo(new[] { card.Id }));
+        Assert.That(_cardProgressStore.ReadAll(other.Id).Select(p => p.CardId), Is.EqualTo(new[] { card.Id }));
+    }
+
+    [Test]
+    public void AccountCardStore_ReadAllDueBefore_TreatsCardsNeverStudiedByTheAccountAsDue()
+    {
+        var now = new DateTimeOffset(2026, 12, 22, 12, 0, 0, TimeSpan.Zero);
+        Card studiedLater = CreateCard(now.AddDays(3));
+        Card studiedDue = CreateCard(now.AddDays(-1));
+        Card neverStudied = CreateCard(now.AddDays(3));
+        _cardStore.Upsert(studiedLater);
+        _cardStore.Upsert(studiedDue);
+        _cardContentStore.Upsert(neverStudied);
+
+        var due = _cardStore.ReadAllDueBefore(now);
+
+        Assert.That(due.Select(card => card.Id), Is.EquivalentTo(new[] { studiedDue.Id, neverStudied.Id }));
+    }
+
+    [Test]
+    public void AccountCardStore_Delete_RemovesProgressOfEveryAccount()
+    {
+        Account other = Account.Create("Other");
+        _accountStore.Upsert(other);
+        AccountCardStore otherCardStore = CreateAccountCardStore(TestAccounts.Context(other.Id));
+        Card card = CreateCard(DateTimeOffset.UtcNow);
+        _cardStore.Upsert(card);
+        otherCardStore.Upsert(card);
+
+        _cardStore.Delete(card.Id);
+
+        Assert.That(_cardContentStore.Read(card.Id), Is.Null);
+        Assert.That(_cardProgressStore.Read(card.Id, _account.Id), Is.Null);
+        Assert.That(_cardProgressStore.Read(card.Id, other.Id), Is.Null);
+    }
+
+    [Test]
+    public void CardStore_Initialize_MovesLegacyCardProgressToExistingAccounts()
+    {
+        string legacyPath = Path.Combine(Path.GetTempPath(), $"ankilingo-legacy-{Guid.NewGuid():N}.db");
+        try
+        {
+            var legacyAccountStore = new AccountStore(legacyPath);
+            legacyAccountStore.Initialize();
+            Account account = Account.Create("Alice");
+            legacyAccountStore.Upsert(account);
+            Guid cardId = Guid.NewGuid();
+            using (var conn = new SqliteConnection($"Data Source={legacyPath}"))
+            {
+                conn.Open();
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = """
+                                  CREATE TABLE Cards (
+                                      Id TEXT PRIMARY KEY,
+                                      NoteId TEXT NOT NULL,
+                                      Front TEXT NOT NULL,
+                                      Back TEXT NOT NULL,
+                                      ProgressState INTEGER NOT NULL,
+                                      ProgressLevel INTEGER NOT NULL,
+                                      DueUtc TEXT NOT NULL,
+                                      TemplateIdx INTEGER NOT NULL DEFAULT 0,
+                                      Lapses INTEGER NOT NULL DEFAULT 0,
+                                      Notes TEXT NOT NULL DEFAULT ''
+                                  );
+                                  INSERT INTO Cards VALUES ($id, $noteId, 'Front', 'Back', 2, 5,
+                                      '2026-12-24T08:00:00.0000000+00:00', 1, 3, 'Note');
+                                  """;
+                cmd.Parameters.AddWithValue("$id", cardId.ToString());
+                cmd.Parameters.AddWithValue("$noteId", Guid.NewGuid().ToString());
+                cmd.ExecuteNonQuery();
+            }
+
+            var contentStore = new CardStore(legacyPath);
+            contentStore.Initialize();
+            var progressStore = new CardProgressStore(legacyPath);
+            progressStore.Initialize();
+
+            Card content = contentStore.Read(cardId)!;
+            Assert.That(content.Frontside, Is.EqualTo("Front"));
+            Assert.That(content.TemplateIdx, Is.EqualTo(1));
+            Assert.That(content.Notes, Is.EqualTo("Note"));
+            Assert.That(progressStore.Read(cardId, account.Id), Is.EqualTo(new CardProgress(
+                cardId,
+                account.Id,
+                new Progress(ProgressState.BACKLOG, 5),
+                new DateTimeOffset(2026, 12, 24, 8, 0, 0, TimeSpan.Zero),
+                3)));
+
+            using var check = new SqliteConnection($"Data Source={legacyPath}");
+            check.Open();
+            using var pragma = check.CreateCommand();
+            pragma.CommandText = "PRAGMA table_info(Cards);";
+            var columns = new List<string>();
+            using var reader = pragma.ExecuteReader();
+            while (reader.Read())
+                columns.Add(reader.GetString(1));
+            Assert.That(columns, Is.EqualTo(new[] { "Id", "NoteId", "Front", "Back", "TemplateIdx", "Notes" }));
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            foreach (string suffix in new[] { "", "-wal", "-shm" })
+                File.Delete(legacyPath + suffix);
+        }
+    }
+
     private static Card CreateCard(DateTimeOffset dueUtc) =>
         new(Guid.NewGuid(), Guid.NewGuid(), Progress.Create(), dueUtc, "Front", "Back");
 
@@ -560,5 +710,34 @@ public class PersistenceStoreTests
         Card card = new(Guid.NewGuid(), note.Id, Progress.Create(), dueUtc, "Front", "Back");
         note.AddCard(card);
         return (note, card);
+    }
+}
+
+public class ServiceConfigTests
+{
+    [Test]
+    public void BuildServices_ResolvesTheAppFromAnAccountScopeOnly()
+    {
+        string dbPath = Path.Combine(Path.GetTempPath(), $"ankilingo-services-{Guid.NewGuid():N}.db");
+        try
+        {
+            using (ServiceProvider services = ServiceConfig.BuildServices(databasePath: dbPath))
+            {
+                Assert.Throws<InvalidOperationException>(() => services.GetRequiredService<MainViewModel>());
+
+                Account account = services.GetRequiredService<AccountRegistry>().CreateAccount("Alice");
+                using AccountScope scope = services.GetRequiredService<IAccountScopeFactory>().CreateScope(account.Id);
+
+                Assert.That(scope.GetRequiredService<MainViewModel>().CurrentAccountName, Is.EqualTo("Alice"));
+                Assert.That(scope.GetRequiredService<ICardStore>(), Is.TypeOf<AccountCardStore>());
+                Assert.That(scope.GetRequiredService<AccountService>().GetAccount()!.Id, Is.EqualTo(account.Id));
+            }
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            foreach (string suffix in new[] { "", "-wal", "-shm" })
+                File.Delete(dbPath + suffix);
+        }
     }
 }

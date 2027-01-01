@@ -40,8 +40,7 @@ public class HelperTests
             cardService,
             clock);
 
-        var accountService = new AccountService(stores);
-        accountService.CreateAccount("Tester");
+        var accountService = TestAccounts.Register(stores, "Tester");
         var state = new GlobalHelperState();
         HelperService helperService = CreateHelperService(state, accountService, stores);
         var viewModel = new StandardGameViewModel(runner, () => { }, null, helperService);
@@ -67,8 +66,7 @@ public class HelperTests
     public void HardModeGame_ShowsHalfwayHelperOnceAfterReachingFiftyPercent()
     {
         var stores = new InMemoryStores();
-        var accountService = new AccountService(stores);
-        accountService.CreateAccount("Tester");
+        var accountService = TestAccounts.Register(stores, "Tester");
         var state = new GlobalHelperState();
         HelperService helperService = CreateHelperService(state, accountService, stores);
 
@@ -109,7 +107,7 @@ public class HelperTests
     public void SetSpriteSet_SwitchesCurrentSpriteSetByName()
     {
         var stores = new InMemoryStores();
-        var accountService = new AccountService(stores);
+        var accountService = new AccountService(stores, TestAccounts.Context(Guid.NewGuid()));
         var state = new GlobalHelperState();
         HelperService helperService = CreateHelperService(state, accountService, stores);
 
@@ -133,8 +131,8 @@ public class HelperTests
     public void MuteHelper_PersistsForCurrentAccountAndBlocksFutureShow()
     {
         var stores = new InMemoryStores();
-        var accountService = new AccountService(stores);
-        Account account = accountService.CreateAccount("Tester");
+        var accountService = TestAccounts.Register(stores, "Tester");
+        Account account = accountService.GetAccount()!;
         var state = new GlobalHelperState();
         HelperService helperService = CreateHelperService(state, accountService, stores);
 
@@ -152,7 +150,7 @@ public class HelperTests
     public void MuteHelper_WithoutAccount_DoesNotThrowOrPersist()
     {
         var stores = new InMemoryStores();
-        var accountService = new AccountService(stores);
+        var accountService = new AccountService(stores, TestAccounts.Context(Guid.NewGuid()));
         var state = new GlobalHelperState();
         HelperService helperService = CreateHelperService(state, accountService, stores);
 

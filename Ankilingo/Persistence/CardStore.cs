@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using Ankilingo.Models.cards;
 using Ankilingo.Models.progress;
+using Ankilingo.Persistence;
 using Microsoft.Data.Sqlite;
 
 namespace Ankilingo.Models.backlog;
 
-public sealed class CardStore : ICardStore
+public sealed class CardStore : ICardContentStore
 {
     private readonly string _connectionString;
 
@@ -28,25 +28,25 @@ public sealed class CardStore : ICardStore
         using var conn = new SqliteConnection(_connectionString);
         conn.Open();
 
-        using var cmd = conn.CreateCommand();
-        cmd.CommandText = """
-                          PRAGMA journal_mode = WAL;
-                          PRAGMA synchronous = NORMAL;
-                          PRAGMA busy_timeout = 5000;
-                          CREATE TABLE IF NOT EXISTS Cards (
-                              Id TEXT PRIMARY KEY,
-                              NoteId TEXT NOT NULL,
-                              Front TEXT NOT NULL,
-                              Back TEXT NOT NULL,
-                              ProgressState INTEGER NOT NULL,
-                              ProgressLevel INTEGER NOT NULL,
-                              DueUtc TEXT NOT NULL,
-                              TemplateIdx INTEGER NOT NULL DEFAULT 0,
-                              Lapses INTEGER NOT NULL DEFAULT 0,
-                              Notes TEXT NOT NULL DEFAULT ''
-                          );
-                          """;
-        cmd.ExecuteNonQuery();
+        using (var cmd = conn.CreateCommand())
+        {
+            cmd.CommandText = """
+                              PRAGMA journal_mode = WAL;
+                              PRAGMA synchronous = NORMAL;
+                              PRAGMA busy_timeout = 5000;
+                              CREATE TABLE IF NOT EXISTS Cards (
+                                  Id TEXT PRIMARY KEY,
+                                  NoteId TEXT NOT NULL,
+                                  Front TEXT NOT NULL,
+                                  Back TEXT NOT NULL,
+                                  TemplateIdx INTEGER NOT NULL DEFAULT 0,
+                                  Notes TEXT NOT NULL DEFAULT ''
+                              );
+                              """;
+            cmd.ExecuteNonQuery();
+        }
+
+        MigrateLegacyProgressColumns(conn);
     }
 
     public Card? Read(Guid id)
@@ -56,7 +56,7 @@ public sealed class CardStore : ICardStore
 
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
-                          SELECT Id, NoteId, Front, Back, ProgressState, ProgressLevel, DueUtc, TemplateIdx, Lapses, Notes
+                          SELECT Id, NoteId, Front, Back, TemplateIdx, Notes
                           FROM Cards
                           WHERE Id = $id;
                           """;
@@ -66,19 +66,13 @@ public sealed class CardStore : ICardStore
         return reader.Read() ? MapCard(reader) : null;
     }
 
-    public IReadOnlyList<Card> ReadAllDueBefore(DateTimeOffset time)
+    public IReadOnlyList<Card> ReadAll()
     {
         using var conn = new SqliteConnection(_connectionString);
         conn.Open();
 
         using var cmd = conn.CreateCommand();
-        cmd.CommandText = """
-                          SELECT Id, NoteId, Front, Back, ProgressState, ProgressLevel, DueUtc, TemplateIdx, Lapses, Notes
-                          FROM Cards
-                          WHERE DueUtc <= $time;
-                          """;
-        cmd.Parameters.AddWithValue("$time", FormatUtc(time));
-
+        cmd.CommandText = "SELECT Id, NoteId, Front, Back, TemplateIdx, Notes FROM Cards;";
         return ReadCards(cmd);
     }
 
@@ -89,7 +83,7 @@ public sealed class CardStore : ICardStore
 
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
-                          SELECT c.Id, c.NoteId, c.Front, c.Back, c.ProgressState, c.ProgressLevel, c.DueUtc, c.TemplateIdx, c.Lapses, c.Notes
+                          SELECT c.Id, c.NoteId, c.Front, c.Back, c.TemplateIdx, c.Notes
                           FROM Cards c
                           INNER JOIN DeckNotes dn ON dn.NoteId = c.NoteId
                           WHERE dn.DeckId = $deckId;
@@ -106,7 +100,7 @@ public sealed class CardStore : ICardStore
 
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
-                          SELECT Id, NoteId, Front, Back, ProgressState, ProgressLevel, DueUtc, TemplateIdx, Lapses, Notes
+                          SELECT Id, NoteId, Front, Back, TemplateIdx, Notes
                           FROM Cards
                           WHERE NoteId = $noteId;
                           """;
@@ -117,33 +111,27 @@ public sealed class CardStore : ICardStore
 
     public void Upsert(Card card)
     {
+        ArgumentNullException.ThrowIfNull(card);
+
         using var conn = new SqliteConnection(_connectionString);
         conn.Open();
 
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
-                          INSERT INTO Cards (Id, NoteId, Front, Back, ProgressState, ProgressLevel, DueUtc, TemplateIdx, Lapses, Notes)
-                          VALUES ($id, $noteId, $front, $back, $progressState, $progressLevel, $dueUtc, $templateIdx, $lapses, $notes)
+                          INSERT INTO Cards (Id, NoteId, Front, Back, TemplateIdx, Notes)
+                          VALUES ($id, $noteId, $front, $back, $templateIdx, $notes)
                           ON CONFLICT(Id) DO UPDATE SET
                               NoteId = excluded.NoteId,
                               Front = excluded.Front,
                               Back = excluded.Back,
-                              ProgressState = excluded.ProgressState,
-                              ProgressLevel = excluded.ProgressLevel,
-                              DueUtc = excluded.DueUtc,
                               TemplateIdx = excluded.TemplateIdx,
-                              Lapses = excluded.Lapses,
                               Notes = excluded.Notes;
                           """;
         cmd.Parameters.AddWithValue("$id", card.Id.ToString());
         cmd.Parameters.AddWithValue("$noteId", card.NoteId.ToString());
         cmd.Parameters.AddWithValue("$front", card.Frontside);
         cmd.Parameters.AddWithValue("$back", card.Backside);
-        cmd.Parameters.AddWithValue("$progressState", (int)card.Progress.State);
-        cmd.Parameters.AddWithValue("$progressLevel", card.Progress.ProgressLevel);
-        cmd.Parameters.AddWithValue("$dueUtc", FormatUtc(card.DueUtc));
         cmd.Parameters.AddWithValue("$templateIdx", card.TemplateIdx);
-        cmd.Parameters.AddWithValue("$lapses", card.Lapses);
         cmd.Parameters.AddWithValue("$notes", card.Notes);
 
         cmd.ExecuteNonQuery();
@@ -178,21 +166,81 @@ public sealed class CardStore : ICardStore
         var noteId = Guid.Parse(reader.GetString(1));
         var front = reader.GetString(2);
         var back = reader.GetString(3);
-        var progress = new Progress((ProgressState)reader.GetInt32(4), reader.GetInt32(5));
-        var dueUtc = DateTimeOffset.Parse(reader.GetString(6), CultureInfo.InvariantCulture);
+        var templateIdx = reader.GetInt32(4);
+        var notes = reader.GetString(5);
 
-        return new Card(
-            cardId,
-            noteId,
-            progress,
-            dueUtc,
-            front,
-            back,
-            reader.GetInt32(7),
-            reader.GetInt32(8),
-            reader.GetString(9));
+        // Content only: the account-scoped card store fills in the account's progress.
+        return new Card(cardId, noteId, Progress.Create(), DateTimeOffset.MinValue, front, back, templateIdx, 0, notes);
     }
 
-    private static string FormatUtc(DateTimeOffset time) =>
-        time.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture);
+    /// <summary>
+    ///     Moves progress stored on cards by versions before account-specific progress into
+    ///     <c>CardProgress</c>, for every existing account, then drops the progress columns.
+    /// </summary>
+    private static void MigrateLegacyProgressColumns(SqliteConnection conn)
+    {
+        HashSet<string> columns = ReadColumnNames(conn, "Cards");
+        if (!columns.Contains("ProgressState"))
+            return;
+
+        using (var foreignKeysOff = conn.CreateCommand())
+        {
+            foreignKeysOff.CommandText = "PRAGMA foreign_keys = OFF;";
+            foreignKeysOff.ExecuteNonQuery();
+        }
+
+        using var transaction = conn.BeginTransaction();
+        using (var migrate = conn.CreateCommand())
+        {
+            migrate.Transaction = transaction;
+            string templateColumn = columns.Contains("TemplateIdx") ? "TemplateIdx" : "0";
+            string notesColumn = columns.Contains("Notes") ? "Notes" : "''";
+            string lapsesColumn = columns.Contains("Lapses") ? "c.Lapses" : "0";
+            string copyProgress = ReadColumnNames(conn, "Accounts").Count == 0
+                ? string.Empty
+                : $"""
+                   INSERT OR IGNORE INTO CardProgress (CardId, AccountId, ProgressState, ProgressLevel, DueUtc, Lapses)
+                   SELECT c.Id, a.Id, c.ProgressState, c.ProgressLevel, c.DueUtc, {lapsesColumn}
+                   FROM Cards c CROSS JOIN Accounts a;
+                   """;
+            migrate.CommandText = $"""
+                                   {CardProgressStore.CreateTableSql}
+                                   {copyProgress}
+                                   CREATE TABLE Cards_migrated (
+                                       Id TEXT PRIMARY KEY,
+                                       NoteId TEXT NOT NULL,
+                                       Front TEXT NOT NULL,
+                                       Back TEXT NOT NULL,
+                                       TemplateIdx INTEGER NOT NULL DEFAULT 0,
+                                       Notes TEXT NOT NULL DEFAULT ''
+                                   );
+                                   INSERT INTO Cards_migrated (Id, NoteId, Front, Back, TemplateIdx, Notes)
+                                   SELECT Id, NoteId, Front, Back, {templateColumn}, {notesColumn}
+                                   FROM Cards;
+                                   DROP TABLE Cards;
+                                   ALTER TABLE Cards_migrated RENAME TO Cards;
+                                   """;
+            migrate.ExecuteNonQuery();
+        }
+
+        transaction.Commit();
+
+        using var foreignKeysOn = conn.CreateCommand();
+        foreignKeysOn.CommandText = "PRAGMA foreign_keys = ON;";
+        foreignKeysOn.ExecuteNonQuery();
+    }
+
+    private static HashSet<string> ReadColumnNames(SqliteConnection conn, string tableName)
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = $"PRAGMA table_info({tableName});";
+        var columns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read())
+        {
+            columns.Add(reader.GetString(1));
+        }
+
+        return columns;
+    }
 }
