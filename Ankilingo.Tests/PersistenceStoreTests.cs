@@ -344,6 +344,65 @@ public class PersistenceStoreTests
     }
 
     [Test]
+    public void CollectionService_LoadCollection_AssignsEachDecksCardsToTheirNotesWithProgress()
+    {
+        var due = new DateTimeOffset(2030, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var bothWays = Note.Create("Hola", "Hello", NoteType.BothDirections);
+        Card forward = bothWays.GenerateCard(Guid.NewGuid(), new Progress(ProgressState.BACKLOG, 3), due, 0);
+        Card reverse = bothWays.GenerateCard(Guid.NewGuid(), Progress.Create(), due, 1);
+        var (single, singleCard) = CreateNoteWithCard(due);
+        var (otherNote, otherCard) = CreateNoteWithCard(due);
+        foreach (Note note in new[] { bothWays, single, otherNote })
+            _noteStore.Upsert(note);
+        _cardStore.Upsert(forward);
+        _cardContentStore.Upsert(CardContent.FromCard(reverse)); // never studied by this account
+        _cardStore.Upsert(singleCard);
+        _cardStore.Upsert(otherCard);
+        var spanish = Deck.Create("Spanish");
+        spanish.AddNote(bothWays);
+        spanish.AddNote(single);
+        var german = Deck.Create("German");
+        german.AddNote(otherNote);
+        _deckStore.Upsert(spanish);
+        _deckStore.Upsert(german);
+
+        Collection collection = CreateCollectionService().LoadCollection();
+
+        Deck loadedSpanish = collection.Decks.Single(deck => deck.Id == spanish.Id);
+        Deck loadedGerman = collection.Decks.Single(deck => deck.Id == german.Id);
+        Note loadedBothWays = loadedSpanish.Notes.Single(note => note.Id == bothWays.Id);
+        Assert.That(loadedBothWays.Cards.Select(card => card.Id), Is.EquivalentTo(new[] { forward.Id, reverse.Id }));
+        Assert.That(loadedBothWays.Cards.Single(card => card.Id == forward.Id).Progress,
+            Is.EqualTo(new Progress(ProgressState.BACKLOG, 3)));
+        Assert.That(loadedBothWays.Cards.Single(card => card.Id == reverse.Id).Progress, Is.EqualTo(Progress.Create()));
+        Assert.That(loadedSpanish.Notes.Single(note => note.Id == single.Id).Cards.Select(card => card.Id),
+            Is.EqualTo(new[] { singleCard.Id }));
+        Assert.That(loadedGerman.Notes.Select(note => note.Id), Is.EqualTo(new[] { otherNote.Id }));
+        Assert.That(loadedGerman.Cards.Select(card => card.Id), Is.EqualTo(new[] { otherCard.Id }));
+    }
+
+    [Test]
+    public void NoteStore_ReadAllFromDeck_ReturnsOnlyThatDecksNotes()
+    {
+        var (first, _) = CreateNoteWithCard(DateTimeOffset.UtcNow);
+        var (second, _) = CreateNoteWithCard(DateTimeOffset.UtcNow);
+        _noteStore.Upsert(first);
+        _noteStore.Upsert(second);
+        var deck = Deck.Create("Languages");
+        deck.AddNote(first);
+        var otherDeck = Deck.Create("Biology");
+        otherDeck.AddNote(second);
+        _deckStore.Upsert(deck);
+        _deckStore.Upsert(otherDeck);
+
+        IReadOnlyList<Note> notes = _noteStore.ReadAllFromDeck(deck.Id);
+
+        Assert.That(notes.Select(note => note.Id), Is.EqualTo(new[] { first.Id }));
+        Assert.That(notes[0].Frontside, Is.EqualTo(first.Frontside));
+        Assert.That(notes[0].Cards, Is.Empty);
+    }
+
+    [Test]
     public void CollectionService_GetDecks_ReturnsCurrentCollectionDecksWithoutContent()
     {
         var (note, card) = CreateNoteWithCard(DateTimeOffset.UtcNow);

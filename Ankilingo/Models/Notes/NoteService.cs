@@ -268,21 +268,7 @@ public class NoteService
         _eventQueue.Publish(new NoteDeleted(id, cardIds));
     }
 
-    private void HydrateDeck(Deck deck)
-    {
-        var notes = new List<Note>();
-        foreach (Guid noteId in _deckStore.ReadNoteIdsForDeck(deck.Id))
-        {
-            Note? note = _noteStore.Read(noteId);
-            if (note is null)
-                continue;
-
-            note.SetCards(_cardStore.ReadAllFromNote(noteId));
-            notes.Add(note);
-        }
-
-        deck.SetNotes(notes);
-    }
+    private void HydrateDeck(Deck deck) => DeckContentLoader.Load(deck, _noteStore, _cardStore);
 
     private List<Card> EnsureCardsForType(Note note, IReadOnlyList<Card> existingCards)
     {

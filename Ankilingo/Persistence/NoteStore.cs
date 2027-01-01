@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using Ankilingo.Models.Notes;
+using Microsoft.Data.Sqlite;
 
 namespace Ankilingo.Persistence;
 
@@ -21,16 +23,39 @@ public sealed class NoteStore : INoteStore
         cmd.Parameters.AddWithValue("$id", id.ToString());
 
         using var reader = cmd.ExecuteReader();
-        if (!reader.Read())
+        return reader.Read() ? MapNote(reader) : null;
+    }
+
+    public IReadOnlyList<Note> ReadAllFromDeck(Guid deckId)
+    {
+        using SqliteSession conn = _database.Open();
+
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+                          SELECT n.Id, n.Front, n.Back, n.Type, n.Notes
+                          FROM Notes n
+                          INNER JOIN DeckNotes dn ON dn.NoteId = n.Id
+                          WHERE dn.DeckId = $deckId;
+                          """;
+        cmd.Parameters.AddWithValue("$deckId", deckId.ToString());
+
+        var notes = new List<Note>();
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read())
         {
-            return null;
+            notes.Add(MapNote(reader));
         }
 
-        var noteId = Guid.Parse(reader.GetString(0));
-        var front = reader.GetString(1);
-        var back = reader.GetString(2);
-        return new Note(noteId, front, back, (NoteType)reader.GetInt32(3), reader.GetString(4));
+        return notes;
     }
+
+    private static Note MapNote(SqliteDataReader reader) =>
+        new(
+            Guid.Parse(reader.GetString(0)),
+            reader.GetString(1),
+            reader.GetString(2),
+            (NoteType)reader.GetInt32(3),
+            reader.GetString(4));
 
     public void Upsert(Note note)
     {

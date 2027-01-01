@@ -79,7 +79,7 @@ public class CollectionService
         var decks = _deckStore.ReadByCollection(collectionId);
         foreach (var deck in decks)
         {
-            deck.SetNotes(LoadNotesForDeck(deck.Id));
+            DeckContentLoader.Load(deck, _noteStore, _cardStore);
             collection.AddDeck(deck);
         }
 
@@ -99,22 +99,6 @@ public class CollectionService
         collection = new Collection();
         _collectionStore.Upsert(collection);
         return collection;
-    }
-
-    private IEnumerable<Note> LoadNotesForDeck(Guid deckId)
-    {
-        var notes = new List<Note>();
-        foreach (Guid noteId in _deckStore.ReadNoteIdsForDeck(deckId))
-        {
-            Note? note = _noteStore.Read(noteId);
-            if (note is null)
-                continue;
-
-            note.SetCards(_cardStore.ReadAllFromNote(noteId));
-            notes.Add(note);
-        }
-
-        return notes;
     }
 
     public Deck? UnlockNextDeck(Collection collection)

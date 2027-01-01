@@ -54,6 +54,12 @@ internal sealed class InMemoryStores : ICardStore, INoteStore, IDeckStore, IAnki
 
     Note? INoteStore.Read(Guid id) => Notes.GetValueOrDefault(id);
 
+    IReadOnlyList<Note> INoteStore.ReadAllFromDeck(Guid deckId) =>
+        ReadNoteIdsForDeck(deckId)
+            .Select(noteId => Notes.GetValueOrDefault(noteId))
+            .OfType<Note>()
+            .ToArray();
+
     void INoteStore.Upsert(Note note) => Notes[note.Id] = note;
 
     void INoteStore.Delete(Guid id)
