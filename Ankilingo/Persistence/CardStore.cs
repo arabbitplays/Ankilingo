@@ -8,46 +8,16 @@ namespace Ankilingo.Persistence;
 
 public sealed class CardStore : ICardContentStore
 {
-    private readonly string _connectionString;
+    private readonly SqliteDatabase _database;
 
-    public CardStore(string dbPath)
+    public CardStore(SqliteDatabase database)
     {
-        var builder = new SqliteConnectionStringBuilder
-        {
-            DataSource = dbPath,
-            Mode = SqliteOpenMode.ReadWriteCreate,
-            ForeignKeys = true,
-            Pooling = true
-        };
-        _connectionString = builder.ToString();
-    }
-
-    public void Initialize()
-    {
-        using var conn = new SqliteConnection(_connectionString);
-        conn.Open();
-
-        using var cmd = conn.CreateCommand();
-        cmd.CommandText = """
-                          PRAGMA journal_mode = WAL;
-                          PRAGMA synchronous = NORMAL;
-                          PRAGMA busy_timeout = 5000;
-                          CREATE TABLE IF NOT EXISTS Cards (
-                              Id TEXT PRIMARY KEY,
-                              NoteId TEXT NOT NULL,
-                              Front TEXT NOT NULL,
-                              Back TEXT NOT NULL,
-                              TemplateIdx INTEGER NOT NULL DEFAULT 0,
-                              Notes TEXT NOT NULL DEFAULT ''
-                          );
-                          """;
-        cmd.ExecuteNonQuery();
+        _database = database ?? throw new ArgumentNullException(nameof(database));
     }
 
     public Card? Read(Guid id)
     {
-        using var conn = new SqliteConnection(_connectionString);
-        conn.Open();
+        using SqliteSession conn = _database.Open();
 
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
@@ -63,8 +33,7 @@ public sealed class CardStore : ICardContentStore
 
     public IReadOnlyList<Card> ReadAll()
     {
-        using var conn = new SqliteConnection(_connectionString);
-        conn.Open();
+        using SqliteSession conn = _database.Open();
 
         using var cmd = conn.CreateCommand();
         cmd.CommandText = "SELECT Id, NoteId, Front, Back, TemplateIdx, Notes FROM Cards;";
@@ -73,8 +42,7 @@ public sealed class CardStore : ICardContentStore
 
     public IReadOnlyList<Card> ReadAllFromDeck(Guid deckId)
     {
-        using var conn = new SqliteConnection(_connectionString);
-        conn.Open();
+        using SqliteSession conn = _database.Open();
 
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
@@ -90,8 +58,7 @@ public sealed class CardStore : ICardContentStore
 
     public IReadOnlyList<Card> ReadAllFromNote(Guid noteId)
     {
-        using var conn = new SqliteConnection(_connectionString);
-        conn.Open();
+        using SqliteSession conn = _database.Open();
 
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
@@ -108,8 +75,7 @@ public sealed class CardStore : ICardContentStore
     {
         ArgumentNullException.ThrowIfNull(card);
 
-        using var conn = new SqliteConnection(_connectionString);
-        conn.Open();
+        using SqliteSession conn = _database.Open();
 
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
@@ -134,8 +100,7 @@ public sealed class CardStore : ICardContentStore
 
     public void Delete(Guid id)
     {
-        using var conn = new SqliteConnection(_connectionString);
-        conn.Open();
+        using SqliteSession conn = _database.Open();
 
         using var cmd = conn.CreateCommand();
         cmd.CommandText = "DELETE FROM Cards WHERE Id = $id;";

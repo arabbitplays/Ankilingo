@@ -147,7 +147,7 @@ public class SessionSynchronizationTests
         var queue = new EventMessageQueue();
         var mapper = new AnkiIdMapper(stores);
         mapper.Add("mapping", Guid.NewGuid());
-        var committer = new ImportCommitter(mapper, stores, stores, stores, queue);
+        var committer = new ImportCommitter(mapper, stores, stores, stores, queue, stores);
         var events = new List<EventMessage>();
         var deck = Deck.Create("Imported");
         var note = new Note(Guid.NewGuid(), "Front", "Back");
@@ -1000,7 +1000,7 @@ public class SessionSynchronizationTests
 
         Collection collection = collectionService.LoadCollection();
         var mapper = new AnkiIdMapper(stores);
-        var committer = new ImportCommitter(mapper, stores, stores, stores, pipeline.Queue);
+        var committer = new ImportCommitter(mapper, stores, stores, stores, pipeline.Queue, stores);
         committer.Commit(collection, result);
 
         Assert.That(standardRunner.CurrentCard, Is.Null);

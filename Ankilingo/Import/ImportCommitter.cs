@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Ankilingo.Models;
 using Ankilingo.Models.Cards;
 using Ankilingo.Models.Collections;
 using Ankilingo.Models.Decks;
@@ -25,19 +26,22 @@ public sealed class ImportCommitter
     private readonly INoteStore _noteStore;
     private readonly ICardStore _cardStore;
     private readonly EventMessageQueue _eventQueue;
+    private readonly IUnitOfWork _unitOfWork;
 
     public ImportCommitter(
         AnkiIdMapper idMapper,
         IDeckStore deckStore,
         INoteStore noteStore,
         ICardStore cardStore,
-        EventMessageQueue eventQueue)
+        EventMessageQueue eventQueue,
+        IUnitOfWork unitOfWork)
     {
         _idMapper = idMapper ?? throw new ArgumentNullException(nameof(idMapper));
         _deckStore = deckStore ?? throw new ArgumentNullException(nameof(deckStore));
         _noteStore = noteStore ?? throw new ArgumentNullException(nameof(noteStore));
         _cardStore = cardStore ?? throw new ArgumentNullException(nameof(cardStore));
         _eventQueue = eventQueue ?? throw new ArgumentNullException(nameof(eventQueue));
+        _unitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
     }
 
     public ImportDeletionPlan PlanDeletions(Collection collection, ImportResult result)
@@ -94,73 +98,77 @@ public sealed class ImportCommitter
         Logger.Info("Committing Anki import: {0}", summary);
         try
         {
-            foreach (Guid cardId in deletionPlan.CardIds)
-                _cardStore.Delete(cardId);
-
-            var notesToCommit = result.Notes.ToDictionary(note => note.Id);
-            foreach (Guid noteId in result.NotesWithoutMappedField)
-            {
-                if (notesToCommit.TryGetValue(noteId, out Note? importedNote) &&
-                    _noteStore.Read(noteId) is { } existingNote)
-                {
-                    notesToCommit[noteId] = new Note(
-                        importedNote.Id,
-                        importedNote.Frontside,
-                        importedNote.Backside,
-                        importedNote.Type,
-                        existingNote.Notes);
-                }
-            }
-
-            foreach (Note note in notesToCommit.Values)
-                _noteStore.Upsert(note);
-
             var addedCards = new List<Card>();
             var updatedCards = new List<Card>();
-            foreach (Card importedCard in result.Cards)
+            _unitOfWork.Run(() =>
             {
-                if (notesToCommit.TryGetValue(importedCard.NoteId, out Note? note))
-                    note.ApplyTo(importedCard);
-                Card? existingCard = _cardStore.Read(importedCard.Id);
-                if (existingCard is not null)
+                foreach (Guid cardId in deletionPlan.CardIds)
+                    _cardStore.Delete(cardId);
+
+                var notesToCommit = result.Notes.ToDictionary(note => note.Id);
+                foreach (Guid noteId in result.NotesWithoutMappedField)
                 {
-                    // Keep the account's own progress; if it never studied the card
-                    // (e.g. another account imported it), the imported progress wins.
-                    if (_cardStore.HasProgress(importedCard.Id))
-                        importedCard.PreserveProgressFrom(existingCard);
-                    updatedCards.Add(importedCard);
-                }
-                else
-                {
-                    addedCards.Add(importedCard);
+                    if (notesToCommit.TryGetValue(noteId, out Note? importedNote) &&
+                        _noteStore.Read(noteId) is { } existingNote)
+                    {
+                        notesToCommit[noteId] = new Note(
+                            importedNote.Id,
+                            importedNote.Frontside,
+                            importedNote.Backside,
+                            importedNote.Type,
+                            existingNote.Notes);
+                    }
                 }
 
-                _cardStore.Upsert(importedCard);
-            }
+                foreach (Note note in notesToCommit.Values)
+                    _noteStore.Upsert(note);
 
-            foreach (Guid noteId in deletionPlan.NoteIds)
-                _noteStore.Delete(noteId);
-
-            foreach (Deck importedDeck in result.Decks)
-            {
-                importedDeck.SetCollection(collection.Id);
-                Deck? existingDeck = collection.Decks.FirstOrDefault(deck => deck.Id == importedDeck.Id);
-                Deck targetDeck;
-                if (existingDeck is null)
+                foreach (Card importedCard in result.Cards)
                 {
-                    collection.AddDeck(importedDeck);
-                    targetDeck = importedDeck;
-                }
-                else
-                {
-                    existingDeck.SetName(importedDeck.Name);
-                    existingDeck.SetNotes(importedDeck.Notes);
-                    targetDeck = existingDeck;
-                }
-                _deckStore.Upsert(targetDeck);
-            }
+                    if (notesToCommit.TryGetValue(importedCard.NoteId, out Note? note))
+                        note.ApplyTo(importedCard);
+                    Card? existingCard = _cardStore.Read(importedCard.Id);
+                    if (existingCard is not null)
+                    {
+                        // Keep the account's own progress; if it never studied the card
+                        // (e.g. another account imported it), the imported progress wins.
+                        if (_cardStore.HasProgress(importedCard.Id))
+                            importedCard.PreserveProgressFrom(existingCard);
+                        updatedCards.Add(importedCard);
+                    }
+                    else
+                    {
+                        addedCards.Add(importedCard);
+                    }
 
-            _idMapper.Commit();
+                    _cardStore.Upsert(importedCard);
+                }
+
+                foreach (Guid noteId in deletionPlan.NoteIds)
+                    _noteStore.Delete(noteId);
+
+                foreach (Deck importedDeck in result.Decks)
+                {
+                    importedDeck.SetCollection(collection.Id);
+                    Deck? existingDeck = collection.Decks.FirstOrDefault(deck => deck.Id == importedDeck.Id);
+                    Deck targetDeck;
+                    if (existingDeck is null)
+                    {
+                        collection.AddDeck(importedDeck);
+                        targetDeck = importedDeck;
+                    }
+                    else
+                    {
+                        existingDeck.SetName(importedDeck.Name);
+                        existingDeck.SetNotes(importedDeck.Notes);
+                        targetDeck = existingDeck;
+                    }
+                    _deckStore.Upsert(targetDeck);
+                }
+
+                _idMapper.Commit();
+            });
+
             _eventQueue.Publish(new CollectionImported(
                 deletionPlan.CardIds.ToArray(),
                 deletionPlan.NoteIds.ToArray(),

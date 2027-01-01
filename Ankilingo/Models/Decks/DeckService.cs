@@ -16,19 +16,22 @@ public class DeckService
     private readonly IDeckStore _deckStore;
     private readonly EventMessageQueue _eventQueue;
     private readonly INoteStore _noteStore;
+    private readonly IUnitOfWork _unitOfWork;
 
     public DeckService(
         ICardStore cardStore,
         IDeckStore deckStore,
         INoteStore noteStore,
         EventMessageQueue eventQueue,
-        CollectionService collectionService)
+        CollectionService collectionService,
+        IUnitOfWork unitOfWork)
     {
         _cardStore = cardStore ?? throw new ArgumentNullException(nameof(cardStore));
         _deckStore = deckStore ?? throw new ArgumentNullException(nameof(deckStore));
         _noteStore = noteStore ?? throw new ArgumentNullException(nameof(noteStore));
         _eventQueue = eventQueue ?? throw new ArgumentNullException(nameof(eventQueue));
         _collectionService = collectionService ?? throw new ArgumentNullException(nameof(collectionService));
+        _unitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
     }
 
     public Deck CreateDeck(string name) => CreateDeck(name, _collectionService.CurrentCollectionId);
@@ -55,29 +58,27 @@ public class DeckService
     public DeckDeletionResult DeleteDeck(Guid deckId)
     {
         Guid[] noteIdsInDeck = _deckStore.ReadNoteIdsForDeck(deckId).ToArray();
-        _deckStore.Delete(deckId);
-
         var removedCardIds = new List<Guid>();
         var removedNoteIds = new List<Guid>();
-        var removedNotes = new HashSet<Guid>();
 
-        foreach (Guid noteId in noteIdsInDeck)
+        _unitOfWork.Run(() =>
         {
-            if (_deckStore.ReadDeckIdsForNote(noteId).Count > 0)
-                continue;
-
-            foreach (Card card in _cardStore.ReadAllFromNote(noteId))
+            _deckStore.Delete(deckId);
+            foreach (Guid noteId in noteIdsInDeck)
             {
-                _cardStore.Delete(card.Id);
-                removedCardIds.Add(card.Id);
-            }
+                if (_deckStore.ReadDeckIdsForNote(noteId).Count > 0)
+                    continue;
 
-            if (removedNotes.Add(noteId))
-            {
+                foreach (Card card in _cardStore.ReadAllFromNote(noteId))
+                {
+                    _cardStore.Delete(card.Id);
+                    removedCardIds.Add(card.Id);
+                }
+
                 _noteStore.Delete(noteId);
                 removedNoteIds.Add(noteId);
             }
-        }
+        });
 
         var result = new DeckDeletionResult(removedCardIds, removedNoteIds);
         _eventQueue.Publish(new DeckDeleted(deckId, result));
@@ -142,11 +143,13 @@ public class DeckService
             }
         }
 
-        foreach ((Deck candidate, string newName) in updates)
+        _unitOfWork.Run(() =>
         {
+            foreach ((Deck candidate, string newName) in updates)
+                _deckStore.Rename(candidate.Id, newName);
+        });
+        foreach ((Deck candidate, string newName) in updates)
             candidate.SetName(newName);
-            _deckStore.Rename(candidate.Id, newName);
-        }
 
         _eventQueue.Publish(new DeckRenamed(
             updates.Select(update => update.Deck.Id).ToArray(),

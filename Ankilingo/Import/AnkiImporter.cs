@@ -1,8 +1,6 @@
 using System;
 using System.Text.RegularExpressions;
 using Ankilingo.Models.Collections;
-using Ankilingo.Models.Events;
-using Ankilingo.Models.Notes;
 using Ankilingo.Models.Scheduling;
 
 namespace Ankilingo.Import;

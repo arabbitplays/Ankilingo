@@ -16,19 +16,22 @@ public class NoteService
     private readonly IDeckStore _deckStore;
     private readonly EventMessageQueue _eventQueue;
     private readonly INoteStore _noteStore;
+    private readonly IUnitOfWork _unitOfWork;
 
     public NoteService(
         INoteStore noteStore,
         ICardStore cardStore,
         IDeckStore deckStore,
         EventMessageQueue eventQueue,
-        CollectionService collectionService)
+        CollectionService collectionService,
+        IUnitOfWork unitOfWork)
     {
         _noteStore = noteStore ?? throw new ArgumentNullException(nameof(noteStore));
         _cardStore = cardStore ?? throw new ArgumentNullException(nameof(cardStore));
         _deckStore = deckStore ?? throw new ArgumentNullException(nameof(deckStore));
         _eventQueue = eventQueue ?? throw new ArgumentNullException(nameof(eventQueue));
         _collectionService = collectionService ?? throw new ArgumentNullException(nameof(collectionService));
+        _unitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
     }
 
     public void GenerateCards(Note note)
@@ -42,8 +45,11 @@ public class NoteService
 
     public void SaveNote(Note note)
     {
-        _noteStore.Upsert(note);
-        foreach (var card in note.Cards) _cardStore.Upsert(card);
+        _unitOfWork.Run(() =>
+        {
+            _noteStore.Upsert(note);
+            foreach (var card in note.Cards) _cardStore.Upsert(card);
+        });
     }
 
     /// <summary>Creates and persists a new note in the given deck, generating all its cards.</summary>
@@ -53,11 +59,13 @@ public class NoteService
 
         Note note = Note.Create(frontside, backside, type, notes);
         GenerateCards(note);
-        SaveNote(note);
-
-        // Create the deck row if needed, then link the note (and thereby all its cards).
-        _deckStore.EnsureDeck(deck);
-        _deckStore.AddNoteToDeck(deck.Id, note.Id);
+        _unitOfWork.Run(() =>
+        {
+            SaveNote(note);
+            // Create the deck row if needed, then link the note (and thereby all its cards).
+            _deckStore.EnsureDeck(deck);
+            _deckStore.AddNoteToDeck(deck.Id, note.Id);
+        });
 
         deck.AddNote(note);
 
@@ -81,10 +89,13 @@ public class NoteService
     {
         ArgumentNullException.ThrowIfNull(targetDeck);
 
-        _deckStore.EnsureDeck(targetDeck);
         Guid[] sourceDeckIds = _deckStore.ReadDeckIdsForNote(noteId).ToArray();
         Guid[] cardIds = _cardStore.ReadAllFromNote(noteId).Select(card => card.Id).ToArray();
-        _deckStore.AddNoteToDeck(targetDeck.Id, noteId);
+        _unitOfWork.Run(() =>
+        {
+            _deckStore.EnsureDeck(targetDeck);
+            _deckStore.AddNoteToDeck(targetDeck.Id, noteId);
+        });
 
         _eventQueue.Publish(new NoteMoved(noteId, cardIds, sourceDeckIds, targetDeck.Id));
     }
@@ -126,6 +137,21 @@ public class NoteService
     {
         ArgumentNullException.ThrowIfNull(sourceCard);
 
+        NoteUpdateResult result = _unitOfWork.Run(() => UpdateNoteAndCards(
+            sourceCard, frontside, backside, notes, type, deck, removeUnsupportedCards));
+        _eventQueue.Publish(new NoteEdited(result));
+        return result;
+    }
+
+    private NoteUpdateResult UpdateNoteAndCards(
+        Card sourceCard,
+        string frontside,
+        string backside,
+        string notes,
+        NoteType? type,
+        Deck? deck,
+        bool removeUnsupportedCards)
+    {
         Note note = _noteStore.Read(sourceCard.NoteId) ?? CreateNoteFromCard(sourceCard);
         note.Update(frontside, backside, notes, type);
         _noteStore.Upsert(note);
@@ -163,12 +189,10 @@ public class NoteService
                 updatedCards.Add(card);
         }
 
-        var result = new NoteUpdateResult(note, createdCards, removedCardIds)
+        return new NoteUpdateResult(note, createdCards, removedCardIds)
         {
             UpdatedCards = updatedCards.ToArray()
         };
-        _eventQueue.Publish(new NoteEdited(result));
-        return result;
     }
 
     /// <summary>Deletes cards whose template is no longer supported by the note type.</summary>
@@ -181,22 +205,25 @@ public class NoteService
             return;
 
         bool typeChanged = note.Type != type;
-        if (typeChanged)
-        {
-            note.ChangeType(type);
-            _noteStore.Upsert(note);
-        }
-
         var removedCardIds = new List<Guid>();
-        foreach (Card card in _cardStore.ReadAllFromNote(note.Id))
+        _unitOfWork.Run(() =>
         {
-            if (!note.SupportsTemplate(card.TemplateIdx))
+            if (typeChanged)
             {
-                note.RemoveCard(card.Id);
-                RemoveCardEverywhere(card.Id);
-                removedCardIds.Add(card.Id);
+                note.ChangeType(type);
+                _noteStore.Upsert(note);
             }
-        }
+
+            foreach (Card card in _cardStore.ReadAllFromNote(note.Id))
+            {
+                if (!note.SupportsTemplate(card.TemplateIdx))
+                {
+                    note.RemoveCard(card.Id);
+                    RemoveCardEverywhere(card.Id);
+                    removedCardIds.Add(card.Id);
+                }
+            }
+        });
 
         if (typeChanged || removedCardIds.Count > 0)
         {
@@ -232,9 +259,12 @@ public class NoteService
         if (!noteExists && cardIds.Length == 0)
             return;
 
-        foreach (Guid cardId in cardIds)
-            _cardStore.Delete(cardId);
-        _noteStore.Delete(id);
+        _unitOfWork.Run(() =>
+        {
+            foreach (Guid cardId in cardIds)
+                _cardStore.Delete(cardId);
+            _noteStore.Delete(id);
+        });
         _eventQueue.Publish(new NoteDeleted(id, cardIds));
     }
 

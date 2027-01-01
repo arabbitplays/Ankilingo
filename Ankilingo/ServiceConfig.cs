@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Ankilingo.Import;
+using Ankilingo.Models;
 using Ankilingo.Models.Accounts;
 using Ankilingo.Models.Cards;
 using Ankilingo.Models.Collections;
@@ -36,77 +37,24 @@ public static class ServiceConfig
 
         string dbPath = databasePath ?? GetDatabasePath();
 
-        services.AddSingleton<ICollectionStore>(_ =>
+        services.AddSingleton(_ =>
         {
-            var store = new CollectionStore(dbPath);
-            store.Initialize();
-            return store;
+            var database = new SqliteDatabase(dbPath);
+            database.Initialize();
+            return database;
         });
-
-        services.AddSingleton<IAccountStore>(_ =>
-        {
-            var store = new AccountStore(dbPath);
-            store.Initialize();
-            return store;
-        });
-
-        services.AddSingleton<ICardContentStore>(_ =>
-        {
-            var store = new CardStore(dbPath);
-            store.Initialize();
-            return store;
-        });
-
-        services.AddSingleton<ICardProgressStore>(_ =>
-        {
-            var store = new CardProgressStore(dbPath);
-            store.Initialize();
-            return store;
-        });
-
+        services.AddSingleton<IUnitOfWork>(provider => provider.GetRequiredService<SqliteDatabase>());
+        services.AddSingleton<ICollectionStore, CollectionStore>();
+        services.AddSingleton<IAccountStore, AccountStore>();
+        services.AddSingleton<ICardContentStore, CardStore>();
+        services.AddSingleton<ICardProgressStore, CardProgressStore>();
         services.AddScoped<ICardStore, AccountCardStore>();
-
-        services.AddSingleton<INoteStore>(_ =>
-        {
-            var store = new NoteStore(dbPath);
-            store.Initialize();
-            return store;
-        });
-
-        services.AddSingleton<IDeckStore>(_ =>
-        {
-            var store = new DeckStore(dbPath);
-            store.Initialize();
-            return store;
-        });
-
-        services.AddSingleton<IAnkiIdStore>(_ =>
-        {
-            var store = new AnkiIdStore(dbPath);
-            store.Initialize();
-            return store;
-        });
-
-        services.AddSingleton<IMutedHelperStore>(_ =>
-        {
-            var store = new HelperStore(dbPath);
-            store.Initialize();
-            return store;
-        });
-
-        services.AddSingleton<IQuestStore>(_ =>
-        {
-            var store = new QuestStore(dbPath);
-            store.Initialize();
-            return store;
-        });
-
-        services.AddSingleton<IHighscoreStore>(_ =>
-        {
-            var store = new HighscoreStore(dbPath);
-            store.Initialize();
-            return store;
-        });
+        services.AddSingleton<INoteStore, NoteStore>();
+        services.AddSingleton<IDeckStore, DeckStore>();
+        services.AddSingleton<IAnkiIdStore, AnkiIdStore>();
+        services.AddSingleton<IMutedHelperStore, HelperStore>();
+        services.AddSingleton<IQuestStore, QuestStore>();
+        services.AddSingleton<IHighscoreStore, HighscoreStore>();
 
         AddApplicationServices(
             services,

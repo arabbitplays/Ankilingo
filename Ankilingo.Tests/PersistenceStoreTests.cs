@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using Ankilingo.Import;
+using Ankilingo.Models;
 using Ankilingo.Models.Accounts;
 using Ankilingo.Models.Cards;
 using Ankilingo.Models.Collections;
@@ -21,6 +22,7 @@ namespace Ankilingo.Tests;
 public class PersistenceStoreTests
 {
     private string _dbPath = null!;
+    private SqliteDatabase _database = null!;
     private CollectionStore _collectionStore = null!;
     private CardStore _cardContentStore = null!;
     private CardProgressStore _cardProgressStore = null!;
@@ -39,27 +41,19 @@ public class PersistenceStoreTests
     public void SetUp()
     {
         _dbPath = Path.Combine(Path.GetTempPath(), $"ankilingo-{Guid.NewGuid():N}.db");
-        _collectionStore = new CollectionStore(_dbPath);
-        _cardContentStore = new CardStore(_dbPath);
-        _cardProgressStore = new CardProgressStore(_dbPath);
-        _noteStore = new NoteStore(_dbPath);
-        _deckStore = new DeckStore(_dbPath);
-        _ankiIdStore = new AnkiIdStore(_dbPath);
-        _accountStore = new AccountStore(_dbPath);
-        _helperStore = new HelperStore(_dbPath);
-        _questStore = new QuestStore(_dbPath);
-        _highscoreStore = new HighscoreStore(_dbPath);
+        _database = new SqliteDatabase(_dbPath);
+        _database.Initialize();
+        _collectionStore = new CollectionStore(_database);
+        _cardContentStore = new CardStore(_database);
+        _cardProgressStore = new CardProgressStore(_database);
+        _noteStore = new NoteStore(_database);
+        _deckStore = new DeckStore(_database);
+        _ankiIdStore = new AnkiIdStore(_database);
+        _accountStore = new AccountStore(_database);
+        _helperStore = new HelperStore(_database);
+        _questStore = new QuestStore(_database);
+        _highscoreStore = new HighscoreStore(_database);
 
-        _collectionStore.Initialize();
-        _accountStore.Initialize();
-        _cardContentStore.Initialize();
-        _cardProgressStore.Initialize();
-        _noteStore.Initialize();
-        _deckStore.Initialize();
-        _ankiIdStore.Initialize();
-        _helperStore.Initialize();
-        _questStore.Initialize();
-        _highscoreStore.Initialize();
         _collectionStore.Upsert(new Collection());
 
         // Card reads and writes go through the account-scoped store, as in the app.
@@ -70,7 +64,7 @@ public class PersistenceStoreTests
     }
 
     private AccountCardStore CreateAccountCardStore(AccountContext accountContext) =>
-        new(_cardContentStore, _cardProgressStore, accountContext);
+        new(_cardContentStore, _cardProgressStore, accountContext, _database);
 
     [TearDown]
     public void TearDown()
@@ -521,7 +515,7 @@ public class PersistenceStoreTests
         _cardStore.Upsert(second);
 
         var service = new NoteService(
-            _noteStore, _cardStore, _deckStore, new EventMessageQueue(), CreateCollectionService());
+            _noteStore, _cardStore, _deckStore, new EventMessageQueue(), CreateCollectionService(), _database);
         service.UpdateNote(first, "New front", "New back", "New notes");
 
         Assert.That(_cardStore.ReadAllFromNote(note.Id), Has.Count.EqualTo(2));
@@ -663,7 +657,7 @@ public class PersistenceStoreTests
     }
 
     private ImportCommitter CreateImportCommitter(ICardStore cardStore) =>
-        new(new AnkiIdMapper(_ankiIdStore), _deckStore, _noteStore, cardStore, new EventMessageQueue());
+        new(new AnkiIdMapper(_ankiIdStore), _deckStore, _noteStore, cardStore, new EventMessageQueue(), _database);
 
     private CollectionService CreateCollectionService() =>
         new(_deckStore, _cardStore, _noteStore, _collectionStore, new EventMessageQueue());
@@ -678,6 +672,43 @@ public class PersistenceStoreTests
         note.AddCard(card);
         deck.AddNote(note);
         return new ImportResult([deck], [note], [card], 1, 1, 0, 0, 1, 1);
+    }
+
+    [Test]
+    public void UnitOfWork_RollsBackEveryWriteWhenTheWorkFails()
+    {
+        Note first = Note.Create("First", "Back");
+        Note second = Note.Create("Second", "Back");
+
+        Assert.Throws<InvalidOperationException>(() => _database.Run(() =>
+        {
+            _noteStore.Upsert(first);
+            _database.Run(() => _noteStore.Upsert(second));
+            throw new InvalidOperationException("Fail after writing.");
+        }));
+
+        Assert.That(_noteStore.Read(first.Id), Is.Null);
+        Assert.That(_noteStore.Read(second.Id), Is.Null);
+    }
+
+    [Test]
+    public void UnitOfWork_CommitsNestedWorkAndSeesItsOwnWrites()
+    {
+        Note note = Note.Create("Front", "Back");
+        Deck deck = Deck.Create("Languages");
+        IUnitOfWork unitOfWork = _database;
+
+        Note? readInside = unitOfWork.Run(() =>
+        {
+            _noteStore.Upsert(note);
+            _deckStore.EnsureDeck(deck);
+            _deckStore.AddNoteToDeck(deck.Id, note.Id);
+            return _noteStore.Read(note.Id);
+        });
+
+        Assert.That(readInside, Is.Not.Null);
+        Assert.That(_noteStore.Read(note.Id), Is.Not.Null);
+        Assert.That(_deckStore.ReadNoteIdsForDeck(deck.Id), Is.EqualTo(new[] { note.Id }));
     }
 
     private static Card CreateCard(DateTimeOffset dueUtc) =>

@@ -1,50 +1,21 @@
 using System;
 using System.Collections.Generic;
 using Ankilingo.Models.Helpers;
-using Microsoft.Data.Sqlite;
 
 namespace Ankilingo.Persistence;
 
 public sealed class HelperStore : IMutedHelperStore
 {
-    private readonly string _connectionString;
+    private readonly SqliteDatabase _database;
 
-    public HelperStore(string dbPath)
+    public HelperStore(SqliteDatabase database)
     {
-        var builder = new SqliteConnectionStringBuilder
-        {
-            DataSource = dbPath,
-            Mode = SqliteOpenMode.ReadWriteCreate,
-            ForeignKeys = true,
-            Pooling = true
-        };
-        _connectionString = builder.ToString();
-    }
-
-    public void Initialize()
-    {
-        using var conn = new SqliteConnection(_connectionString);
-        conn.Open();
-
-        using var cmd = conn.CreateCommand();
-        cmd.CommandText = """
-                          PRAGMA journal_mode = WAL;
-                          PRAGMA synchronous = NORMAL;
-                          PRAGMA busy_timeout = 5000;
-                          CREATE TABLE IF NOT EXISTS MutedHelpers (
-                              AccountId TEXT NOT NULL,
-                              HelperId TEXT NOT NULL,
-                              PRIMARY KEY (AccountId, HelperId),
-                              FOREIGN KEY (AccountId) REFERENCES Accounts(Id) ON DELETE CASCADE
-                          );
-                          """;
-        cmd.ExecuteNonQuery();
+        _database = database ?? throw new ArgumentNullException(nameof(database));
     }
 
     public IReadOnlySet<string> ReadMutedHelpers(Guid accountId)
     {
-        using var conn = new SqliteConnection(_connectionString);
-        conn.Open();
+        using SqliteSession conn = _database.Open();
 
         using var cmd = conn.CreateCommand();
         cmd.CommandText = "SELECT HelperId FROM MutedHelpers WHERE AccountId = $accountId;";
@@ -62,8 +33,7 @@ public sealed class HelperStore : IMutedHelperStore
 
     public bool IsMuted(Guid accountId, string helperId)
     {
-        using var conn = new SqliteConnection(_connectionString);
-        conn.Open();
+        using SqliteSession conn = _database.Open();
 
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
@@ -79,8 +49,7 @@ public sealed class HelperStore : IMutedHelperStore
 
     public void AddMutedHelper(Guid accountId, string helperId)
     {
-        using var conn = new SqliteConnection(_connectionString);
-        conn.Open();
+        using SqliteSession conn = _database.Open();
 
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """

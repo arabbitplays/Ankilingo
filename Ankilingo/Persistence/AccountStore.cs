@@ -9,52 +9,16 @@ namespace Ankilingo.Persistence;
 
 public sealed class AccountStore : IAccountStore
 {
-    private readonly string _connectionString;
+    private readonly SqliteDatabase _database;
 
-    public AccountStore(string dbPath)
+    public AccountStore(SqliteDatabase database)
     {
-        var builder = new SqliteConnectionStringBuilder
-        {
-            DataSource = dbPath,
-            Mode = SqliteOpenMode.ReadWriteCreate,
-            ForeignKeys = true,
-            Pooling = true
-        };
-        _connectionString = builder.ToString();
-    }
-
-    public void Initialize()
-    {
-        using var conn = new SqliteConnection(_connectionString);
-        conn.Open();
-
-        using var cmd = conn.CreateCommand();
-        cmd.CommandText = """
-                          PRAGMA journal_mode = WAL;
-                          PRAGMA synchronous = NORMAL;
-                          PRAGMA busy_timeout = 5000;
-                          CREATE TABLE IF NOT EXISTS Accounts (
-                              Id TEXT PRIMARY KEY,
-                              Name TEXT NOT NULL,
-                              StreakStart TEXT NOT NULL,
-                              StreakLength INTEGER NOT NULL,
-                              Coins INTEGER NOT NULL,
-                              StreakFreezes INTEGER NOT NULL,
-                              FreezeDays TEXT NOT NULL DEFAULT '',
-                              OwnedAssets TEXT NOT NULL DEFAULT 'WhiteCat',
-                              SelectedHelperSkin TEXT NOT NULL DEFAULT 'WhiteCat',
-                              SelectedHelperAccessory TEXT NOT NULL DEFAULT '',
-                              Xp INTEGER NOT NULL DEFAULT 0,
-                              DoubleXpUntil TEXT NOT NULL DEFAULT ''
-                          );
-                          """;
-        cmd.ExecuteNonQuery();
+        _database = database ?? throw new ArgumentNullException(nameof(database));
     }
 
     public Account? Read(Guid id)
     {
-        using var conn = new SqliteConnection(_connectionString);
-        conn.Open();
+        using SqliteSession conn = _database.Open();
 
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
@@ -71,8 +35,7 @@ public sealed class AccountStore : IAccountStore
 
     public Account[] ReadAll()
     {
-        using var conn = new SqliteConnection(_connectionString);
-        conn.Open();
+        using SqliteSession conn = _database.Open();
 
         using var cmd = conn.CreateCommand();
         cmd.CommandText =
@@ -94,8 +57,7 @@ public sealed class AccountStore : IAccountStore
 
     public void Upsert(Account account)
     {
-        using var conn = new SqliteConnection(_connectionString);
-        conn.Open();
+        using SqliteSession conn = _database.Open();
 
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
@@ -133,8 +95,7 @@ public sealed class AccountStore : IAccountStore
 
     public void Delete(Guid id)
     {
-        using var conn = new SqliteConnection(_connectionString);
-        conn.Open();
+        using SqliteSession conn = _database.Open();
 
         using var cmd = conn.CreateCommand();
         cmd.CommandText = "DELETE FROM Accounts WHERE Id = $id;";

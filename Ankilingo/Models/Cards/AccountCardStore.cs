@@ -16,15 +16,18 @@ public sealed class AccountCardStore : ICardStore
     private readonly AccountContext _account;
     private readonly ICardContentStore _contentStore;
     private readonly ICardProgressStore _progressStore;
+    private readonly IUnitOfWork _unitOfWork;
 
     public AccountCardStore(
         ICardContentStore contentStore,
         ICardProgressStore progressStore,
-        AccountContext account)
+        AccountContext account,
+        IUnitOfWork unitOfWork)
     {
         _contentStore = contentStore ?? throw new ArgumentNullException(nameof(contentStore));
         _progressStore = progressStore ?? throw new ArgumentNullException(nameof(progressStore));
         _account = account ?? throw new ArgumentNullException(nameof(account));
+        _unitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
     }
 
     public Card? Read(Guid id)
@@ -49,15 +52,21 @@ public sealed class AccountCardStore : ICardStore
     public void Upsert(Card card)
     {
         ArgumentNullException.ThrowIfNull(card);
-        _contentStore.Upsert(card);
-        _progressStore.Upsert(CardProgress.FromCard(card, _account.AccountId));
+        _unitOfWork.Run(() =>
+        {
+            _contentStore.Upsert(card);
+            _progressStore.Upsert(CardProgress.FromCard(card, _account.AccountId));
+        });
     }
 
     /// <summary>Deletes the card for every account; other accounts' progress goes with it.</summary>
     public void Delete(Guid id)
     {
-        _progressStore.Delete(id, _account.AccountId);
-        _contentStore.Delete(id);
+        _unitOfWork.Run(() =>
+        {
+            _progressStore.Delete(id, _account.AccountId);
+            _contentStore.Delete(id);
+        });
     }
 
     private IReadOnlyList<Card> WithProgress(IReadOnlyList<Card> cards) =>

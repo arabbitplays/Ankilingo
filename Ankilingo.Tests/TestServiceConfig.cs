@@ -1,4 +1,5 @@
 using Ankilingo.Import;
+using Ankilingo.Models;
 using Ankilingo.Models.Accounts;
 using Ankilingo.Models.Cards;
 using Ankilingo.Models.Collections;
@@ -30,13 +31,13 @@ internal static class TestServiceConfig
     public static NoteService CreateNoteService(InMemoryStores stores, EventMessageQueue? eventQueue = null)
     {
         eventQueue ??= new EventMessageQueue();
-        return new NoteService(stores, stores, stores, eventQueue, CreateCollectionService(stores, eventQueue));
+        return new NoteService(stores, stores, stores, eventQueue, CreateCollectionService(stores, eventQueue), stores);
     }
 
     public static DeckService CreateDeckService(InMemoryStores stores, EventMessageQueue? eventQueue = null)
     {
         eventQueue ??= new EventMessageQueue();
-        return new DeckService(stores, stores, stores, eventQueue, CreateCollectionService(stores, eventQueue));
+        return new DeckService(stores, stores, stores, eventQueue, CreateCollectionService(stores, eventQueue), stores);
     }
 
     public static AnkiImporter CreateImporter(
@@ -48,7 +49,7 @@ internal static class TestServiceConfig
         return new AnkiImporter(
             new AnkiImportLoader(),
             new AnkiImportMapper(new ProgressService(), idMapper),
-            new ImportCommitter(idMapper, stores, stores, stores, eventQueue ?? new EventMessageQueue()),
+            new ImportCommitter(idMapper, stores, stores, stores, eventQueue ?? new EventMessageQueue(), stores),
             idMapper);
     }
 
@@ -134,6 +135,7 @@ internal static class TestServiceConfig
         services.AddSingleton<IQuestStore>(provider => provider.GetRequiredService<InMemoryStores>());
         services.AddSingleton<IHighscoreStore>(provider => provider.GetRequiredService<InMemoryStores>());
         services.AddSingleton<ICollectionStore>(provider => provider.GetRequiredService<InMemoryStores>());
+        services.AddSingleton<IUnitOfWork>(provider => provider.GetRequiredService<InMemoryStores>());
 
         ServiceConfig.AddApplicationServices(
             services,

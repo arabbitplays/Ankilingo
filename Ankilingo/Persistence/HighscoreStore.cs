@@ -1,52 +1,20 @@
 using System;
 using Ankilingo.Models.Highscores;
-using Microsoft.Data.Sqlite;
 
 namespace Ankilingo.Persistence;
 
 public sealed class HighscoreStore : IHighscoreStore
 {
-    private readonly string _connectionString;
+    private readonly SqliteDatabase _database;
 
-    public HighscoreStore(string dbPath)
+    public HighscoreStore(SqliteDatabase database)
     {
-        var builder = new SqliteConnectionStringBuilder
-        {
-            DataSource = dbPath,
-            Mode = SqliteOpenMode.ReadWriteCreate,
-            ForeignKeys = true,
-            Pooling = true
-        };
-        _connectionString = builder.ToString();
-    }
-
-    public void Initialize()
-    {
-        using var conn = new SqliteConnection(_connectionString);
-        conn.Open();
-
-        using var cmd = conn.CreateCommand();
-        cmd.CommandText = """
-                          PRAGMA journal_mode = WAL;
-                          PRAGMA synchronous = NORMAL;
-                          PRAGMA busy_timeout = 5000;
-                          CREATE TABLE IF NOT EXISTS Highscores (
-                              AccountId TEXT NOT NULL,
-                              CollectionId TEXT NOT NULL,
-                              GameId TEXT NOT NULL,
-                              Highscore INTEGER NOT NULL DEFAULT 0,
-                              PRIMARY KEY (AccountId, CollectionId, GameId),
-                              FOREIGN KEY (AccountId) REFERENCES Accounts(Id) ON DELETE CASCADE,
-                              FOREIGN KEY (CollectionId) REFERENCES Collections(Id) ON DELETE CASCADE
-                          );
-                          """;
-        cmd.ExecuteNonQuery();
+        _database = database ?? throw new ArgumentNullException(nameof(database));
     }
 
     public int Read(Guid accountId, Guid collectionId, string gameId)
     {
-        using var conn = new SqliteConnection(_connectionString);
-        conn.Open();
+        using SqliteSession conn = _database.Open();
 
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
@@ -73,8 +41,7 @@ public sealed class HighscoreStore : IHighscoreStore
         if (highscore < 0)
             throw new ArgumentOutOfRangeException(nameof(highscore), highscore, "Highscore cannot be negative.");
 
-        using var conn = new SqliteConnection(_connectionString);
-        conn.Open();
+        using SqliteSession conn = _database.Open();
 
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """

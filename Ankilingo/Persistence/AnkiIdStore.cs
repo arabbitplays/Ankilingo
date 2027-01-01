@@ -1,48 +1,21 @@
 using System;
 using System.Collections.Generic;
 using Ankilingo.Import;
-using Microsoft.Data.Sqlite;
 
 namespace Ankilingo.Persistence;
 
 public sealed class AnkiIdStore : IAnkiIdStore
 {
-    private readonly string _connectionString;
+    private readonly SqliteDatabase _database;
 
-    public AnkiIdStore(string dbPath)
+    public AnkiIdStore(SqliteDatabase database)
     {
-        var builder = new SqliteConnectionStringBuilder
-        {
-            DataSource = dbPath,
-            Mode = SqliteOpenMode.ReadWriteCreate,
-            ForeignKeys = true,
-            Pooling = true
-        };
-        _connectionString = builder.ToString();
-    }
-
-    public void Initialize()
-    {
-        using var conn = new SqliteConnection(_connectionString);
-        conn.Open();
-
-        using var cmd = conn.CreateCommand();
-        cmd.CommandText = """
-                          PRAGMA journal_mode = WAL;
-                          PRAGMA synchronous = NORMAL;
-                          PRAGMA busy_timeout = 5000;
-                          CREATE TABLE IF NOT EXISTS AnkiIds (
-                              AnkiId TEXT PRIMARY KEY,
-                              Guid TEXT NOT NULL
-                          );
-                          """;
-        cmd.ExecuteNonQuery();
+        _database = database ?? throw new ArgumentNullException(nameof(database));
     }
 
     public Dictionary<string, Guid> ReadAll()
     {
-        using var conn = new SqliteConnection(_connectionString);
-        conn.Open();
+        using SqliteSession conn = _database.Open();
 
         using var cmd = conn.CreateCommand();
         cmd.CommandText = "SELECT AnkiId, Guid FROM AnkiIds;";
@@ -59,8 +32,7 @@ public sealed class AnkiIdStore : IAnkiIdStore
 
     public void Add(string ankiId, Guid guid)
     {
-        using var conn = new SqliteConnection(_connectionString);
-        conn.Open();
+        using SqliteSession conn = _database.Open();
 
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """

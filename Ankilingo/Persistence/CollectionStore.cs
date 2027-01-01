@@ -1,48 +1,21 @@
 using System;
 using System.Collections.Generic;
 using Ankilingo.Models.Collections;
-using Microsoft.Data.Sqlite;
 
 namespace Ankilingo.Persistence;
 
 public sealed class CollectionStore : ICollectionStore
 {
-    private readonly string _connectionString;
+    private readonly SqliteDatabase _database;
 
-    public CollectionStore(string dbPath)
+    public CollectionStore(SqliteDatabase database)
     {
-        var builder = new SqliteConnectionStringBuilder
-        {
-            DataSource = dbPath,
-            Mode = SqliteOpenMode.ReadWriteCreate,
-            ForeignKeys = true,
-            Pooling = true
-        };
-        _connectionString = builder.ToString();
-    }
-
-    public void Initialize()
-    {
-        using var conn = new SqliteConnection(_connectionString);
-        conn.Open();
-
-        using var cmd = conn.CreateCommand();
-        cmd.CommandText = """
-                          PRAGMA journal_mode = WAL;
-                          PRAGMA synchronous = NORMAL;
-                          PRAGMA busy_timeout = 5000;
-                          CREATE TABLE IF NOT EXISTS Collections (
-                              Id TEXT PRIMARY KEY,
-                              Name TEXT NOT NULL
-                          );
-                          """;
-        cmd.ExecuteNonQuery();
+        _database = database ?? throw new ArgumentNullException(nameof(database));
     }
 
     public Collection? Read(Guid id)
     {
-        using var conn = new SqliteConnection(_connectionString);
-        conn.Open();
+        using SqliteSession conn = _database.Open();
 
         using var cmd = conn.CreateCommand();
         cmd.CommandText = "SELECT Id, Name FROM Collections WHERE Id = $id;";
@@ -56,8 +29,7 @@ public sealed class CollectionStore : ICollectionStore
 
     public Collection[] ReadAll()
     {
-        using var conn = new SqliteConnection(_connectionString);
-        conn.Open();
+        using SqliteSession conn = _database.Open();
 
         using var cmd = conn.CreateCommand();
         cmd.CommandText = "SELECT Id, Name FROM Collections;";
@@ -76,8 +48,7 @@ public sealed class CollectionStore : ICollectionStore
     {
         ArgumentNullException.ThrowIfNull(collection);
 
-        using var conn = new SqliteConnection(_connectionString);
-        conn.Open();
+        using SqliteSession conn = _database.Open();
 
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
@@ -93,8 +64,7 @@ public sealed class CollectionStore : ICollectionStore
 
     public void Delete(Guid id)
     {
-        using var conn = new SqliteConnection(_connectionString);
-        conn.Open();
+        using SqliteSession conn = _database.Open();
 
         using var cmd = conn.CreateCommand();
         cmd.CommandText = "DELETE FROM Collections WHERE Id = $id;";

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Ankilingo.Import;
+using Ankilingo.Models;
 using Ankilingo.Models.Accounts;
 using Ankilingo.Models.Cards;
 using Ankilingo.Models.Collections;
@@ -12,7 +13,7 @@ using Ankilingo.Models.Quests;
 
 namespace Ankilingo.Tests;
 
-internal sealed class InMemoryStores : ICardStore, INoteStore, IDeckStore, IAnkiIdStore, IAccountStore, IMutedHelperStore, IQuestStore, IHighscoreStore, ICollectionStore
+internal sealed class InMemoryStores : ICardStore, INoteStore, IDeckStore, IAnkiIdStore, IAccountStore, IMutedHelperStore, IQuestStore, IHighscoreStore, ICollectionStore, IUnitOfWork
 {
     public Dictionary<Guid, Card> Cards { get; } = new();
     public Dictionary<Guid, Note> Notes { get; } = new();
@@ -173,6 +174,9 @@ internal sealed class InMemoryStores : ICardStore, INoteStore, IDeckStore, IAnki
 
     void IHighscoreStore.Upsert(Guid accountId, Guid collectionId, string gameId, int highscore) =>
         Highscores[(accountId, collectionId, gameId)] = highscore;
+
+    // In memory there is nothing to roll back: run the work directly.
+    void IUnitOfWork.Run(Action work) => work();
 
     public AnkiImporter CreateImporter() => TestServiceConfig.CreateImporter(this);
 }

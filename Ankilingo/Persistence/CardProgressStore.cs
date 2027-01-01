@@ -8,53 +8,16 @@ namespace Ankilingo.Persistence;
 
 public sealed class CardProgressStore : ICardProgressStore
 {
-    private const string CreateTableSql = """
-                                           CREATE TABLE IF NOT EXISTS CardProgress (
-                                               CardId TEXT NOT NULL,
-                                               AccountId TEXT NOT NULL,
-                                               ProgressState INTEGER NOT NULL,
-                                               ProgressLevel INTEGER NOT NULL,
-                                               DueUtc TEXT NOT NULL,
-                                               Lapses INTEGER NOT NULL DEFAULT 0,
-                                               PRIMARY KEY (CardId, AccountId),
-                                               FOREIGN KEY (CardId) REFERENCES Cards(Id) ON DELETE CASCADE,
-                                               FOREIGN KEY (AccountId) REFERENCES Accounts(Id) ON DELETE CASCADE
-                                           );
-                                           """;
+    private readonly SqliteDatabase _database;
 
-    private readonly string _connectionString;
-
-    public CardProgressStore(string dbPath)
+    public CardProgressStore(SqliteDatabase database)
     {
-        var builder = new SqliteConnectionStringBuilder
-        {
-            DataSource = dbPath,
-            Mode = SqliteOpenMode.ReadWriteCreate,
-            ForeignKeys = true,
-            Pooling = true
-        };
-        _connectionString = builder.ToString();
-    }
-
-    public void Initialize()
-    {
-        using var conn = new SqliteConnection(_connectionString);
-        conn.Open();
-
-        using var cmd = conn.CreateCommand();
-        cmd.CommandText = $"""
-                           PRAGMA journal_mode = WAL;
-                           PRAGMA synchronous = NORMAL;
-                           PRAGMA busy_timeout = 5000;
-                           {CreateTableSql}
-                           """;
-        cmd.ExecuteNonQuery();
+        _database = database ?? throw new ArgumentNullException(nameof(database));
     }
 
     public CardProgress? Read(Guid cardId, Guid accountId)
     {
-        using var conn = new SqliteConnection(_connectionString);
-        conn.Open();
+        using SqliteSession conn = _database.Open();
 
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
@@ -71,8 +34,7 @@ public sealed class CardProgressStore : ICardProgressStore
 
     public IReadOnlyList<CardProgress> ReadAll(Guid accountId)
     {
-        using var conn = new SqliteConnection(_connectionString);
-        conn.Open();
+        using SqliteSession conn = _database.Open();
 
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
@@ -90,8 +52,7 @@ public sealed class CardProgressStore : ICardProgressStore
         if (cardIds.Count == 0)
             return [];
 
-        using var conn = new SqliteConnection(_connectionString);
-        conn.Open();
+        using SqliteSession conn = _database.Open();
 
         using var cmd = conn.CreateCommand();
         var parameterNames = new List<string>(cardIds.Count);
@@ -123,8 +84,7 @@ public sealed class CardProgressStore : ICardProgressStore
         if (progress.Lapses < 0)
             throw new ArgumentOutOfRangeException(nameof(progress), progress.Lapses, "Lapses cannot be negative.");
 
-        using var conn = new SqliteConnection(_connectionString);
-        conn.Open();
+        using SqliteSession conn = _database.Open();
 
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
@@ -148,8 +108,7 @@ public sealed class CardProgressStore : ICardProgressStore
 
     public void Delete(Guid cardId, Guid accountId)
     {
-        using var conn = new SqliteConnection(_connectionString);
-        conn.Open();
+        using SqliteSession conn = _database.Open();
 
         using var cmd = conn.CreateCommand();
         cmd.CommandText = "DELETE FROM CardProgress WHERE CardId = $cardId AND AccountId = $accountId;";
