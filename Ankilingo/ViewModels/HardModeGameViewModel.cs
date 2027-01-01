@@ -1,8 +1,8 @@
 using System;
+using System.Collections.Generic;
 using Ankilingo.Models.cards;
 using Ankilingo.Models.hard;
 using Ankilingo.Models.helper;
-using Ankilingo.Models.notes;
 using Ankilingo.Services.Helper;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -16,7 +16,6 @@ public partial class HardModeGameViewModel : ViewModelBase
     private readonly Action<Card>? _editNote;
     private readonly Action<Card>? _deleteNote;
     private readonly HelperService? _helperService;
-    private HardModePrompt? _currentPrompt;
     private bool _finished;
     private bool _halfwayHelperShown;
 
@@ -79,15 +78,15 @@ public partial class HardModeGameViewModel : ViewModelBase
     [RelayCommand]
     private void EditNote()
     {
-        if (_currentPrompt is not null)
-            _editNote?.Invoke(_currentPrompt.Card);
+        if (_runner?.CurrentPrompt is { } prompt)
+            _editNote?.Invoke(prompt.Card);
     }
 
     [RelayCommand]
     private void DeleteNote()
     {
-        if (_currentPrompt is not null)
-            _deleteNote?.Invoke(_currentPrompt.Card);
+        if (_runner?.CurrentPrompt is { } prompt)
+            _deleteNote?.Invoke(prompt.Card);
     }
 
     [RelayCommand]
@@ -99,41 +98,44 @@ public partial class HardModeGameViewModel : ViewModelBase
     [RelayCommand]
     private void GoBack() => Finish();
 
-    public void ApplyNoteUpdate(Note note)
+    /// <summary>
+    ///     Re-reads the current card from the runner after it has been synchronized.
+    ///     This is the only hook a game view needs for background persistence changes.
+    /// </summary>
+    public void RefreshCurrentCard(bool isActive = true)
     {
-        _runner?.UpdateCardsForNote(note);
-        if (_currentPrompt?.Card.NoteId != note.Id)
+        if (_runner is null)
             return;
 
-        Frontside = _currentPrompt.Card.Frontside;
-        Backside = _currentPrompt.Card.Backside;
-        Notes = _currentPrompt.Card.Notes;
-    }
-
-    public void RemoveNote(Guid noteId)
-    {
-        _runner?.RemoveNote(noteId);
-        if (_currentPrompt?.Card.NoteId != noteId)
-            return;
-
-        _currentPrompt = null;
-        if (_runner is null || _runner.IsFinished())
+        if (_runner.IsFinished())
         {
-            Finish();
+            UpdateProgress();
+            if (isActive)
+                Finish();
             return;
         }
 
-        LoadNextCard();
+        if (_runner.CurrentPrompt is not { } prompt)
+        {
+            LoadNextCard(isActive);
+            return;
+        }
+
+        Frontside = prompt.Card.Frontside;
+        Backside = prompt.Card.Backside;
+        Notes = prompt.Card.Notes;
+        JobDescription = prompt.JobDescription;
+        UpdateProgress();
     }
 
     public void Answer(HardModeAnswer answer)
     {
-        if (_runner is null || _currentPrompt is null || !IsAnswerVisible || _finished)
+        if (_runner?.CurrentPrompt is not { } prompt || !IsAnswerVisible || _finished)
         {
             return;
         }
 
-        _runner.AnswerCard(_currentPrompt, answer);
+        _runner.AnswerCard(prompt, answer);
         UpdateProgress();
 
         if (_runner.IsFinished())
@@ -162,7 +164,7 @@ public partial class HardModeGameViewModel : ViewModelBase
         _helperService.Show(HelperIds.LessonHalfway);
     }
 
-    private void LoadNextCard()
+    private void LoadNextCard(bool isActive = true)
     {
         if (_runner is null)
         {
@@ -171,18 +173,20 @@ public partial class HardModeGameViewModel : ViewModelBase
 
         try
         {
-            _currentPrompt = _runner.PickNewCard();
+            _runner.PickNewCard();
         }
         catch (InvalidOperationException)
         {
-            Finish();
+            if (isActive)
+                Finish();
             return;
         }
 
-        Frontside = _currentPrompt.Card.Frontside;
-        Backside = _currentPrompt.Card.Backside;
-        Notes = _currentPrompt.Card.Notes;
-        JobDescription = _currentPrompt.JobDescription;
+        HardModePrompt prompt = _runner.CurrentPrompt!;
+        Frontside = prompt.Card.Frontside;
+        Backside = prompt.Card.Backside;
+        Notes = prompt.Card.Notes;
+        JobDescription = prompt.JobDescription;
         IsAnswerVisible = false;
         UpdateProgress();
     }

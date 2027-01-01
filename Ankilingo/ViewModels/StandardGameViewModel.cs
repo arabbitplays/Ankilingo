@@ -18,14 +18,14 @@ public sealed record AnswerOption(string Label, TimeSpan Interval, IRelayCommand
 public partial class StandardGameViewModel : ViewModelBase
 {
     private const string HalfwayHelperId = "lesson_halfway";
-    private readonly SessionRunner? _runner;
+    private readonly StandardModeRunner? _runner;
     private readonly Action? _onFinished;
     private readonly bool _debugMode;
     private readonly HelperService? _helperService;
     private readonly Action<Card>? _editNote;
     private readonly Action<Card>? _deleteNote;
-    private Card? _currentCard;
     private bool _halfwayHelperShown;
+    private bool _finished;
 
     public StandardGameViewModel()
     {
@@ -34,7 +34,7 @@ public partial class StandardGameViewModel : ViewModelBase
     }
 
     public StandardGameViewModel(
-        SessionRunner runner,
+        StandardModeRunner runner,
         Action onFinished,
         ProgramOptions? options = null,
         HelperService? helperService = null,
@@ -102,26 +102,26 @@ public partial class StandardGameViewModel : ViewModelBase
     [RelayCommand]
     private void EditNote()
     {
-        if (_currentCard is not null)
-            _editNote?.Invoke(_currentCard);
+        if (_runner?.CurrentCard is { } card)
+            _editNote?.Invoke(card);
     }
 
     [RelayCommand]
     private void DeleteNote()
     {
-        if (_currentCard is not null)
-            _deleteNote?.Invoke(_currentCard);
+        if (_runner?.CurrentCard is { } card)
+            _deleteNote?.Invoke(card);
     }
 
     [RelayCommand]
     public void Answer(ProgressUpdate update)
     {
-        if (_runner is null || _currentCard is null || !IsAnswerVisible)
+        if (_runner?.CurrentCard is not { } currentCard || !IsAnswerVisible)
         {
             return;
         }
 
-        _runner.AnswerCard(_currentCard, update);
+        _runner.AnswerCard(currentCard, update);
         UpdateProgress();
         UpdateQueueStatus();
 
@@ -155,48 +155,58 @@ public partial class StandardGameViewModel : ViewModelBase
     [RelayCommand]
     private void GoBack() => Finish();
 
-    public void ApplyNoteUpdate(Note note)
+    /// <summary>
+    ///     Re-reads the current card from the runner after it has been synchronized.
+    ///     This is the only hook a game view needs for background persistence changes.
+    /// </summary>
+    public void RefreshCurrentCard(bool isActive = true)
     {
-        _runner?.UpdateCardsForNote(note);
-        if (_currentCard?.NoteId != note.Id)
+        if (_runner is null)
             return;
 
-        Frontside = _currentCard.Frontside;
-        Backside = _currentCard.Backside;
-        Notes = _currentCard.Notes;
-    }
-
-    public void RemoveNote(Guid noteId)
-    {
-        _runner?.RemoveNote(noteId);
-        if (_currentCard?.NoteId != noteId)
-            return;
-
-        _currentCard = null;
-        if (_runner is null || _runner.IsFinished())
+        if (_runner.IsFinished())
         {
-            Finish();
+            UpdateProgress();
+            UpdateQueueStatus();
+            if (isActive)
+                Finish();
             return;
         }
 
-        LoadNextCard();
+        if (_runner.CurrentCard is not { } current)
+        {
+            LoadNextCard(isActive);
+            return;
+        }
+
+        Frontside = current.Frontside;
+        Backside = current.Backside;
+        Notes = current.Notes;
+        UpdateAnswerOptions();
+        UpdateProgress();
+        UpdateQueueStatus();
     }
 
-    private void LoadNextCard()
+    private void LoadNextCard(bool isActive = true)
     {
+        if (_runner is null)
+            return;
+
         try
         {
-            _currentCard = _runner!.PickNewCard();
+            _runner.PickNewCard();
         }
         catch (InvalidOperationException)
         {
-            Finish();
+            if (isActive)
+                Finish();
             return;
         }
 
-        Frontside = _currentCard.Frontside;
-        Backside = _currentCard.Backside;
-        Notes = _currentCard.Notes;
+        Card current = _runner.CurrentCard!;
+        Frontside = current.Frontside;
+        Backside = current.Backside;
+        Notes = current.Notes;
         IsAnswerVisible = false;
         UpdateAnswerOptions();
         UpdateProgress();
@@ -213,7 +223,9 @@ public partial class StandardGameViewModel : ViewModelBase
 
     private void UpdateAnswerOptions()
     {
-        Dictionary<ProgressUpdate, TimeSpan> intervals = _runner!.GetTimeSpanOptions(_currentCard!);
+        if (_runner?.CurrentCard is not { } currentCard)
+            return;
+        Dictionary<ProgressUpdate, TimeSpan> intervals = _runner.GetTimeSpanOptions(currentCard);
         AnswerOptions =
         [
             new AnswerOption("Reset", intervals[ProgressUpdate.RESET], new RelayCommand(() => Answer(ProgressUpdate.RESET))),
@@ -233,5 +245,12 @@ public partial class StandardGameViewModel : ViewModelBase
             : string.Empty;
     }
 
-    private void Finish() => _onFinished?.Invoke();
+    private void Finish()
+    {
+        if (_finished)
+            return;
+
+        _finished = true;
+        _onFinished?.Invoke();
+    }
 }

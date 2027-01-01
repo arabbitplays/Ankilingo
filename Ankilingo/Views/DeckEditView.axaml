@@ -1,0 +1,60 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Ankilingo.ViewModels"
+             x:Class="Ankilingo.Views.DeckEditView"
+             x:DataType="vm:DeckEditViewModel">
+
+    <Design.DataContext>
+        <vm:DeckEditViewModel />
+    </Design.DataContext>
+
+    <Grid HorizontalAlignment="Center" VerticalAlignment="Stretch" Margin="24"
+          MinWidth="560" MinHeight="360" MaxWidth="640"
+          RowDefinitions="Auto,*">
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="14" Margin="0,0,0,16">
+            <Button Content="← Back" Command="{Binding BackCommand}" VerticalAlignment="Center" />
+            <TextBlock Text="Edit Deck" FontSize="24" FontWeight="Bold" VerticalAlignment="Center" />
+        </StackPanel>
+
+        <Border Grid.Row="1" Background="#FF282C34" BorderBrush="#FF3A404B" BorderThickness="1"
+                CornerRadius="10" Padding="20" VerticalAlignment="Top">
+            <StackPanel Spacing="16">
+                <StackPanel Spacing="6">
+                    <TextBlock Text="Name" FontSize="12" Opacity="0.7" />
+                    <TextBox Text="{Binding Name, Mode=TwoWay}"
+                             PlaceholderText="Deck name" />
+                </StackPanel>
+
+                <StackPanel Spacing="6">
+                    <TextBlock Text="Parent deck" FontSize="12" Opacity="0.7" />
+                    <ComboBox ItemsSource="{Binding AvailableParents}"
+                              SelectedItem="{Binding SelectedParent, Mode=TwoWay}"
+                              HorizontalAlignment="Stretch">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ParentDeckOption">
+                                <TextBlock Text="{Binding DisplayName}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </StackPanel>
+
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Deck path" FontSize="12" Opacity="0.7" />
+                    <TextBlock Text="{Binding DeckPath}"
+                               FontSize="13"
+                               FontWeight="SemiBold"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+
+                <TextBlock Text="{Binding ErrorMessage}"
+                           Foreground="#FFE06C6C"
+                           FontSize="13"
+                           TextWrapping="Wrap" />
+
+                <Button Content="Save"
+                        Command="{Binding SaveCommand}"
+                        HorizontalAlignment="Right" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

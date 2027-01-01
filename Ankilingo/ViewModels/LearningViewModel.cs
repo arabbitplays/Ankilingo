@@ -16,17 +16,17 @@ public partial class LearningViewModel : ViewModelBase
     public const string SessionFinishedMessage =
         "Geduld mi Sol, du hast dein Tagsziel schon erreicht. Probiere gerne einen der anderen Modi <3";
 
-    private readonly SessionService? _sessionService;
+    private readonly StandardModeService? _standardModeService;
     private readonly MatchingService? _matchingService;
     private readonly HardModeService? _hardModeService;
     private readonly CollectionService? _collectionService;
     private readonly AccountService? _accountService;
-    private readonly Action<SessionRunner>? _startStandardGame;
+    private readonly Action<StandardModeRunner>? _startStandardGame;
     private readonly Action<MatchingRunner>? _startMatchingGame;
     private readonly Action<HardModeRunner>? _startHardModeGame;
     private readonly Action<string, string>? _showPopup;
     private readonly Queue<string> _pendingUnlockedDeckNames = new();
-    private SessionRunner? _pendingSessionRunner;
+    private StandardModeRunner? _pendingSessionRunner;
 
     public event Action? DeckUnlocked;
 
@@ -35,17 +35,17 @@ public partial class LearningViewModel : ViewModelBase
     }
 
     public LearningViewModel(
-        SessionService sessionService,
+        StandardModeService learningModeService,
         MatchingService matchingService,
         CollectionService collectionService,
-        Action<SessionRunner> startStandardGame,
+        Action<StandardModeRunner> startStandardGame,
         Action<MatchingRunner> startMatchingGame,
         AccountService? accountService = null,
         Action<string, string>? showPopup = null,
         HardModeService? hardModeService = null,
         Action<HardModeRunner>? startHardModeGame = null)
     {
-        _sessionService = sessionService;
+        _standardModeService = learningModeService;
         _matchingService = matchingService;
         _hardModeService = hardModeService;
         _collectionService = collectionService;
@@ -74,7 +74,7 @@ public partial class LearningViewModel : ViewModelBase
 
     public void RefreshSessionState()
     {
-        IsStandardSessionFinished = _sessionService?.IsCurrentSessionFinished() == true;
+        IsStandardSessionFinished = _standardModeService?.IsCurrentSessionFinished() == true;
         IsStreakCheckedToday = _accountService?.IsStreakCheckedForToday() == true;
     }
 
@@ -100,7 +100,7 @@ public partial class LearningViewModel : ViewModelBase
 
     private void StartStandardGame()
     {
-        if (_sessionService is null || _collectionService is null)
+        if (_standardModeService is null || _collectionService is null)
         {
             return;
         }
@@ -116,7 +116,7 @@ public partial class LearningViewModel : ViewModelBase
             .Select(deck => deck.Id)
             .ToHashSet();
 
-        SessionRunner runner = _sessionService.CreateSessionRunner();
+        StandardModeRunner runner = _standardModeService.CreateSessionRunner();
 
         string[] unlockedDeckNames = _collectionService.LoadCollection().Decks
             .Where(deck => deck.State == DeckState.UNLOCKED && !unlockedBefore.Contains(deck.Id))
@@ -191,7 +191,7 @@ public partial class LearningViewModel : ViewModelBase
             return;
         }
 
-        SessionRunner? runner = _pendingSessionRunner;
+        StandardModeRunner? runner = _pendingSessionRunner;
         _pendingSessionRunner = null;
         if (runner is not null)
         {

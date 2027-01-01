@@ -74,6 +74,15 @@ public sealed partial class MatchingSlotViewModel : ObservableObject
         SyncDisplayFromLogical();
     }
 
+    public void UpdateText(string text)
+    {
+        Text = text;
+        if (!IsTransitioning)
+        {
+            DisplayedText = text;
+        }
+    }
+
     public void Clear()
     {
         CardId = null;
@@ -227,6 +236,32 @@ public partial class MatchingGameViewModel : ViewModelBase
     {
         Cancel();
         _onCancelled?.Invoke();
+    }
+
+    /// <summary>
+    ///     Reloads the visible slots after the session runner was synchronized. Finishing
+    ///     from a background refresh is deferred until the view becomes active again.
+    /// </summary>
+    public void Refresh(bool isActive = true)
+    {
+        if (_runner is null || _finished)
+            return;
+
+        if (_selectedFront is { HasCard: false })
+        {
+            _selectedFront = null;
+        }
+
+        if (_selectedBack is { HasCard: false })
+        {
+            _selectedBack = null;
+        }
+
+        SyncSlots();
+        if (isActive && _runner.IsFinished())
+        {
+            Finish();
+        }
     }
 
     public void Cancel()
@@ -478,6 +513,13 @@ public partial class MatchingGameViewModel : ViewModelBase
             if (slot.CardId != option.CardId)
             {
                 slot.SetCard(option);
+                continue;
+            }
+
+            string text = MatchingSlotViewModel.FirstLine(option.Text);
+            if (!string.Equals(slot.Text, text, StringComparison.Ordinal))
+            {
+                slot.UpdateText(text);
             }
         }
     }

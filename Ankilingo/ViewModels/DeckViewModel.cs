@@ -11,7 +11,9 @@ namespace Ankilingo.ViewModels;
 
 public partial class DeckViewModel : ViewModelBase
 {
+    private readonly Deck _deck;
     private readonly Action _goBack;
+    private readonly Action<Deck>? _addNote;
 
     public DeckViewModel() : this(CreateDesignTimeDeck(), new ProgressService(), () => { })
     {
@@ -22,9 +24,12 @@ public partial class DeckViewModel : ViewModelBase
         ProgressService progressService,
         Action goBack,
         Action<Card>? editNote = null,
-        Action<Card>? deleteNote = null)
+        Action<Card>? deleteNote = null,
+        Action<Deck>? addNote = null)
     {
+        _deck = deck;
         _goBack = goBack;
+        _addNote = addNote;
 
         // Show only the leaf name; the full parent path is implicit in the deck tree.
         DeckName = DeckHierarchy.GetShortName(deck.Name);
@@ -48,6 +53,9 @@ public partial class DeckViewModel : ViewModelBase
 
     [RelayCommand]
     private void GoBack() => _goBack();
+
+    [RelayCommand]
+    private void AddNote() => _addNote?.Invoke(_deck);
 
     private static Deck CreateDesignTimeDeck()
     {

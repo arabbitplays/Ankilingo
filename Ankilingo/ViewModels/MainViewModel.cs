@@ -5,6 +5,7 @@ using Ankilingo.Import;
 using Ankilingo.Models.accounts;
 using Ankilingo.Models.cards;
 using Ankilingo.Models.collection;
+using Ankilingo.Models.decks;
 using Ankilingo.Models.events;
 using Ankilingo.Models.hard;
 using Ankilingo.Models.helper;
@@ -30,7 +31,8 @@ public partial class MainViewModel : ViewModelBase
     private readonly DeckMainViewModel _deckMainViewModel;
     private readonly ProgressService _progressService;
     private readonly AnkiImporter? _importer;
-    private readonly SessionService? _sessionService;
+    private readonly StandardModeService? _sessionService;
+    private readonly DeckService? _deckService;
     private readonly MatchingService? _matchingService;
     private readonly HardModeService? _hardModeService;
     private readonly NoteService? _noteService;
@@ -39,9 +41,11 @@ public partial class MainViewModel : ViewModelBase
     private readonly HelperService? _helperService;
     private readonly QuestService? _questService;
     private readonly EventMessageQueue? _eventQueue;
+    private readonly SessionUpdater? _sessionUpdater;
     private readonly ProgramOptions _programOptions;
     private readonly TimeProvider _timeProvider;
     private readonly Stack<ViewModelBase> _backStack = new();
+    private readonly Dictionary<ViewModelBase, Action> _sessionReleases = new();
     private LearningViewModel? _learningViewModel;
     private XpAwardResult? _pendingLevelUp;
     private XpAwardResult? _lastSessionXp;
@@ -68,7 +72,7 @@ public partial class MainViewModel : ViewModelBase
         CollectionService collectionService,
         ProgressService progressService,
         AnkiImporter? importer,
-        SessionService? sessionService = null,
+        StandardModeService? sessionService = null,
         AccountService? accountService = null,
         MatchingService? matchingService = null,
         ProgramOptions? programOptions = null,
@@ -78,7 +82,9 @@ public partial class MainViewModel : ViewModelBase
         QuestService? questService = null,
         HardModeService? hardModeService = null,
         NoteService? noteService = null,
-        EventMessageQueue? eventQueue = null)
+        EventMessageQueue? eventQueue = null,
+        DeckService? deckService = null,
+        SessionUpdater? sessionUpdater = null)
     {
         _collectionService = collectionService;
         _progressService = progressService;
@@ -94,7 +100,10 @@ public partial class MainViewModel : ViewModelBase
         _helperService = helperService;
         _questService = questService;
         _eventQueue = eventQueue;
+        _deckService = deckService;
+        _sessionUpdater = sessionUpdater;
         _eventQueue?.Subscribe(OnXpGained, typeof(XpGained));
+        _sessionUpdater?.SessionsUpdated += OnSessionsUpdated;
         Celebration.Dismissed += OnCelebrationDismissed;
         LevelUp.Dismissed += OnLevelUpDismissed;
         _deckMainViewModel = new DeckMainViewModel(
@@ -102,7 +111,10 @@ public partial class MainViewModel : ViewModelBase
             OpenDeck,
             OpenLearning,
             _programOptions,
-            _timeProvider);
+            _timeProvider,
+            OpenCreateNote,
+            OpenEditDeck,
+            _deckService);
         CurrentViewModel = _deckMainViewModel;
         ImportDialogViewModel = new ImportViewModel();
 
@@ -190,6 +202,8 @@ public partial class MainViewModel : ViewModelBase
 
     private void NavigateToRoot(ViewModelBase viewModel)
     {
+        var leaving = new List<ViewModelBase>(_backStack) { CurrentViewModel };
+        ReleaseSessions(leaving);
         _backStack.Clear();
         CurrentViewModel = viewModel;
     }
@@ -201,18 +215,87 @@ public partial class MainViewModel : ViewModelBase
             return false;
         }
 
+        ViewModelBase leaving = CurrentViewModel;
         CurrentViewModel = previous;
+        ReleaseSession(leaving);
+        RefreshCurrentGameView();
         return true;
     }
 
     private void NavigateBackTo(ViewModelBase viewModel)
     {
-        if (_backStack.Count > 0)
+        if (_backStack.TryPop(out ViewModelBase? popped) && !ReferenceEquals(popped, viewModel))
         {
-            _backStack.Pop();
+            ReleaseSession(popped);
         }
 
+        ViewModelBase leaving = CurrentViewModel;
         CurrentViewModel = viewModel;
+        if (!ReferenceEquals(leaving, viewModel))
+        {
+            ReleaseSession(leaving);
+        }
+
+        RefreshCurrentGameView();
+    }
+
+    private void ReleaseSession(ViewModelBase view)
+    {
+        if (_sessionReleases.Remove(view, out Action? release))
+        {
+            release();
+        }
+    }
+
+    private void ReleaseSessions(IEnumerable<ViewModelBase> views)
+    {
+        foreach (ViewModelBase view in views.Distinct())
+        {
+            ReleaseSession(view);
+        }
+    }
+
+    private void OnSessionsUpdated()
+    {
+        var views = new List<ViewModelBase>();
+        if (CurrentViewModel is not null)
+            views.Add(CurrentViewModel);
+        foreach (ViewModelBase view in _backStack)
+        {
+            if (!views.Contains(view))
+                views.Add(view);
+        }
+
+        foreach (ViewModelBase view in views)
+        {
+            if (!ReferenceEquals(view, CurrentViewModel) && !_backStack.Contains(view))
+                continue;
+
+            bool isActive = ReferenceEquals(view, CurrentViewModel);
+            RefreshGameView(view, isActive);
+        }
+    }
+
+    private void RefreshCurrentGameView()
+    {
+        if (CurrentViewModel is not null)
+            RefreshGameView(CurrentViewModel, isActive: true);
+    }
+
+    private static void RefreshGameView(ViewModelBase view, bool isActive)
+    {
+        switch (view)
+        {
+            case StandardGameViewModel standard:
+                standard.RefreshCurrentCard(isActive);
+                break;
+            case HardModeGameViewModel hard:
+                hard.RefreshCurrentCard(isActive);
+                break;
+            case MatchingGameViewModel matching:
+                matching.Refresh(isActive);
+                break;
+        }
     }
 
     partial void OnIsLoggedInChanged(bool value)
@@ -280,7 +363,7 @@ public partial class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsDarkMode));
     }
 
-    private void StartStandardGame(SessionRunner runner)
+    private void StartStandardGame(StandardModeRunner runner)
     {
         StandardGameViewModel game = null!;
         game = new StandardGameViewModel(runner, () =>
@@ -309,20 +392,20 @@ public partial class MainViewModel : ViewModelBase
             ScheduleLevelUpAfterCelebration();
         }, _programOptions, _helperService,
         card => EditStandardCard(card, game),
-        card => DeleteStandardCard(card, game));
+        card => DeleteStandardCard(card));
 
         game.CardsAnswered += () => TryCheckStreak(runner);
         NavigateTo(game);
     }
 
-    private bool TryCheckStreak(SessionRunner runner, int sessionRewardCoins = 0)
+    private bool TryCheckStreak(StandardModeRunner runner, int sessionRewardCoins = 0)
     {
         if (_accountService is null)
         {
             return false;
         }
 
-        if (runner.CardsAnswered < SessionRunner.DailyGoalCardCount && !runner.IsFinished())
+        if (runner.CardsAnswered < StandardModeRunner.DailyGoalCardCount && !runner.IsFinished())
         {
             return false;
         }
@@ -346,8 +429,10 @@ public partial class MainViewModel : ViewModelBase
 
     private void StartMatchingGame(MatchingRunner runner)
     {
-        NavigateTo(new MatchingGameViewModel(runner, () =>
+        MatchingGameViewModel game = null!;
+        game = new MatchingGameViewModel(runner, () =>
         {
+            ReleaseSession(game);
             bool completed = runner.IsFinished() && runner.MatchedCount >= runner.TotalPairs;
             if (completed)
             {
@@ -370,7 +455,13 @@ public partial class MainViewModel : ViewModelBase
             }
 
             ScheduleLevelUpAfterCelebration();
-        }, OpenLearning, _programOptions));
+        }, () =>
+        {
+            ReleaseSession(game);
+            OpenLearning();
+        }, _programOptions);
+        _sessionReleases[game] = () => _matchingService?.ReleaseRunner(runner);
+        NavigateTo(game);
     }
 
     private void StartHardModeGame(HardModeRunner runner)
@@ -378,6 +469,7 @@ public partial class MainViewModel : ViewModelBase
         HardModeGameViewModel game = null!;
         game = new HardModeGameViewModel(runner, () =>
         {
+            ReleaseSession(game);
             bool completed = runner.IsFinished();
             if (completed)
             {
@@ -405,37 +497,30 @@ public partial class MainViewModel : ViewModelBase
             ScheduleLevelUpAfterCelebration();
         },
         card => EditHardModeCard(card, game),
-        card => DeleteHardModeCard(card, game),
+        card => DeleteHardModeCard(card),
         _helperService);
+        _sessionReleases[game] = () => _hardModeService?.ReleaseRunner(runner);
         NavigateTo(game);
     }
 
     private void EditStandardCard(Card card, StandardGameViewModel game)
     {
-        ShowNoteEditor(card, game, savedNote => game.ApplyNoteUpdate(savedNote));
+        ShowNoteEditor(card, game);
     }
 
-    private void DeleteStandardCard(Card card, StandardGameViewModel game)
+    private void DeleteStandardCard(Card card)
     {
-        if (_noteService is null)
-            return;
-
-        _noteService.DeleteNote(card.NoteId);
-        game.RemoveNote(card.NoteId);
+        _noteService?.DeleteNote(card.NoteId);
     }
 
     private void EditHardModeCard(Card card, HardModeGameViewModel game)
     {
-        ShowNoteEditor(card, game, savedNote => game.ApplyNoteUpdate(savedNote));
+        ShowNoteEditor(card, game);
     }
 
-    private void DeleteHardModeCard(Card card, HardModeGameViewModel game)
+    private void DeleteHardModeCard(Card card)
     {
-        if (_noteService is null)
-            return;
-
-        _noteService.DeleteNote(card.NoteId);
-        game.RemoveNote(card.NoteId);
+        _noteService?.DeleteNote(card.NoteId);
     }
 
     private void ShowNoteEditor(
@@ -453,7 +538,8 @@ public partial class MainViewModel : ViewModelBase
             note,
             _noteService,
             savedNote => onSaved?.Invoke(savedNote),
-            () => NavigateBackTo(getReturnAfterSave?.Invoke() ?? returnView)));
+            () => NavigateBackTo(getReturnAfterSave?.Invoke() ?? returnView),
+            deck: null));
     }
 
     private void ShowCelebration(
@@ -655,7 +741,6 @@ public partial class MainViewModel : ViewModelBase
     private void OnImportCommitted()
     {
         Collection? refreshedCollection = _collectionService?.LoadCollection();
-        _sessionService?.InvalidateCurrentSession();
         if (refreshedCollection is not null)
         {
             _deckMainViewModel.Refresh(refreshedCollection);
@@ -671,6 +756,63 @@ public partial class MainViewModel : ViewModelBase
         NavigateTo(CreateDeckViewModel(deck));
     }
 
+    private void OpenEditDeck(Deck deck)
+    {
+        if (_collectionService is null || _deckService is null)
+            return;
+
+        var editor = new DeckEditViewModel(
+            deck,
+            _collectionService,
+            _deckService,
+            onSaved: () => _deckMainViewModel.Refresh(),
+            onBack: () =>
+            {
+                _deckMainViewModel.Refresh();
+                NavigateBackTo(_deckMainViewModel);
+            });
+        NavigateTo(editor);
+    }
+
+    private void OpenCreateNote(Deck deck)
+    {
+        if (_noteService is null)
+            return;
+
+        var editor = new NoteEditViewModel(
+            deck,
+            _noteService,
+            _ => _deckMainViewModel.Refresh(),
+            () =>
+            {
+                _deckMainViewModel.Refresh();
+                NavigateBackTo(_deckMainViewModel);
+            });
+        NavigateTo(editor);
+    }
+
+    private void OpenCreateNoteFromDeck(Guid deckId)
+    {
+        if (_noteService is null)
+            return;
+
+        Collection collection = _collectionService?.LoadCollection() ?? new Collection();
+        Deck? deck = collection.Decks.FirstOrDefault(candidate => candidate.Id == deckId);
+        if (deck is null)
+            return;
+
+        var editor = new NoteEditViewModel(
+            deck,
+            _noteService,
+            _ => _deckMainViewModel.Refresh(),
+            () =>
+            {
+                _deckMainViewModel.Refresh();
+                NavigateBackTo(ReloadDeckViewModel(deckId));
+            });
+        NavigateTo(editor);
+    }
+
     private DeckViewModel CreateDeckViewModel(Deck deck)
     {
         Guid deckId = deck.Id;
@@ -679,7 +821,8 @@ public partial class MainViewModel : ViewModelBase
             _progressService,
             OpenLearning,
             card => EditDeckCard(card, deckId),
-            card => DeleteDeckCard(card, deckId));
+            card => DeleteDeckCard(card, deckId),
+            _ => OpenCreateNoteFromDeck(deckId));
     }
 
     private ViewModelBase ReloadDeckViewModel(Guid deckId)
@@ -696,8 +839,7 @@ public partial class MainViewModel : ViewModelBase
         ShowNoteEditor(
             card,
             deckView,
-            savedNote => _sessionService?.UpdateCardsForNote(savedNote),
-            () => ReloadDeckViewModel(deckId));
+            getReturnAfterSave: () => ReloadDeckViewModel(deckId));
     }
 
     private void DeleteDeckCard(Card card, Guid deckId)
@@ -706,7 +848,6 @@ public partial class MainViewModel : ViewModelBase
             return;
 
         _noteService.DeleteNote(card.NoteId);
-        _sessionService?.RemoveNote(card.NoteId);
         CurrentViewModel = ReloadDeckViewModel(deckId);
     }
 

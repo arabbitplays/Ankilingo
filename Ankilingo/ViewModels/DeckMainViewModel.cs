@@ -4,6 +4,7 @@ using System.Linq;
 using Ankilingo.Models;
 using Ankilingo.Models.cards;
 using Ankilingo.Models.collection;
+using Ankilingo.Models.decks;
 using Ankilingo.Models.progress;
 using CommunityToolkit.Mvvm.ComponentModel;
 
@@ -12,7 +13,10 @@ namespace Ankilingo.ViewModels;
 public partial class DeckMainViewModel : ViewModelBase
 {
     private readonly CollectionService? _collectionService;
+    private readonly DeckService? _deckService;
     private readonly Action<Deck> _openDeck;
+    private readonly Action<Deck>? _addNote;
+    private readonly Action<Deck>? _editDeck;
     private readonly Action _goBack;
     private readonly ProgramOptions _programOptions;
     private readonly TimeProvider _timeProvider;
@@ -30,10 +34,16 @@ public partial class DeckMainViewModel : ViewModelBase
         Action<Deck> openDeck,
         Action? goBack = null,
         ProgramOptions? programOptions = null,
-        TimeProvider? timeProvider = null)
+        TimeProvider? timeProvider = null,
+        Action<Deck>? addNote = null,
+        Action<Deck>? editDeck = null,
+        DeckService? deckService = null)
     {
         _collectionService = collectionService;
+        _deckService = deckService;
         _openDeck = openDeck;
+        _addNote = addNote;
+        _editDeck = editDeck;
         _goBack = goBack ?? (() => { });
         _programOptions = programOptions ?? new ProgramOptions();
         _timeProvider = timeProvider ?? TimeProvider.System;
@@ -42,6 +52,7 @@ public partial class DeckMainViewModel : ViewModelBase
 
     private DeckMainViewModel(Collection collection, Action<Deck> openDeck, Action goBack)
     {
+        _deckService = null;
         _openDeck = openDeck;
         _goBack = goBack;
         _programOptions = new ProgramOptions();
@@ -88,7 +99,10 @@ public partial class DeckMainViewModel : ViewModelBase
                 expansionChanged: OnRowExpansionChanged,
                 openDeck: _openDeck,
                 options: _programOptions,
-                timeProvider: _timeProvider);
+                timeProvider: _timeProvider,
+                addNote: _addNote,
+                deleteDeck: DeleteDeck,
+                editDeck: _editDeck);
 
             row.Children.AddRange(MapRows(node.Children, depth + 1));
             rows.Add(row);
@@ -142,8 +156,48 @@ public partial class DeckMainViewModel : ViewModelBase
     public partial IReadOnlyList<DeckTreeRowViewModel> Decks { get; private set; } =
         Array.Empty<DeckTreeRowViewModel>();
 
+    [ObservableProperty]
+    public partial string NewDeckName { get; set; } = string.Empty;
+
     [CommunityToolkit.Mvvm.Input.RelayCommand]
     private void GoBack() => _goBack();
+
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    private void CreateDeck()
+    {
+        if (_collectionService is null || _deckService is null)
+            return;
+
+        string[] segments = DeckHierarchy.GetSegments(NewDeckName).ToArray();
+        if (segments.Length == 0)
+            return;
+
+        string fullName = string.Join(DeckHierarchy.Separator, segments);
+        bool alreadyExists = _collectionService.LoadCollection().Decks
+            .Any(deck => string.Equals(
+                string.Join(DeckHierarchy.Separator, DeckHierarchy.GetSegments(deck.Name)),
+                fullName,
+                StringComparison.OrdinalIgnoreCase));
+        if (alreadyExists)
+            return;
+
+        _deckService.CreateDeck(fullName);
+        NewDeckName = string.Empty;
+        _collapsedPaths.Remove(fullName);
+        Reload();
+    }
+
+    private void DeleteDeck(Deck deck)
+    {
+        if (_deckService is null)
+            return;
+
+        _deckService.DeleteDeck(deck.Id);
+        _collapsedPaths.RemoveWhere(path =>
+            path == deck.Name ||
+            path.StartsWith(deck.Name + DeckHierarchy.Separator, StringComparison.Ordinal));
+        Reload();
+    }
 
     private static Collection CreateDesignTimeCollection()
     {

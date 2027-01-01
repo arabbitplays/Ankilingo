@@ -1,16 +1,43 @@
 using System;
 using System.Globalization;
+using Ankilingo.ViewModels;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Data.Converters;
+using Avalonia.Interactivity;
 
 namespace Ankilingo.Views;
 
 public partial class DeckMainView : UserControl
 {
+    private DeckTreeRowViewModel? _menuRow;
+
     public DeckMainView()
     {
         InitializeComponent();
+    }
+
+    private void OnDeckMenuClick(object? sender, RoutedEventArgs e)
+    {
+        _menuRow = (sender as Control)?.DataContext as DeckTreeRowViewModel;
+    }
+
+    private void OnEditDeckClick(object? sender, RoutedEventArgs e)
+    {
+        if (_menuRow is not { } row)
+            return;
+
+        _menuRow = null;
+        row.EditDeckCommand.Execute(null);
+    }
+
+    private void OnDeleteDeckClick(object? sender, RoutedEventArgs e)
+    {
+        if (_menuRow is not { } row)
+            return;
+
+        _menuRow = null;
+        row.DeleteDeckCommand.Execute(null);
     }
 }
 

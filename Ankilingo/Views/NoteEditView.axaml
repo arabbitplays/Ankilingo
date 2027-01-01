@@ -10,13 +10,61 @@
 
     <Grid HorizontalAlignment="Center" VerticalAlignment="Stretch" Margin="24"
           MinWidth="720" MinHeight="480" MaxWidth="760"
-          RowDefinitions="Auto,*">
-        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="14" Margin="0,0,0,18">
-            <Button Content="← Back" Command="{Binding BackCommand}" VerticalAlignment="Center" />
-            <TextBlock Text="Edit Note" FontSize="24" FontWeight="Bold" VerticalAlignment="Center" />
+          RowDefinitions="Auto,Auto,*">
+        <DockPanel Grid.Row="0" Margin="0,0,0,14">
+            <StackPanel Orientation="Horizontal" Spacing="14">
+                <Button Content="← Back" Command="{Binding BackCommand}" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Title}" FontSize="24" FontWeight="Bold" VerticalAlignment="Center" />
+            </StackPanel>
+            <Button DockPanel.Dock="Right"
+                    Content="Create"
+                    Command="{Binding CreateCommand}"
+                    IsVisible="{Binding IsCreating}"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Center" />
+        </DockPanel>
+
+        <StackPanel Grid.Row="1" Spacing="10" Margin="0,0,0,14">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+                <TextBlock Text="Deck:" FontSize="12" Opacity="0.7" VerticalAlignment="Center" />
+                <ComboBox ItemsSource="{Binding AvailableDecks}"
+                          SelectedItem="{Binding SelectedDeck, Mode=TwoWay}"
+                          MinWidth="240"
+                          VerticalAlignment="Center">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:DeckOption">
+                            <TextBlock Text="{Binding DisplayName}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" Spacing="12">
+                <TextBlock Text="Type:" FontSize="12" Opacity="0.7" VerticalAlignment="Center" />
+                <RadioButton GroupName="NoteType"
+                             Content="Simple"
+                             IsChecked="{Binding IsSimpleType, Mode=TwoWay}" />
+                <RadioButton GroupName="NoteType"
+                             Content="Both directions"
+                             IsChecked="{Binding IsBothDirectionsType, Mode=TwoWay}" />
+            </StackPanel>
+
+            <TextBlock x:Name="ConfirmationText"
+                       Text="{Binding ConfirmationMessage}"
+                       Foreground="#FF4CAF50"
+                       FontSize="13"
+                       FontWeight="SemiBold"
+                       Opacity="0"
+                       IsHitTestVisible="False">
+                <TextBlock.Transitions>
+                    <Transitions>
+                        <DoubleTransition Property="Opacity" Duration="0:0:0.6" />
+                    </Transitions>
+                </TextBlock.Transitions>
+            </TextBlock>
         </StackPanel>
 
-        <Border Grid.Row="1" Background="#FF282C34" BorderBrush="#FF3A404B" BorderThickness="1"
+        <Border Grid.Row="2" Background="#FF282C34" BorderBrush="#FF3A404B" BorderThickness="1"
                 CornerRadius="10" Padding="20">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
                 <StackPanel Spacing="16">

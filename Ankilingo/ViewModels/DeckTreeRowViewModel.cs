@@ -17,6 +17,9 @@ public sealed partial class DeckTreeRowViewModel : ViewModelBase
 {
     private readonly Action<DeckTreeRowViewModel> _expansionChanged;
     private readonly Action<Deck> _openDeck;
+    private readonly Action<Deck>? _addNote;
+    private readonly Action<Deck>? _editDeck;
+    private readonly Action<Deck>? _deleteDeck;
     private readonly TimeProvider _timeProvider;
 
     public DeckTreeRowViewModel(
@@ -30,7 +33,10 @@ public sealed partial class DeckTreeRowViewModel : ViewModelBase
         Action<DeckTreeRowViewModel> expansionChanged,
         Action<Deck> openDeck,
         ProgramOptions? options = null,
-        TimeProvider? timeProvider = null)
+        TimeProvider? timeProvider = null,
+        Action<Deck>? addNote = null,
+        Action<Deck>? deleteDeck = null,
+        Action<Deck>? editDeck = null)
     {
         Name = name;
         FullPath = fullPath;
@@ -41,6 +47,9 @@ public sealed partial class DeckTreeRowViewModel : ViewModelBase
         _isExpanded = isExpanded;
         _expansionChanged = expansionChanged;
         _openDeck = openDeck;
+        _addNote = addNote;
+        _editDeck = editDeck;
+        _deleteDeck = deleteDeck;
         ShowQueueCounts = options?.Debug ?? false;
         _timeProvider = timeProvider ?? TimeProvider.System;
     }
@@ -76,11 +85,24 @@ public sealed partial class DeckTreeRowViewModel : ViewModelBase
     [ObservableProperty]
     private bool _isExpanded;
 
+    [ObservableProperty]
+    private bool _isConfirmingDelete;
+
     public string ChevronGlyph => HasChildren ? (IsExpanded ? "▼" : "▶") : string.Empty;
+
+    public bool ShowDeleteAction => IsRealDeck && !IsConfirmingDelete;
+
+    public bool ShowDeckMenu => IsRealDeck && !IsConfirmingDelete;
 
     partial void OnIsExpandedChanged(bool value)
     {
         OnPropertyChanged(nameof(ChevronGlyph));
+    }
+
+    partial void OnIsConfirmingDeleteChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ShowDeleteAction));
+        OnPropertyChanged(nameof(ShowDeckMenu));
     }
 
     public string CardCountText => Deck is null
@@ -132,4 +154,43 @@ public sealed partial class DeckTreeRowViewModel : ViewModelBase
             ToggleExpand();
         }
     }
+
+    [RelayCommand]
+    private void AddNote()
+    {
+        if (_addNote is null)
+            return;
+
+        // Prefix-only folders have no real deck yet. Materialize a transient deck
+        // for this path; it is persisted once the first note in it is created.
+        Deck target = Deck ?? Deck.Create(FullPath);
+        _addNote(target);
+    }
+
+    [RelayCommand]
+    private void EditDeck()
+    {
+        if (Deck is not null)
+            _editDeck?.Invoke(Deck);
+    }
+
+    [RelayCommand]
+    private void DeleteDeck()
+    {
+        if (Deck is not null)
+            IsConfirmingDelete = true;
+    }
+
+    [RelayCommand]
+    private void ConfirmDeleteDeck()
+    {
+        if (Deck is null)
+            return;
+
+        IsConfirmingDelete = false;
+        _deleteDeck?.Invoke(Deck);
+    }
+
+    [RelayCommand]
+    private void CancelDeleteDeck() => IsConfirmingDelete = false;
 }
