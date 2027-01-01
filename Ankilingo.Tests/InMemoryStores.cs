@@ -33,9 +33,6 @@ internal sealed class InMemoryStores : ICardStore, INoteStore, IDeckStore, IAnki
     // Single-account store: every stored card carries the account's progress.
     bool ICardStore.HasProgress(Guid id) => Cards.ContainsKey(id);
 
-    IReadOnlyList<Card> ICardStore.ReadAllDueBefore(DateTimeOffset time) =>
-        Cards.Values.Where(card => card.DueUtc <= time).ToArray();
-
     IReadOnlyList<Card> ICardStore.ReadAllFromDeck(Guid deckId)
     {
         if (!Decks.TryGetValue(deckId, out Deck? deck))

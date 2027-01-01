@@ -17,7 +17,6 @@ public interface ICardStore
     /// </summary>
     bool HasProgress(Guid id);
 
-    IReadOnlyList<Card> ReadAllDueBefore(DateTimeOffset time);
     IReadOnlyList<Card> ReadAllFromDeck(Guid deckId);
     IReadOnlyList<Card> ReadAllFromNote(Guid noteId);
     void Upsert(Card card);

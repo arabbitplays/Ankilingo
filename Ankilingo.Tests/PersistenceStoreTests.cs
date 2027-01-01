@@ -209,23 +209,6 @@ public class PersistenceStoreTests
     }
 
     [Test]
-    public void CardStore_ReadAllDueBefore_ReturnsOnlyCardsDueAtOrBeforeTime()
-    {
-        var now = new DateTimeOffset(2026, 12, 22, 12, 0, 0, TimeSpan.Zero);
-        var early = CreateCard(now.AddMinutes(-1));
-        var exact = CreateCard(now);
-        var late = CreateCard(now.AddMinutes(1));
-        foreach (var card in new[] { early, exact, late })
-        {
-            _cardStore.Upsert(card);
-        }
-
-        var due = _cardStore.ReadAllDueBefore(now);
-
-        Assert.That(due.Select(card => card.Id), Is.EquivalentTo(new[] { early.Id, exact.Id }));
-    }
-
-    [Test]
     public void DeckStore_UpsertAndCardStore_ReadAllFromDeck_RoundTripsNotesAndTheirCards()
     {
         var (note1, card1) = CreateNoteWithCard(DateTimeOffset.UtcNow);
@@ -811,22 +794,6 @@ public class PersistenceStoreTests
         Assert.That(_cardContentStore.Read(content.Id), Is.EqualTo(content));
         Assert.That(_cardContentStore.ReadAllFromNote(content.NoteId), Is.EqualTo(new[] { content }));
         Assert.That(_cardProgressStore.Read(content.Id, _account.Id), Is.Null);
-    }
-
-    [Test]
-    public void AccountCardStore_ReadAllDueBefore_TreatsCardsNeverStudiedByTheAccountAsDue()
-    {
-        var now = new DateTimeOffset(2026, 12, 22, 12, 0, 0, TimeSpan.Zero);
-        Card studiedLater = CreateCard(now.AddDays(3));
-        Card studiedDue = CreateCard(now.AddDays(-1));
-        Card neverStudied = CreateCard(now.AddDays(3));
-        _cardStore.Upsert(studiedLater);
-        _cardStore.Upsert(studiedDue);
-        _cardContentStore.Upsert(CardContent.FromCard(neverStudied));
-
-        var due = _cardStore.ReadAllDueBefore(now);
-
-        Assert.That(due.Select(card => card.Id), Is.EquivalentTo(new[] { studiedDue.Id, neverStudied.Id }));
     }
 
     [Test]

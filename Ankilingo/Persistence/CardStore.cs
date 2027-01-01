@@ -30,15 +30,6 @@ public sealed class CardStore : ICardContentStore
         return reader.Read() ? MapCard(reader) : null;
     }
 
-    public IReadOnlyList<CardContent> ReadAll()
-    {
-        using SqliteSession conn = _database.Open();
-
-        using var cmd = conn.CreateCommand();
-        cmd.CommandText = "SELECT Id, NoteId, Front, Back, TemplateIdx, Notes FROM Cards;";
-        return ReadCards(cmd);
-    }
-
     public IReadOnlyList<CardContent> ReadAllFromDeck(Guid deckId)
     {
         using SqliteSession conn = _database.Open();

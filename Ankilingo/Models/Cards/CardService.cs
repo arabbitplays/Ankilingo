@@ -32,16 +32,6 @@ public class CardService
         foreach (var card in cards) UpsertCard(card);
     }
 
-    public Backlog LoadBacklog()
-    {
-        var cards = _cardStore.ReadAllDueBefore(_timeProvider.GetUtcNow()).ToArray();
-
-        var backlog = new Backlog();
-        backlog.AddCards(cards);
-
-        return backlog;
-    }
-
     /// <summary>The cards with the given ids that still exist, by id.</summary>
     public IReadOnlyDictionary<Guid, Card> GetCards(IReadOnlyCollection<Guid> ids)
     {
