@@ -50,7 +50,9 @@ public static class ServiceConfig
         services.AddSingleton<ICardProgressStore, CardProgressStore>();
         services.AddScoped<ICardStore, AccountCardStore>();
         services.AddSingleton<INoteStore, NoteStore>();
-        services.AddSingleton<IDeckStore, DeckStore>();
+        services.AddSingleton<ISharedDeckStore, DeckStore>();
+        services.AddSingleton<IDeckUnlockStore, DeckUnlockStore>();
+        services.AddScoped<IDeckStore, AccountDeckStore>();
         services.AddSingleton<IAnkiIdStore, AnkiIdStore>();
         services.AddSingleton<IMutedHelperStore, HelperStore>();
         services.AddSingleton<IQuestStore, QuestStore>();

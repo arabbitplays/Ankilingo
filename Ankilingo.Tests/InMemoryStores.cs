@@ -78,6 +78,16 @@ internal sealed class InMemoryStores : ICardStore, INoteStore, IDeckStore, IAnki
 
     public void Upsert(Deck deck) => Decks[deck.Id] = deck;
 
+    public void SetState(Guid deckId, DeckState state)
+    {
+        if (!Decks.TryGetValue(deckId, out Deck? deck))
+            return;
+        if (state == DeckState.UNLOCKED)
+            deck.Unlock();
+        else
+            deck.Lock();
+    }
+
     public void Delete(Guid id) => Decks.Remove(id);
 
     public void Rename(Guid deckId, string name)

@@ -75,6 +75,11 @@ public class Deck
         State = DeckState.UNLOCKED;
     }
 
+    public void Lock()
+    {
+        State = DeckState.LOCKED;
+    }
+
     public void AddNote(Note note)
     {
         ArgumentNullException.ThrowIfNull(note);

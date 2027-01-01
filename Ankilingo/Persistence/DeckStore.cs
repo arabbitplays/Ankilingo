@@ -6,7 +6,8 @@ using Microsoft.Data.Sqlite;
 
 namespace Ankilingo.Persistence;
 
-public sealed class DeckStore : IDeckStore
+/// <summary>Shared deck data. Whether an account unlocked a deck lives in <see cref="DeckUnlockStore" />.</summary>
+public sealed class DeckStore : ISharedDeckStore
 {
     private readonly SqliteDatabase _database;
 
@@ -20,7 +21,7 @@ public sealed class DeckStore : IDeckStore
         using SqliteSession conn = _database.Open();
 
         using var cmd = conn.CreateCommand();
-        cmd.CommandText = "SELECT Id, Name, State, CollectionId FROM Decks WHERE Id = $id;";
+        cmd.CommandText = "SELECT Id, Name, CollectionId FROM Decks WHERE Id = $id;";
         cmd.Parameters.AddWithValue("$id", id.ToString());
 
         using var reader = cmd.ExecuteReader();
@@ -32,7 +33,7 @@ public sealed class DeckStore : IDeckStore
         using SqliteSession conn = _database.Open();
 
         using var cmd = conn.CreateCommand();
-        cmd.CommandText = "SELECT Id, Name, State, CollectionId FROM Decks;";
+        cmd.CommandText = "SELECT Id, Name, CollectionId FROM Decks;";
 
         var decks = new List<Deck>();
         using var reader = cmd.ExecuteReader();
@@ -49,7 +50,7 @@ public sealed class DeckStore : IDeckStore
         using SqliteSession conn = _database.Open();
 
         using var cmd = conn.CreateCommand();
-        cmd.CommandText = "SELECT Id, Name, State, CollectionId FROM Decks WHERE CollectionId = $collectionId;";
+        cmd.CommandText = "SELECT Id, Name, CollectionId FROM Decks WHERE CollectionId = $collectionId;";
         cmd.Parameters.AddWithValue("$collectionId", collectionId.ToString());
 
         var decks = new List<Deck>();
@@ -66,8 +67,7 @@ public sealed class DeckStore : IDeckStore
         new(
             Guid.Parse(reader.GetString(0)),
             reader.GetString(1),
-            (DeckState)reader.GetInt32(2),
-            Guid.Parse(reader.GetString(3)));
+            Guid.Parse(reader.GetString(2)));
 
     public void EnsureDeck(Deck deck)
     {
@@ -75,14 +75,13 @@ public sealed class DeckStore : IDeckStore
 
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
-                          INSERT INTO Decks (Id, CollectionId, Name, State)
-                          VALUES ($id, $collectionId, $name, $state)
+                          INSERT INTO Decks (Id, CollectionId, Name)
+                          VALUES ($id, $collectionId, $name)
                           ON CONFLICT(Id) DO NOTHING;
                           """;
         cmd.Parameters.AddWithValue("$id", deck.Id.ToString());
         cmd.Parameters.AddWithValue("$collectionId", deck.CollectionId.ToString());
         cmd.Parameters.AddWithValue("$name", deck.Name);
-        cmd.Parameters.AddWithValue("$state", (int)deck.State);
         cmd.ExecuteNonQuery();
     }
 
@@ -171,18 +170,16 @@ public sealed class DeckStore : IDeckStore
             using (var cmd = conn.CreateCommand())
             {
                 cmd.CommandText = """
-                                  INSERT INTO Decks (Id, CollectionId, Name, State)
-                                  VALUES ($id, $collectionId, $name, $state)
+                                  INSERT INTO Decks (Id, CollectionId, Name)
+                                  VALUES ($id, $collectionId, $name)
                                   ON CONFLICT(Id) DO UPDATE SET
                                       CollectionId = excluded.CollectionId,
-                                      Name = excluded.Name,
-                                      State = excluded.State;
+                                      Name = excluded.Name;
                                   """;
                 cmd.Parameters.AddWithValue("$id", deck.Id.ToString());
                 cmd.Parameters.AddWithValue("$collectionId", deck.CollectionId.ToString());
                 cmd.Parameters.AddWithValue("$name", deck.Name);
-                cmd.Parameters.AddWithValue("$state", (int)deck.State);
-                cmd.ExecuteNonQuery();
+                        cmd.ExecuteNonQuery();
             }
 
             using (var cmd = conn.CreateCommand())

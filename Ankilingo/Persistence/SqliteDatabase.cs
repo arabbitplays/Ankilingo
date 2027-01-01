@@ -60,8 +60,14 @@ public sealed class SqliteDatabase : IUnitOfWork
                                       Id TEXT PRIMARY KEY,
                                       CollectionId TEXT NOT NULL,
                                       Name TEXT NOT NULL,
-                                      State INTEGER NOT NULL,
                                       FOREIGN KEY (CollectionId) REFERENCES Collections(Id) ON DELETE CASCADE
+                                  );
+                                  CREATE TABLE IF NOT EXISTS DeckUnlocks (
+                                      AccountId TEXT NOT NULL,
+                                      DeckId TEXT NOT NULL,
+                                      PRIMARY KEY (AccountId, DeckId),
+                                      FOREIGN KEY (AccountId) REFERENCES Accounts(Id) ON DELETE CASCADE,
+                                      FOREIGN KEY (DeckId) REFERENCES Decks(Id) ON DELETE CASCADE
                                   );
                                   CREATE TABLE IF NOT EXISTS DeckNotes (
                                       DeckId TEXT NOT NULL,

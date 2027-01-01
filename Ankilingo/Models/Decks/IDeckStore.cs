@@ -3,6 +3,11 @@ using System.Collections.Generic;
 
 namespace Ankilingo.Models.Decks;
 
+/// <summary>
+///     Decks as seen by the logged-in account: shared deck data with the account's own
+///     <see cref="DeckState" />. Writing a deck with <see cref="Upsert" /> also stores its state for
+///     that account; other accounts keep theirs.
+/// </summary>
 public interface IDeckStore
 {
     Deck? Read(Guid id);
@@ -13,6 +18,10 @@ public interface IDeckStore
     Deck[] ReadByCollection(Guid collectionId);
 
     void Upsert(Deck deck);
+
+    /// <summary>Locks or unlocks a deck for the logged-in account only, without touching note links.</summary>
+    void SetState(Guid deckId, DeckState state);
+
     void Delete(Guid id);
 
     /// <summary>Updates a deck's stored name without touching its note links.</summary>

@@ -228,7 +228,7 @@ public class CollectionService
         if (deck is null) return null;
 
         deck.Unlock();
-        _deckStore.Upsert(deck);
+        _deckStore.SetState(deck.Id, DeckState.UNLOCKED);
         _eventQueue.Publish(new DeckUpdated(deck));
         return deck;
     }

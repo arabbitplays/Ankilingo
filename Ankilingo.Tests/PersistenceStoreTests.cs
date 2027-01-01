@@ -31,6 +31,8 @@ public class PersistenceStoreTests
     private AccountCardStore _cardStore = null!;
     private NoteStore _noteStore = null!;
     private DeckStore _deckStore = null!;
+    private DeckUnlockStore _deckUnlockStore = null!;
+    private AccountDeckStore _accountDeckStore = null!;
     private AnkiIdStore _ankiIdStore = null!;
     private AccountStore _accountStore = null!;
     private HelperStore _helperStore = null!;
@@ -61,7 +63,12 @@ public class PersistenceStoreTests
         _accountStore.Upsert(_account);
         _accountContext = TestAccounts.Context(_account.Id);
         _cardStore = CreateAccountCardStore(_accountContext);
+        _deckUnlockStore = new DeckUnlockStore(_database);
+        _accountDeckStore = CreateAccountDeckStore(_accountContext);
     }
+
+    private AccountDeckStore CreateAccountDeckStore(AccountContext accountContext) =>
+        new(_deckStore, _deckUnlockStore, accountContext, _database);
 
     private AccountCardStore CreateAccountCardStore(AccountContext accountContext) =>
         new(_cardContentStore, _cardProgressStore, accountContext, _database);
@@ -639,7 +646,7 @@ public class PersistenceStoreTests
         _cardStore.Upsert(second);
 
         var service = new NoteService(
-            _noteStore, _cardStore, _deckStore, new EventMessageQueue(), CreateCollectionService(), _database);
+            _noteStore, _cardStore, _accountDeckStore, new EventMessageQueue(), CreateCollectionService(), _database);
         service.UpdateNote(first, "New front", "New back", "New notes");
 
         Assert.That(_cardStore.ReadAllFromNote(note.Id), Has.Count.EqualTo(2));
@@ -699,6 +706,30 @@ public class PersistenceStoreTests
         Assert.That(otherCardStore.Read(card.Id)!.Progress, Is.EqualTo(new Progress(ProgressState.NEW, 1)));
         Assert.That(_cardProgressStore.ReadAll(_account.Id).Select(p => p.CardId), Is.EqualTo(new[] { card.Id }));
         Assert.That(_cardProgressStore.ReadAll(other.Id).Select(p => p.CardId), Is.EqualTo(new[] { card.Id }));
+    }
+
+    [Test]
+    public void AccountDeckStore_KeepsUnlockedStatePerAccount()
+    {
+        Deck deck = Deck.Create("Languages");
+        _accountDeckStore.EnsureDeck(deck);
+        Account other = Account.Create("Other");
+        _accountStore.Upsert(other);
+        AccountDeckStore otherDecks = CreateAccountDeckStore(TestAccounts.Context(other.Id));
+
+        _accountDeckStore.SetState(deck.Id, DeckState.UNLOCKED);
+
+        Assert.That(_accountDeckStore.Read(deck.Id)!.State, Is.EqualTo(DeckState.UNLOCKED));
+        Assert.That(otherDecks.Read(deck.Id)!.State, Is.EqualTo(DeckState.LOCKED));
+        Assert.That(otherDecks.ReadByCollection(deck.CollectionId).Single().State, Is.EqualTo(DeckState.LOCKED));
+        Assert.That(_deckStore.Read(deck.Id)!.State, Is.EqualTo(DeckState.LOCKED));
+
+        Deck forOther = otherDecks.Read(deck.Id)!;
+        otherDecks.Upsert(forOther);
+        Assert.That(_accountDeckStore.Read(deck.Id)!.State, Is.EqualTo(DeckState.UNLOCKED));
+
+        _accountDeckStore.SetState(deck.Id, DeckState.LOCKED);
+        Assert.That(_accountDeckStore.Read(deck.Id)!.State, Is.EqualTo(DeckState.LOCKED));
     }
 
     [Test]
@@ -807,10 +838,10 @@ public class PersistenceStoreTests
     }
 
     private ImportCommitter CreateImportCommitter(ICardStore cardStore) =>
-        new(_deckStore, _noteStore, cardStore, new EventMessageQueue(), _database);
+        new(_accountDeckStore, _noteStore, cardStore, new EventMessageQueue(), _database);
 
     private CollectionService CreateCollectionService() =>
-        new(_deckStore, _cardStore, _noteStore, _collectionStore, new EventMessageQueue(), _database);
+        new(_accountDeckStore, _cardStore, _noteStore, _collectionStore, new EventMessageQueue(), _database);
 
     private static ImportResult CreateImportResult(
         Guid noteId, Guid cardId, Progress progress, DateTimeOffset dueUtc, int lapses)
