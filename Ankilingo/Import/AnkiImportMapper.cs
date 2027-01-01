@@ -23,7 +23,14 @@ public sealed class AnkiImportMapper
 
     public ImportResult Map(AnkiImportData source) => Map(source, Collection.DefaultId);
 
-    public ImportResult Map(AnkiImportData source, Guid collectionId)
+    /// <param name="existingDecks">
+    ///     Decks already in the collection. An imported deck whose name matches one of them, ignoring
+    ///     case, is mapped onto it instead of becoming a second deck with the same name.
+    /// </param>
+    public ImportResult Map(
+        AnkiImportData source,
+        Guid collectionId,
+        IReadOnlyCollection<Deck>? existingDecks = null)
     {
         if (collectionId == Guid.Empty)
             throw new ArgumentException("Collection id cannot be empty.", nameof(collectionId));
@@ -32,7 +39,7 @@ public sealed class AnkiImportMapper
         Dictionary<string, AnkiModel> modelsById = source.Models.ToDictionary(model => model.Id);
         Dictionary<string, Note> notesByAnkiId = MapNotes(
             source.Notes, modelsById, out int addedNoteCount, out HashSet<Guid> notesWithoutMappedField);
-        Dictionary<string, Deck> decksByAnkiId = MapDecks(source.Decks, collectionId);
+        Dictionary<string, Deck> decksByAnkiId = MapDecks(source.Decks, collectionId, existingDecks ?? []);
 
         Dictionary<string, Deck> siblingDecksByNoteId = ResolveSiblingDecks(source, notesByAnkiId, decksByAnkiId);
         CardMapping cardMapping = MapCards(source, notesByAnkiId, decksByAnkiId, siblingDecksByNoteId);
@@ -139,12 +146,37 @@ public sealed class AnkiImportMapper
 
     private Dictionary<string, Deck> MapDecks(
         IReadOnlyList<AnkiSourceDeck> sourceDecks,
-        Guid collectionId)
+        Guid collectionId,
+        IReadOnlyCollection<Deck> existingDecks)
     {
+        var existingByName = new Dictionary<string, Deck>(StringComparer.OrdinalIgnoreCase);
+        foreach (Deck existing in existingDecks)
+            existingByName.TryAdd(existing.Name, existing);
+
+        // Deck names are unique per collection, so a deck of the same name is the deck to import
+        // into, whichever id it has. Those matches are claimed first, so that a deck mapped by
+        // Anki id cannot take over, and rename, a deck another imported deck matched by name.
         var decksByAnkiId = new Dictionary<string, Deck>();
+        var claimedIds = new HashSet<Guid>();
         foreach (AnkiSourceDeck sourceDeck in sourceDecks)
         {
+            if (!existingByName.TryGetValue(sourceDeck.Name, out Deck? sameName))
+                continue;
+
+            if (_idMapper.GetGuid(sourceDeck.Id) is null)
+                _idMapper.Add(sourceDeck.Id, sameName.Id);
+            decksByAnkiId[sourceDeck.Id] = new Deck(sameName.Id, sameName.Name, collectionId);
+            claimedIds.Add(sameName.Id);
+        }
+
+        foreach (AnkiSourceDeck sourceDeck in sourceDecks)
+        {
+            if (decksByAnkiId.ContainsKey(sourceDeck.Id))
+                continue;
+
             Guid deckId = GetOrCreateId(sourceDeck.Id, out _);
+            if (!claimedIds.Add(deckId))
+                deckId = Guid.NewGuid();
             decksByAnkiId[sourceDeck.Id] = new Deck(deckId, sourceDeck.Name, collectionId);
         }
         return decksByAnkiId;

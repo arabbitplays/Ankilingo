@@ -37,6 +37,13 @@ public sealed class AnkiImporter : IImporter
     public ImportResult ApplyMappings(AnkiImportData source, Guid? collectionId = null) =>
         collectionId is { } id ? _mapper.Map(source, id) : _mapper.Map(source);
 
+    /// <summary>Maps <paramref name="source" /> into <paramref name="collection" />, reusing its decks by name.</summary>
+    public ImportResult ApplyMappings(AnkiImportData source, Collection collection)
+    {
+        ArgumentNullException.ThrowIfNull(collection);
+        return _mapper.Map(source, collection.Id, collection.Decks);
+    }
+
     public ImportDeletionPlan PlanDeletions(Collection collection, ImportResult result) =>
         _committer.PlanDeletions(collection, result);
 

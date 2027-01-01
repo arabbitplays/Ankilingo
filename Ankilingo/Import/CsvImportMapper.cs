@@ -38,7 +38,7 @@ public sealed class CsvImportMapper
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(collection);
 
-        var decksByName = new Dictionary<string, Deck>(StringComparer.Ordinal);
+        var decksByName = new Dictionary<string, Deck>(StringComparer.OrdinalIgnoreCase);
         var notes = new List<Note>();
         var cards = new List<Card>();
         var seenIds = new HashSet<Guid>();
@@ -140,8 +140,8 @@ public sealed class CsvImportMapper
             return deck;
 
         Deck? existingDeck = collection.Decks.FirstOrDefault(candidate =>
-            string.Equals(candidate.Name, name, StringComparison.Ordinal));
-        deck = new Deck(existingDeck?.Id ?? Guid.NewGuid(), name, collection.Id);
+            string.Equals(candidate.Name, name, StringComparison.OrdinalIgnoreCase));
+        deck = new Deck(existingDeck?.Id ?? Guid.NewGuid(), existingDeck?.Name ?? name, collection.Id);
         decksByName[name] = deck;
         return deck;
     }

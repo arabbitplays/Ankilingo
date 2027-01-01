@@ -461,6 +461,48 @@ public class PersistenceStoreTests
     }
 
     [Test]
+    public void CollectionStore_RejectsNamesThatDifferOnlyInCase()
+    {
+        var collection = Collection.Create("Spanish");
+        _collectionStore.Upsert(collection);
+
+        Assert.Throws<SqliteException>(() => _collectionStore.Upsert(Collection.Create("spanish")));
+
+        collection.SetName("SPANISH");
+        _collectionStore.Upsert(collection);
+        Assert.That(_collectionStore.Read(collection.Id)!.Name, Is.EqualTo("SPANISH"));
+    }
+
+    [Test]
+    public void DeckStore_RejectsNamesThatDifferOnlyInCaseWithinACollection()
+    {
+        var other = Collection.Create("Other");
+        _collectionStore.Upsert(other);
+        _deckStore.EnsureDeck(Deck.Create("Languages", Collection.DefaultId));
+
+        Assert.Throws<SqliteException>(() => _deckStore.EnsureDeck(Deck.Create("languages", Collection.DefaultId)));
+        Assert.DoesNotThrow(() => _deckStore.EnsureDeck(Deck.Create("Languages", other.Id)));
+    }
+
+    [Test]
+    public void DeckService_TryRenameDeck_MovesASubdeckUpOverItsOwnSubdeck()
+    {
+        string Path(params string[] segments) => string.Join(DeckHierarchy.Separator, segments);
+        var deckService = new DeckService(
+            _cardStore, _accountDeckStore, new EventMessageQueue(), CreateCollectionService(), _database);
+        Deck moved = deckService.CreateDeck(Path("A", "A"), Collection.DefaultId);
+        Deck deep = deckService.CreateDeck(Path("A", "A", "A", "X"), Collection.DefaultId);
+        Deck shallow = deckService.CreateDeck(Path("A", "A", "X"), Collection.DefaultId);
+
+        // In insertion and in name order, A/A/A/X becomes A/A/X while that deck still holds the name.
+        Assert.That(deckService.TryRenameDeck(moved.Id, "A", out string? error), Is.True, error);
+
+        Assert.That(_deckStore.Read(moved.Id)!.Name, Is.EqualTo("A"));
+        Assert.That(_deckStore.Read(deep.Id)!.Name, Is.EqualTo(Path("A", "A", "X")));
+        Assert.That(_deckStore.Read(shallow.Id)!.Name, Is.EqualTo(Path("A", "X")));
+    }
+
+    [Test]
     public void DeckStore_ReadByCollection_OnlyReturnsDecksOfThatCollection()
     {
         var first = Collection.Create("First");
@@ -1077,10 +1119,12 @@ public class PersistenceStoreTests
         return note.Id;
     }
 
-    /// <summary>Stores the note in the given deck, creating the deck if needed; without one, in a new deck.</summary>
+    private Deck? _notesDeck;
+
+    /// <summary>Stores the note in the given deck, creating the deck if needed; without one, in a shared "Notes" deck.</summary>
     private void StoreNote(Note note, Deck? deck = null)
     {
-        deck ??= Deck.Create("Notes");
+        deck ??= _notesDeck ??= Deck.Create("Notes");
         _deckStore.EnsureDeck(deck);
         _noteStore.Upsert(note, deck.Id);
     }

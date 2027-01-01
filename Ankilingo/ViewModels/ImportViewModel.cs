@@ -227,7 +227,9 @@ public partial class ImportViewModel : ViewModelBase
 
             PrepareReview(
                 _ankiImporter,
-                _ankiImporter.ApplyMappings(_ankiImportData, _mainCollection?.Id),
+                _mainCollection is null
+                    ? _ankiImporter.ApplyMappings(_ankiImportData)
+                    : _ankiImporter.ApplyMappings(_ankiImportData, _mainCollection),
                 $"Found {_ankiImportData.Decks.Count} decks, {_ankiImportData.Notes.Count} notes, " +
                 $"{_ankiImportData.Cards.Count} cards.");
         }

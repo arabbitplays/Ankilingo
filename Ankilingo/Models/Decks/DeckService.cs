@@ -126,8 +126,13 @@ public class DeckService
             }
         }
 
+        // Deck names are unique per collection and SQLite checks that after every statement, so
+        // a subdeck cannot take a name another renamed deck still holds (moving A/A up to A turns
+        // A/A/A into A/A). Park every deck on a name of its own first.
         _unitOfWork.Run(() =>
         {
+            foreach ((Deck candidate, string _) in updates)
+                _deckStore.Rename(candidate.Id, "\x1e" + candidate.Id);
             foreach ((Deck candidate, string newName) in updates)
                 _deckStore.Rename(candidate.Id, newName);
         });

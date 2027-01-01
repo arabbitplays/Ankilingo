@@ -93,6 +93,52 @@ public class AnkiImporterTests
         Assert.That(result.Cards[0].Lapses, Is.EqualTo(7));
     }
 
+    private static AnkiImportData SourceWithDecks(params AnkiSourceDeck[] decks) => new(
+        [new AnkiModel("m1", "Basic", ["Front", "Back"])],
+        decks.Select((deck, i) => new AnkiSourceNote("n" + i, "m1", ["Front " + i, "Back " + i])).ToArray(),
+        decks.Select((deck, i) => new AnkiSourceCard(
+            "c" + i, "n" + i, deck.Id, Type: 0, Queue: 0, Due: 0, Interval: 0,
+            Repetitions: 0, Lapses: 0, Ord: 0)).ToArray(),
+        decks,
+        new DateTimeOffset(2026, 12, 22, 0, 0, 0, TimeSpan.Zero));
+
+    [Test]
+    public void Map_ImportsIntoAnExistingDeckOfTheSameNameIgnoringCase()
+    {
+        var stores = new InMemoryStores();
+        var idMapper = new AnkiIdMapper(stores);
+        var mapper = new AnkiImportMapper(new ProgressService(), idMapper);
+        var existing = Deck.Create("Spanish", Collection.DefaultId);
+
+        ImportResult result = mapper.Map(
+            SourceWithDecks(new AnkiSourceDeck("d1", "spanish")), Collection.DefaultId, [existing]);
+
+        Assert.That(result.Decks.Select(deck => (deck.Id, deck.Name)),
+            Is.EqualTo(new[] { (existing.Id, "Spanish") }));
+        Assert.That(idMapper.GetGuid("d1"), Is.EqualTo(existing.Id));
+    }
+
+    [Test]
+    public void Map_GivesADeckMappedByAnkiIdANewIdWhenAnotherImportedDeckClaimedItByName()
+    {
+        var stores = new InMemoryStores();
+        var idMapper = new AnkiIdMapper(stores);
+        var mapper = new AnkiImportMapper(new ProgressService(), idMapper);
+        // An earlier import created the deck from Anki deck d1, which was then renamed to "Biology".
+        var existing = Deck.Create("Biology", Collection.DefaultId);
+        idMapper.Add("d1", existing.Id);
+
+        ImportResult result = mapper.Map(
+            SourceWithDecks(new AnkiSourceDeck("d1", "Languages"), new AnkiSourceDeck("d2", "Biology")),
+            Collection.DefaultId,
+            [existing]);
+
+        Deck biology = result.Decks.Single(deck => deck.Name == "Biology");
+        Deck languages = result.Decks.Single(deck => deck.Name == "Languages");
+        Assert.That(biology.Id, Is.EqualTo(existing.Id));
+        Assert.That(languages.Id, Is.Not.EqualTo(existing.Id));
+    }
+
     [Test]
     public void CommitToCollection_KeepsStoredProgressForOverwrittenCard()
     {

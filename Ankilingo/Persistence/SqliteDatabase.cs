@@ -14,7 +14,7 @@ public sealed class SqliteDatabase : IUnitOfWork
     private const string Schema = """
                                   CREATE TABLE IF NOT EXISTS Collections (
                                       Id TEXT PRIMARY KEY,
-                                      Name TEXT NOT NULL
+                                      Name TEXT NOT NULL UNIQUE COLLATE NOCASE
                                   );
                                   CREATE TABLE IF NOT EXISTS Accounts (
                                       Id TEXT PRIMARY KEY,
@@ -39,7 +39,8 @@ public sealed class SqliteDatabase : IUnitOfWork
                                   CREATE TABLE IF NOT EXISTS Decks (
                                       Id TEXT PRIMARY KEY,
                                       CollectionId TEXT NOT NULL,
-                                      Name TEXT NOT NULL,
+                                      Name TEXT NOT NULL COLLATE NOCASE,
+                                      UNIQUE (CollectionId, Name),
                                       FOREIGN KEY (CollectionId) REFERENCES Collections(Id) ON DELETE CASCADE
                                   );
                                   CREATE TABLE IF NOT EXISTS Notes (
@@ -70,6 +71,7 @@ public sealed class SqliteDatabase : IUnitOfWork
                                       FOREIGN KEY (CardId) REFERENCES Cards(Id) ON DELETE CASCADE,
                                       FOREIGN KEY (AccountId) REFERENCES Accounts(Id) ON DELETE CASCADE
                                   );
+                                  CREATE INDEX IF NOT EXISTS IX_CardProgress_AccountId ON CardProgress (AccountId);
                                   CREATE TABLE IF NOT EXISTS DeckUnlocks (
                                       AccountId TEXT NOT NULL,
                                       DeckId TEXT NOT NULL,
