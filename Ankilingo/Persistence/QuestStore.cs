@@ -15,7 +15,7 @@ public sealed class QuestStore : IQuestStore
         _database = database ?? throw new ArgumentNullException(nameof(database));
     }
 
-    public IReadOnlyList<StoredQuestInstance> ReadWeek(DateOnly weekStart)
+    public IReadOnlyList<StoredQuestInstance> ReadWeek(Guid accountId, DateOnly weekStart)
     {
         using SqliteSession conn = _database.Open();
 
@@ -23,9 +23,10 @@ public sealed class QuestStore : IQuestStore
         cmd.CommandText = """
                           SELECT QuestId, Progress, RewardClaimed
                           FROM QuestInstances
-                          WHERE WeekStart = $weekStart
+                          WHERE AccountId = $accountId AND WeekStart = $weekStart
                           ORDER BY QuestId;
                           """;
+        cmd.Parameters.AddWithValue("$accountId", accountId.ToString());
         cmd.Parameters.AddWithValue("$weekStart", FormatDate(weekStart));
 
         var instances = new List<StoredQuestInstance>();
@@ -41,7 +42,7 @@ public sealed class QuestStore : IQuestStore
         return instances;
     }
 
-    public void SaveWeek(DateOnly weekStart, IReadOnlyList<StoredQuestInstance> instances)
+    public void SaveWeek(Guid accountId, DateOnly weekStart, IReadOnlyList<StoredQuestInstance> instances)
     {
         ArgumentNullException.ThrowIfNull(instances);
 
@@ -51,7 +52,8 @@ public sealed class QuestStore : IQuestStore
 
             using (var delete = conn.CreateCommand())
             {
-                delete.CommandText = "DELETE FROM QuestInstances WHERE WeekStart = $weekStart;";
+                delete.CommandText = "DELETE FROM QuestInstances WHERE AccountId = $accountId AND WeekStart = $weekStart;";
+                delete.Parameters.AddWithValue("$accountId", accountId.ToString());
                 delete.Parameters.AddWithValue("$weekStart", FormatDate(weekStart));
                 delete.ExecuteNonQuery();
             }
@@ -59,9 +61,10 @@ public sealed class QuestStore : IQuestStore
             using (var insert = conn.CreateCommand())
             {
                 insert.CommandText = """
-                                     INSERT INTO QuestInstances (WeekStart, QuestId, Progress, RewardClaimed)
-                                     VALUES ($weekStart, $questId, $progress, $rewardClaimed);
+                                     INSERT INTO QuestInstances (AccountId, WeekStart, QuestId, Progress, RewardClaimed)
+                                     VALUES ($accountId, $weekStart, $questId, $progress, $rewardClaimed);
                                      """;
+                insert.Parameters.AddWithValue("$accountId", accountId.ToString());
                 var weekParam = insert.Parameters.Add("$weekStart", SqliteType.Text);
                 var questIdParam = insert.Parameters.Add("$questId", SqliteType.Text);
                 var progressParam = insert.Parameters.Add("$progress", SqliteType.Integer);

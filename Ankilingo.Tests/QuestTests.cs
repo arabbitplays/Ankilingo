@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Ankilingo.Models.Accounts;
 using Ankilingo.Models.Events;
 using Ankilingo.Models.Events.Messages;
 using Ankilingo.Models.Quests;
@@ -10,6 +11,10 @@ public class QuestTests
 {
     private static readonly DateTimeOffset Now =
         new(2026, 12, 25, 12, 0, 0, TimeSpan.Zero);
+
+    private static readonly Guid AccountId = Guid.NewGuid();
+
+    private static AccountContext Account => TestAccounts.Context(AccountId);
 
     [Test]
     public void Factory_CreatesRepositoryWithAllQuestsAndPicksThreeDistinct()
@@ -113,7 +118,7 @@ public class QuestTests
         var queue = new EventMessageQueue();
         var clock = new FixedLocalTimeProvider(Now);
         QuestRepository repository = CreateRepository();
-        var service = new QuestService(repository, stores, clock, queue);
+        var service = new QuestService(repository, stores, clock, queue, Account);
 
         IReadOnlyList<Quest> selected = service.PickNewQuests();
         IReadOnlyList<QuestInstance> instances = service.CreateQuestInstances(selected);
@@ -122,21 +127,43 @@ public class QuestTests
         Assert.That(service.CurrentWeekStart, Is.EqualTo(new DateOnly(2026, 12, 21)));
         Assert.That(service.GetCurrentInstances().Select(instance => instance.Progress),
             Is.EqualTo(new[] { 0, 0, 0 }));
-        Assert.That(stores.QuestInstances[service.CurrentWeekStart], Has.Count.EqualTo(3));
+        Assert.That(stores.QuestInstances[(AccountId, service.CurrentWeekStart)], Has.Count.EqualTo(3));
 
         queue.Publish(new StandardSessionFinished(4, 1));
 
         Assert.That(service.GetCurrentInstances().Select(instance => instance.Progress),
             Is.EqualTo(new[] { 4, 0, 1 }));
         Assert.That(
-            stores.QuestInstances[service.CurrentWeekStart]
+            stores.QuestInstances[(AccountId, service.CurrentWeekStart)]
                 .Select(instance => instance.QuestId)
                 .ToHashSet(),
             Is.EquivalentTo(selected.Select(quest => quest.Id)));
 
-        var reloadedService = new QuestService(repository, stores, clock, new EventMessageQueue());
+        var reloadedService = new QuestService(repository, stores, clock, new EventMessageQueue(), Account);
         Assert.That(reloadedService.GetCurrentInstances().Select(instance => instance.Progress),
             Is.EqualTo(new[] { 4, 0, 1 }));
+    }
+
+    [Test]
+    public void QuestService_KeepsQuestsOfEachAccountSeparate()
+    {
+        var stores = new InMemoryStores();
+        var clock = new FixedLocalTimeProvider(Now);
+        QuestRepository repository = CreateRepository();
+        var queue = new EventMessageQueue();
+        var first = new QuestService(repository, stores, clock, queue, Account);
+        first.CreateQuestInstances(first.PickNewQuests());
+        queue.Publish(new StandardSessionFinished(4, 1));
+
+        var other = new QuestService(
+            repository, stores, clock, new EventMessageQueue(), TestAccounts.Context(Guid.NewGuid()));
+
+        Assert.That(other.GetCurrentInstances(), Is.Empty);
+        other.CreateQuestInstances(other.PickNewQuests());
+        Assert.That(other.GetCurrentInstances().Select(instance => instance.Progress), Is.All.Zero);
+
+        var reloadedFirst = new QuestService(repository, stores, clock, new EventMessageQueue(), Account);
+        Assert.That(reloadedFirst.GetCurrentInstances().Sum(instance => instance.Progress), Is.EqualTo(5));
     }
 
     [Test]
@@ -144,7 +171,7 @@ public class QuestTests
     {
         var stores = new InMemoryStores();
         var clock = new FixedLocalTimeProvider(Now);
-        var service = new QuestService(CreateRepository(), stores, clock, new EventMessageQueue());
+        var service = new QuestService(CreateRepository(), stores, clock, new EventMessageQueue(), Account);
 
         Assert.That(service.CurrentDate, Is.EqualTo(new DateOnly(2026, 12, 25)));
         Assert.That(service.DaysUntilReset, Is.EqualTo(3));
@@ -153,7 +180,7 @@ public class QuestTests
             CreateRepository(),
             stores,
             new FixedLocalTimeProvider(Now.AddDays(2)),
-            new EventMessageQueue());
+            new EventMessageQueue(), Account);
         Assert.That(sundayService.DaysUntilReset, Is.EqualTo(1));
     }
 
@@ -164,7 +191,7 @@ public class QuestTests
         var queue = new EventMessageQueue();
         var clock = new FixedLocalTimeProvider(Now);
         QuestRepository repository = CreateRepository();
-        var service = new QuestService(repository, stores, clock, queue);
+        var service = new QuestService(repository, stores, clock, queue, Account);
         service.CreateQuestInstances(service.PickNewQuests());
 
         queue.Publish(new StandardSessionFinished(10, 0));
@@ -178,7 +205,7 @@ public class QuestTests
         Assert.That(learnCards.RewardClaimed, Is.True);
         Assert.That(service.ClaimReward(learnCards), Is.Null);
 
-        var reloadedService = new QuestService(repository, stores, clock, new EventMessageQueue());
+        var reloadedService = new QuestService(repository, stores, clock, new EventMessageQueue(), Account);
         QuestInstance reloadedLearnCards = reloadedService.GetCurrentInstances()
             .Single(instance => instance.Quest.DisplayName == "Learn cards");
         Assert.That(reloadedLearnCards.RewardClaimed, Is.True);
@@ -192,12 +219,12 @@ public class QuestTests
         var stores = new InMemoryStores();
         var clock = new FixedLocalTimeProvider(Now);
         QuestRepository repository = CreateRepository();
-        var firstWeek = new QuestService(repository, stores, clock, new EventMessageQueue());
+        var firstWeek = new QuestService(repository, stores, clock, new EventMessageQueue(), Account);
         firstWeek.CreateQuestInstances(firstWeek.PickNewQuests());
         Assert.That(firstWeek.GetCurrentInstances(), Is.Not.Empty);
 
         var nextWeekClock = new FixedLocalTimeProvider(Now.AddDays(7));
-        var nextWeek = new QuestService(repository, stores, nextWeekClock, new EventMessageQueue());
+        var nextWeek = new QuestService(repository, stores, nextWeekClock, new EventMessageQueue(), Account);
 
         Assert.That(nextWeek.CurrentWeekStart, Is.EqualTo(new DateOnly(2026, 12, 28)));
         Assert.That(nextWeek.GetCurrentInstances(), Is.Empty);

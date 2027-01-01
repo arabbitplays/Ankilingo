@@ -7,6 +7,9 @@ public sealed record StoredQuestInstance(Guid QuestId, int Progress, bool Reward
 
 public interface IQuestStore
 {
-    IReadOnlyList<StoredQuestInstance> ReadWeek(DateOnly weekStart);
-    void SaveWeek(DateOnly weekStart, IReadOnlyList<StoredQuestInstance> instances);
+    /// <summary>The quests of <paramref name="accountId" /> for the week starting <paramref name="weekStart" />.</summary>
+    IReadOnlyList<StoredQuestInstance> ReadWeek(Guid accountId, DateOnly weekStart);
+
+    /// <summary>Replaces the quests of <paramref name="accountId" /> for that week.</summary>
+    void SaveWeek(Guid accountId, DateOnly weekStart, IReadOnlyList<StoredQuestInstance> instances);
 }

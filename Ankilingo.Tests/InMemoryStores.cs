@@ -22,7 +22,7 @@ internal sealed class InMemoryStores : ICardStore, INoteStore, IDeckStore, IAnki
     public Dictionary<string, Guid> AnkiIds { get; } = new();
     public Dictionary<Guid, Account> Accounts { get; } = new();
     public Dictionary<Guid, HashSet<string>> MutedHelpers { get; } = new();
-    public Dictionary<DateOnly, List<StoredQuestInstance>> QuestInstances { get; } = new();
+    public Dictionary<(Guid AccountId, DateOnly WeekStart), List<StoredQuestInstance>> QuestInstances { get; } = new();
     public Dictionary<(Guid AccountId, Guid CollectionId, string GameId), int> Highscores { get; } = new();
 
     Card? ICardStore.Read(Guid id) => Cards.GetValueOrDefault(id);
@@ -159,13 +159,13 @@ internal sealed class InMemoryStores : ICardStore, INoteStore, IDeckStore, IAnki
         helpers.Add(helperId);
     }
 
-    IReadOnlyList<StoredQuestInstance> IQuestStore.ReadWeek(DateOnly weekStart) =>
-        QuestInstances.TryGetValue(weekStart, out List<StoredQuestInstance>? instances)
+    IReadOnlyList<StoredQuestInstance> IQuestStore.ReadWeek(Guid accountId, DateOnly weekStart) =>
+        QuestInstances.TryGetValue((accountId, weekStart), out List<StoredQuestInstance>? instances)
             ? instances.ToArray()
             : Array.Empty<StoredQuestInstance>();
 
-    void IQuestStore.SaveWeek(DateOnly weekStart, IReadOnlyList<StoredQuestInstance> instances) =>
-        QuestInstances[weekStart] = instances.ToList();
+    void IQuestStore.SaveWeek(Guid accountId, DateOnly weekStart, IReadOnlyList<StoredQuestInstance> instances) =>
+        QuestInstances[(accountId, weekStart)] = instances.ToList();
 
     Collection? ICollectionStore.Read(Guid id) => Collections.GetValueOrDefault(id);
 

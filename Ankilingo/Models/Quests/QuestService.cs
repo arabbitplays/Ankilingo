@@ -1,17 +1,19 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Ankilingo.Models.Accounts;
 using Ankilingo.Models.Events;
 using NLog;
 
 namespace Ankilingo.Models.Quests;
 
-/// <summary>Manages the weekly quest selection, persistence and event forwarding.</summary>
+/// <summary>Manages the logged-in account's weekly quest selection, persistence and event forwarding.</summary>
 public sealed class QuestService
 {
     private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
     public const int QuestsPerWeek = 3;
 
+    private readonly AccountContext _accountContext;
     private readonly QuestRepository _repository;
     private readonly IQuestStore _questStore;
     private readonly TimeProvider _timeProvider;
@@ -22,8 +24,10 @@ public sealed class QuestService
         QuestRepository repository,
         IQuestStore questStore,
         TimeProvider timeProvider,
-        EventMessageQueue eventMessageQueue)
+        EventMessageQueue eventMessageQueue,
+        AccountContext accountContext)
     {
+        _accountContext = accountContext ?? throw new ArgumentNullException(nameof(accountContext));
         _repository = repository ?? throw new ArgumentNullException(nameof(repository));
         _questStore = questStore ?? throw new ArgumentNullException(nameof(questStore));
         _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
@@ -104,7 +108,7 @@ public sealed class QuestService
 
         _loadedWeek = week;
         var loaded = new List<QuestInstance>();
-        foreach (StoredQuestInstance stored in _questStore.ReadWeek(week))
+        foreach (StoredQuestInstance stored in _questStore.ReadWeek(_accountContext.AccountId, week))
         {
             Quest? quest = _repository.FindById(stored.QuestId);
             if (quest is null)
@@ -125,7 +129,7 @@ public sealed class QuestService
         StoredQuestInstance[] records = _currentInstances
             .Select(instance => new StoredQuestInstance(instance.QuestId, instance.Progress, instance.RewardClaimed))
             .ToArray();
-        _questStore.SaveWeek(week, records);
+        _questStore.SaveWeek(_accountContext.AccountId, week, records);
     }
 
     private static DateOnly GetWeekStart(DateOnly date)

@@ -81,11 +81,13 @@ public sealed class SqliteDatabase : IUnitOfWork
                                       FOREIGN KEY (AccountId) REFERENCES Accounts(Id) ON DELETE CASCADE
                                   );
                                   CREATE TABLE IF NOT EXISTS QuestInstances (
+                                      AccountId TEXT NOT NULL,
                                       WeekStart TEXT NOT NULL,
                                       QuestId TEXT NOT NULL,
                                       Progress INTEGER NOT NULL,
                                       RewardClaimed INTEGER NOT NULL DEFAULT 0,
-                                      PRIMARY KEY (WeekStart, QuestId)
+                                      PRIMARY KEY (AccountId, WeekStart, QuestId),
+                                      FOREIGN KEY (AccountId) REFERENCES Accounts(Id) ON DELETE CASCADE
                                   );
                                   CREATE TABLE IF NOT EXISTS Highscores (
                                       AccountId TEXT NOT NULL,

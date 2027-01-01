@@ -104,7 +104,7 @@ public class XpRewardTests
             QuestCategory.HardMode);
         var eventQueue = new EventMessageQueue();
         var questRepo = new QuestRepository([quest, quest2, quest3], new Random(1));
-        var questService = new QuestService(questRepo, stores, clock, eventQueue);
+        var questService = new QuestService(questRepo, stores, clock, eventQueue, TestAccounts.Context(accountService.GetAccount()!.Id));
         _ = questService.GetOrCreateCurrentInstances();
         eventQueue.Publish(new StandardSessionFinished(1, 0));
 

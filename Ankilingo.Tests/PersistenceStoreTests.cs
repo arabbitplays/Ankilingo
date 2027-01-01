@@ -110,6 +110,27 @@ public class PersistenceStoreTests
     }
 
     [Test]
+    public void QuestStore_KeepsWeeksOfEachAccountSeparate()
+    {
+        var weekStart = new DateOnly(2026, 12, 21);
+        Account other = Account.Create("Other");
+        _accountStore.Upsert(other);
+        Guid questId = Guid.NewGuid();
+
+        _questStore.SaveWeek(_account.Id, weekStart, [new StoredQuestInstance(questId, 3)]);
+        _questStore.SaveWeek(other.Id, weekStart, [new StoredQuestInstance(questId, 8, RewardClaimed: true)]);
+
+        Assert.That(_questStore.ReadWeek(_account.Id, weekStart),
+            Is.EqualTo(new[] { new StoredQuestInstance(questId, 3) }));
+        Assert.That(_questStore.ReadWeek(other.Id, weekStart),
+            Is.EqualTo(new[] { new StoredQuestInstance(questId, 8, RewardClaimed: true) }));
+
+        _accountStore.Delete(other.Id);
+        Assert.That(_questStore.ReadWeek(other.Id, weekStart), Is.Empty);
+        Assert.That(_questStore.ReadWeek(_account.Id, weekStart), Has.Count.EqualTo(1));
+    }
+
+    [Test]
     public void QuestStore_SaveAndReadWeek_RoundTripsInstancesAndReplacesWeek()
     {
         var weekStart = new DateOnly(2026, 12, 21);
@@ -117,25 +138,25 @@ public class PersistenceStoreTests
         Guid firstId = Guid.NewGuid();
         Guid secondId = Guid.NewGuid();
 
-        _questStore.SaveWeek(weekStart,
+        _questStore.SaveWeek(_account.Id, weekStart,
         [
             new StoredQuestInstance(firstId, 3),
             new StoredQuestInstance(secondId, 5, RewardClaimed: true),
         ]);
-        _questStore.SaveWeek(otherWeek, [new StoredQuestInstance(firstId, 7)]);
+        _questStore.SaveWeek(_account.Id, otherWeek, [new StoredQuestInstance(firstId, 7)]);
 
-        Assert.That(_questStore.ReadWeek(weekStart), Is.EquivalentTo(new[]
+        Assert.That(_questStore.ReadWeek(_account.Id, weekStart), Is.EquivalentTo(new[]
         {
             new StoredQuestInstance(firstId, 3),
             new StoredQuestInstance(secondId, 5, RewardClaimed: true),
         }));
-        Assert.That(_questStore.ReadWeek(otherWeek), Is.EquivalentTo(new[]
+        Assert.That(_questStore.ReadWeek(_account.Id, otherWeek), Is.EquivalentTo(new[]
         {
             new StoredQuestInstance(firstId, 7),
         }));
 
-        _questStore.SaveWeek(weekStart, [new StoredQuestInstance(secondId, 9)]);
-        Assert.That(_questStore.ReadWeek(weekStart), Is.EquivalentTo(new[]
+        _questStore.SaveWeek(_account.Id, weekStart, [new StoredQuestInstance(secondId, 9)]);
+        Assert.That(_questStore.ReadWeek(_account.Id, weekStart), Is.EquivalentTo(new[]
         {
             new StoredQuestInstance(secondId, 9),
         }));

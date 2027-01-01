@@ -141,7 +141,7 @@ public class AccountViewModelsTests
         var accountService = TestAccounts.Register(stores, clock: clock);
         Account account = accountService.GetAccount()!;
         var queue = new EventMessageQueue();
-        var questService = new QuestService(CreateQuestRepository(), stores, clock, queue);
+        var questService = new QuestService(CreateQuestRepository(), stores, clock, queue, TestAccounts.Context(account.Id));
         questService.GetOrCreateCurrentInstances();
         queue.Publish(new StandardSessionFinished(10, 0));
 
@@ -200,7 +200,7 @@ public class AccountViewModelsTests
         var stores = new InMemoryStores();
         var clock = new FixedLocalTimeProvider(Now);
         var accountService = TestAccounts.Register(stores, clock: clock);
-        var questService = new QuestService(CreateQuestRepository(), stores, clock, new EventMessageQueue());
+        var questService = new QuestService(CreateQuestRepository(), stores, clock, new EventMessageQueue(), TestAccounts.Context(accountService.GetAccount()!.Id));
         HelperService helperService = CreateHelperService(new GlobalHelperState(), accountService, stores);
         var main = new MainViewModel(
             TestServiceConfig.CreateCollectionService(stores),
