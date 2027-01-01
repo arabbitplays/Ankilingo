@@ -92,7 +92,7 @@ public class DeckService
     public bool TryRenameDeck(Guid deckId, string newFullName, out string? error)
     {
         error = null;
-        Deck? deck = _deckStore.ReadAll().FirstOrDefault(candidate => candidate.Id == deckId);
+        Deck? deck = _deckStore.Read(deckId);
         if (deck is null)
         {
             error = "Deck no longer exists.";

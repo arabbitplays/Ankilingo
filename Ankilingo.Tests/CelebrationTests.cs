@@ -22,7 +22,7 @@ public class CelebrationTests
         Assert.That(viewModel.IsVisible, Is.True);
         Assert.That(viewModel.UseFlameAnimation, Is.False);
         Assert.That(viewModel.Title, Is.EqualTo("Done"));
-        Assert.That(viewModel.Message, Is.EqualTo("All finished"));
+        Assert.That(viewModel.Description, Is.EqualTo("All finished"));
 
         viewModel.DismissCommand.Execute(null);
 

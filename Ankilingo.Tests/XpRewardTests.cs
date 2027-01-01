@@ -34,7 +34,7 @@ public class XpRewardTests
         var account = accountService.GetAccount()!;
         var queue = new EventMessageQueue();
         var received = new List<XpGained>();
-        queue.Subscribe(msg => received.Add((XpGained)msg), typeof(XpGained));
+        queue.Subscribe<XpGained>(received.Add);
 
         var rewards = new SessionRewardService(accountService, queue);
 

@@ -5,14 +5,12 @@ namespace Ankilingo.Models.Decks;
 
 public interface IDeckStore
 {
+    Deck? Read(Guid id);
+
     Deck[] ReadAll();
 
     /// <summary>Returns all decks that belong to the given collection.</summary>
-    Deck[] ReadByCollection(Guid collectionId) =>
-        System.Linq.Enumerable.ToArray(
-            System.Linq.Enumerable.Where(ReadAll(), deck => deck.CollectionId == collectionId));
-
-    Deck[] ReadAll(Guid collectionId) => ReadByCollection(collectionId);
+    Deck[] ReadByCollection(Guid collectionId);
 
     void Upsert(Deck deck);
     void Delete(Guid id);

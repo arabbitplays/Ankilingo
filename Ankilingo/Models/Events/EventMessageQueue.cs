@@ -37,6 +37,13 @@ public sealed class EventMessageQueue
         }
     }
 
+    /// <summary>Subscribes <paramref name="handler" /> to messages of type <typeparamref name="T" />.</summary>
+    public void Subscribe<T>(Action<T> handler) where T : EventMessage
+    {
+        ArgumentNullException.ThrowIfNull(handler);
+        Subscribe(message => handler((T)message), typeof(T));
+    }
+
     /// <summary>Publishes a message to every matching subscriber.</summary>
     public void Publish(EventMessage message)
     {
@@ -57,8 +64,6 @@ public sealed class EventMessageQueue
         }
     }
 
-    /// <summary>Alias for <see cref="Publish" /> to enqueue a message for delivery.</summary>
-    public void Enqueue(EventMessage message) => Publish(message);
 
     private sealed record Subscription(Action<EventMessage> Handler, Type[] EventTypes)
     {

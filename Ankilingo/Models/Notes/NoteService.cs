@@ -177,7 +177,7 @@ public class NoteService
                 if (removeUnsupportedCards)
                 {
                     note.RemoveCard(card.Id);
-                    RemoveCardEverywhere(card.Id);
+                    _cardStore.Delete(card.Id);
                     removedCardIds.Add(card.Id);
                 }
                 continue;
@@ -219,7 +219,7 @@ public class NoteService
                 if (!note.SupportsTemplate(card.TemplateIdx))
                 {
                     note.RemoveCard(card.Id);
-                    RemoveCardEverywhere(card.Id);
+                    _cardStore.Delete(card.Id);
                     removedCardIds.Add(card.Id);
                 }
             }
@@ -244,7 +244,7 @@ public class NoteService
         if (deckIds.Count == 0)
             return null;
 
-        Deck? deck = _deckStore.ReadAll().FirstOrDefault(candidate => candidate.Id == deckIds[0]);
+        Deck? deck = _deckStore.Read(deckIds[0]);
         if (deck is null)
             return null;
 
@@ -311,11 +311,6 @@ public class NoteService
             _deckStore.EnsureDeck(fallbackDeck);
             _deckStore.AddNoteToDeck(fallbackDeck.Id, noteId);
         }
-    }
-
-    private void RemoveCardEverywhere(Guid cardId)
-    {
-        _cardStore.Delete(cardId);
     }
 
     private static Note CreateNoteFromCard(Card card)

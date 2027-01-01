@@ -63,9 +63,9 @@ internal sealed class InMemoryStores : ICardStore, INoteStore, IDeckStore, IAnki
             deck.RemoveNote(id);
     }
 
-    public Deck[] ReadAll() => Decks.Values.ToArray();
+    Deck? IDeckStore.Read(Guid id) => Decks.GetValueOrDefault(id);
 
-    public Deck[] ReadAll(Guid collectionId) => ReadByCollection(collectionId);
+    public Deck[] ReadAll() => Decks.Values.ToArray();
 
     public Deck[] ReadByCollection(Guid collectionId) =>
         Decks.Values.Where(deck => deck.CollectionId == collectionId).ToArray();

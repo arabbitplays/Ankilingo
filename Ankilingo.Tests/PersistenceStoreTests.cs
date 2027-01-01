@@ -578,6 +578,20 @@ public class PersistenceStoreTests
     }
 
     [Test]
+    public void DeckStore_ReadsSingleDeckById()
+    {
+        Deck deck = Deck.Create("Languages");
+        _deckStore.EnsureDeck(deck);
+
+        Deck? loaded = _deckStore.Read(deck.Id);
+
+        Assert.That(loaded, Is.Not.Null);
+        Assert.That(loaded!.Name, Is.EqualTo("Languages"));
+        Assert.That(loaded.CollectionId, Is.EqualTo(deck.CollectionId));
+        Assert.That(_deckStore.Read(Guid.NewGuid()), Is.Null);
+    }
+
+    [Test]
     public void CardStore_RoundTripsContentWithoutProgress()
     {
         var content = new CardContent(Guid.NewGuid(), Guid.NewGuid(), "Front", "Back", 1, "Notes");

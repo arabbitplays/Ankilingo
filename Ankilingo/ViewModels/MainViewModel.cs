@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using Ankilingo.Import;
 using Ankilingo.Models.Accounts;
@@ -7,7 +6,6 @@ using Ankilingo.Models.Cards;
 using Ankilingo.Models.Collections;
 using Ankilingo.Models.Decks;
 using Ankilingo.Models.Events;
-using Ankilingo.Models.Events.Messages;
 using Ankilingo.Models.Helpers;
 using Ankilingo.Models.Modes.Hard;
 using Ankilingo.Models.Modes.Matching;
@@ -41,15 +39,11 @@ public partial class MainViewModel : ViewModelBase
     private readonly ShopFactory? _shopFactory;
     private readonly HelperService? _helperService;
     private readonly QuestService? _questService;
-    private readonly EventMessageQueue? _eventQueue;
-    private readonly SessionUpdater? _sessionUpdater;
     private readonly ProgramOptions _programOptions;
     private readonly TimeProvider _timeProvider;
-    private readonly Stack<ViewModelBase> _backStack = new();
-    private readonly Dictionary<ViewModelBase, Action> _sessionReleases = new();
+    private readonly NavigationStack _navigation;
+    private readonly RewardPresenter _rewards;
     private LearningViewModel? _learningViewModel;
-    private XpAwardResult? _pendingLevelUp;
-    private XpAwardResult? _lastSessionXp;
 
     public MainViewModel()
     {
@@ -57,10 +51,10 @@ public partial class MainViewModel : ViewModelBase
         _timeProvider = TimeProvider.System;
         _progressService = new ProgressService();
         _deckMainViewModel = new DeckMainViewModel();
-        CurrentViewModel = _deckMainViewModel;
+        _navigation = new NavigationStack(_deckMainViewModel);
+        _rewards = new RewardPresenter(eventQueue: null);
+        ObserveNavigationAndRewards();
         ImportDialogViewModel = new ImportViewModel();
-        Celebration.Dismissed += OnCelebrationDismissed;
-        LevelUp.Dismissed += OnLevelUpDismissed;
     }
 
     public MainViewModel(CollectionService collectionService, ProgressService progressService)
@@ -99,13 +93,9 @@ public partial class MainViewModel : ViewModelBase
         _shopFactory = shopFactory ?? (accountService is not null ? new ShopFactory(accountService) : null);
         _helperService = helperService;
         _questService = questService;
-        _eventQueue = eventQueue;
         _deckService = deckService;
-        _sessionUpdater = sessionUpdater;
-        _eventQueue?.Subscribe(OnXpGained, typeof(XpGained));
-        _sessionUpdater?.SessionsUpdated += OnSessionsUpdated;
-        Celebration.Dismissed += OnCelebrationDismissed;
-        LevelUp.Dismissed += OnLevelUpDismissed;
+        _rewards = new RewardPresenter(eventQueue);
+        sessionUpdater?.SessionsUpdated += OnSessionsUpdated;
         _deckMainViewModel = new DeckMainViewModel(
             collectionService,
             OpenDeck,
@@ -115,7 +105,8 @@ public partial class MainViewModel : ViewModelBase
             OpenCreateNote,
             OpenEditDeck,
             _deckService);
-        CurrentViewModel = _deckMainViewModel;
+        _navigation = new NavigationStack(_deckMainViewModel);
+        ObserveNavigationAndRewards();
         ImportDialogViewModel = new ImportViewModel();
 
         _helperService?.Show(HelperIds.Greeting);
@@ -125,16 +116,15 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
-    public CelebrationViewModel Celebration { get; } = new();
-    public LevelUpViewModel LevelUp { get; } = new();
+    public CelebrationViewModel Celebration => _rewards.Celebration;
+    public LevelUpViewModel LevelUp => _rewards.LevelUp;
 
     public string Version => VersionManager.DisplayVersion;
 
     [ObservableProperty]
     public partial int CurrentLevel { get; private set; } = 1;
 
-    [ObservableProperty]
-    public partial ViewModelBase CurrentViewModel { get; private set; } = null!;
+    public ViewModelBase CurrentViewModel => _navigation.Current;
 
     [ObservableProperty]
     public partial ImportViewModel ImportDialogViewModel { get; private set; } = null!;
@@ -153,17 +143,8 @@ public partial class MainViewModel : ViewModelBase
 
     public bool HandleEscape()
     {
-        if (LevelUp.IsVisible)
-        {
-            LevelUp.Dismiss();
+        if (_rewards.DismissOverlay())
             return true;
-        }
-
-        if (Celebration.IsVisible)
-        {
-            Celebration.Dismiss();
-            return true;
-        }
 
         if (_learningViewModel?.IsUnlockPopupOpen == true)
         {
@@ -171,98 +152,29 @@ public partial class MainViewModel : ViewModelBase
             return true;
         }
 
-        return NavigateBack();
+        return _navigation.Back();
     }
 
-    private void NavigateTo(ViewModelBase viewModel)
+    private void ObserveNavigationAndRewards()
     {
-        if (!ReferenceEquals(CurrentViewModel, viewModel))
+        _navigation.PropertyChanged += (_, e) =>
         {
-            _backStack.Push(CurrentViewModel);
-            CurrentViewModel = viewModel;
-        }
-    }
-
-    private void NavigateToRoot(ViewModelBase viewModel)
-    {
-        var leaving = new List<ViewModelBase>(_backStack) { CurrentViewModel };
-        ReleaseSessions(leaving);
-        _backStack.Clear();
-        CurrentViewModel = viewModel;
-    }
-
-    private bool NavigateBack()
-    {
-        if (!_backStack.TryPop(out ViewModelBase? previous))
-        {
-            return false;
-        }
-
-        ViewModelBase leaving = CurrentViewModel;
-        CurrentViewModel = previous;
-        ReleaseSession(leaving);
-        RefreshCurrentGameView();
-        return true;
-    }
-
-    private void NavigateBackTo(ViewModelBase viewModel)
-    {
-        if (_backStack.TryPop(out ViewModelBase? popped) && !ReferenceEquals(popped, viewModel))
-        {
-            ReleaseSession(popped);
-        }
-
-        ViewModelBase leaving = CurrentViewModel;
-        CurrentViewModel = viewModel;
-        if (!ReferenceEquals(leaving, viewModel))
-        {
-            ReleaseSession(leaving);
-        }
-
-        RefreshCurrentGameView();
-    }
-
-    private void ReleaseSession(ViewModelBase view)
-    {
-        if (_sessionReleases.Remove(view, out Action? release))
-        {
-            release();
-        }
-    }
-
-    private void ReleaseSessions(IEnumerable<ViewModelBase> views)
-    {
-        foreach (ViewModelBase view in views.Distinct())
-        {
-            ReleaseSession(view);
-        }
+            if (e.PropertyName == nameof(NavigationStack.Current))
+                OnPropertyChanged(nameof(CurrentViewModel));
+        };
+        _navigation.ReturnedTo += view => RefreshGameView(view, isActive: true);
+        _rewards.LevelChanged += level => CurrentLevel = level;
+        _rewards.LevelUpDismissed += OnLevelUpDismissed;
     }
 
     private void OnSessionsUpdated()
     {
-        var views = new List<ViewModelBase>();
-        if (CurrentViewModel is not null)
-            views.Add(CurrentViewModel);
-        foreach (ViewModelBase view in _backStack)
+        RefreshGameView(CurrentViewModel, isActive: true);
+        foreach (ViewModelBase view in _navigation.BackStack)
         {
-            if (!views.Contains(view))
-                views.Add(view);
+            if (!ReferenceEquals(view, CurrentViewModel))
+                RefreshGameView(view, isActive: false);
         }
-
-        foreach (ViewModelBase view in views)
-        {
-            if (!ReferenceEquals(view, CurrentViewModel) && !_backStack.Contains(view))
-                continue;
-
-            bool isActive = ReferenceEquals(view, CurrentViewModel);
-            RefreshGameView(view, isActive);
-        }
-    }
-
-    private void RefreshCurrentGameView()
-    {
-        if (CurrentViewModel is not null)
-            RefreshGameView(CurrentViewModel, isActive: true);
     }
 
     private static void RefreshGameView(ViewModelBase view, bool isActive)
@@ -297,7 +209,7 @@ public partial class MainViewModel : ViewModelBase
             OnImportCommitted,
             CloseImport);
         IsImportPopupOpen = false;
-        NavigateTo(ImportDialogViewModel);
+        _navigation.Push(ImportDialogViewModel);
     }
 
     [RelayCommand]
@@ -309,16 +221,16 @@ public partial class MainViewModel : ViewModelBase
         }
 
         Collection collection = _collectionService.LoadCollection();
-        NavigateTo(new ExportViewModel(collection, _noteService, () => NavigateBack(), OnExportCompleted));
+        _navigation.Push(new ExportViewModel(collection, _noteService, () => _navigation.Back(), OnExportCompleted));
     }
 
     private void OnExportCompleted(int noteCount)
     {
-        NavigateBack();
+        _navigation.Back();
         string message = noteCount == 1
             ? "Exported 1 note to CSV."
             : $"Exported {noteCount} notes to CSV.";
-        ShowCelebration("Export complete!", message);
+        _rewards.ShowCelebration("Export complete!", message);
     }
 
     [RelayCommand]
@@ -331,7 +243,7 @@ public partial class MainViewModel : ViewModelBase
 
         if (_sessionService is null || _matchingService is null)
         {
-            NavigateToRoot(_deckMainViewModel);
+            _navigation.ResetTo(_deckMainViewModel);
             return;
         }
 
@@ -342,12 +254,12 @@ public partial class MainViewModel : ViewModelBase
             StartStandardGame,
             StartMatchingGame,
             _accountService,
-            (title, message) => ShowCelebration(title, message),
+            _rewards.ShowCelebration,
             _hardModeService,
             StartHardModeGame);
 
         _learningViewModel.RefreshSessionState();
-        NavigateToRoot(_learningViewModel);
+        _navigation.ResetTo(_learningViewModel);
     }
 
     [RelayCommand]
@@ -370,31 +282,17 @@ public partial class MainViewModel : ViewModelBase
             bool completed = runner.IsFinished();
             int rewardCoins = completed ? runner.RewardCoinsGranted : 0;
             bool streakCelebrationShown = TryCheckStreak(runner, rewardCoins);
-            if (completed)
-            {
-                _helperService?.Show(HelperIds.SessionComplete);
-            }
-            OpenLearning();
-
-            if (completed && !streakCelebrationShown)
-            {
-                string message = "You finished all cards in this session. Great work!";
-                XpAwardResult? xp = ConsumeSessionXp();
-
-                ShowCelebration(
-                    "Learning session complete!",
-                    message,
-                    rewardCoins,
-                    xp);
-            }
-
-            ScheduleLevelUpAfterCelebration();
+            EndSession(
+                completed,
+                completed && !streakCelebrationShown ? "Learning session complete!" : null,
+                "You finished all cards in this session. Great work!",
+                rewardCoins);
         }, _programOptions, _helperService,
-        card => EditStandardCard(card, game),
-        card => DeleteStandardCard(card));
+        card => ShowNoteEditor(card, game),
+        DeleteNote);
 
         game.CardsAnswered += () => TryCheckStreak(runner);
-        NavigateTo(game);
+        _navigation.Push(game);
     }
 
     private bool TryCheckStreak(StandardModeRunner runner, int sessionRewardCoins = 0)
@@ -415,14 +313,10 @@ public partial class MainViewModel : ViewModelBase
         }
 
         _helperService?.Show(HelperIds.StreakComplete);
-        string message = "You reached your daily goal. Your streak is safe!";
-        XpAwardResult? xp = sessionRewardCoins > 0 ? ConsumeSessionXp() : null;
-
-        ShowStreakCelebration(
+        _rewards.ShowStreakCelebration(
             "Streak checked!",
-            message,
-            sessionRewardCoins,
-            xp);
+            "You reached your daily goal. Your streak is safe!",
+            sessionRewardCoins);
         return true;
     }
 
@@ -431,36 +325,24 @@ public partial class MainViewModel : ViewModelBase
         MatchingGameViewModel game = null!;
         game = new MatchingGameViewModel(runner, () =>
         {
-            ReleaseSession(game);
+            _navigation.Release(game);
             bool completed = runner.IsFinished() && runner.MatchedCount >= runner.TotalPairs;
-            if (completed)
-            {
-                _helperService?.Show(HelperIds.SessionComplete);
-            }
-            OpenLearning();
-
-            if (completed || runner.RewardCoinsGranted > 0)
-            {
-                string summary = completed
+            EndSession(
+                completed,
+                completed || runner.RewardCoinsGranted > 0
+                    ? completed ? "All pairs matched!" : "Matching session finished"
+                    : null,
+                completed
                     ? $"You matched all {runner.TotalPairs} pairs. Awesome!"
-                    : $"You matched {runner.MatchedCount} pairs before time ran out.";
-                XpAwardResult? xp = ConsumeSessionXp();
-
-                ShowCelebration(
-                    completed ? "All pairs matched!" : "Matching session finished",
-                    summary,
-                    runner.RewardCoinsGranted,
-                    xp);
-            }
-
-            ScheduleLevelUpAfterCelebration();
+                    : $"You matched {runner.MatchedCount} pairs before time ran out.",
+                runner.RewardCoinsGranted);
         }, () =>
         {
-            ReleaseSession(game);
+            _navigation.Release(game);
             OpenLearning();
         }, _programOptions);
-        _sessionReleases[game] = () => _matchingService?.ReleaseRunner(runner);
-        NavigateTo(game);
+        _navigation.ReleaseWhenClosed(game, () => _matchingService?.ReleaseRunner(runner));
+        _navigation.Push(game);
     }
 
     private void StartHardModeGame(HardModeRunner runner)
@@ -468,56 +350,47 @@ public partial class MainViewModel : ViewModelBase
         HardModeGameViewModel game = null!;
         game = new HardModeGameViewModel(runner, () =>
         {
-            ReleaseSession(game);
+            _navigation.Release(game);
             bool completed = runner.IsFinished();
-            if (completed)
-            {
-                _helperService?.Show(HelperIds.SessionComplete);
-            }
-            OpenLearning();
-
-            if (completed)
-            {
-                string falseAnswers = runner.FalseAnswers == 1
-                    ? "1 false answer"
-                    : $"{runner.FalseAnswers} false answers";
-                string message = runner.FalseAnswers == 0
+            string falseAnswers = runner.FalseAnswers == 1
+                ? "1 false answer"
+                : $"{runner.FalseAnswers} false answers";
+            EndSession(
+                completed,
+                completed ? "Hard mode complete!" : null,
+                runner.FalseAnswers == 0
                     ? $"You completed all {runner.CompletedCards} hard cards without a single false answer. Perfect!"
-                    : $"You completed all {runner.CompletedCards} hard cards with {falseAnswers}.";
-                XpAwardResult? xp = ConsumeSessionXp();
-
-                ShowCelebration(
-                    "Hard mode complete!",
-                    message,
-                    runner.RewardCoinsGranted,
-                    xp);
-            }
-
-            ScheduleLevelUpAfterCelebration();
+                    : $"You completed all {runner.CompletedCards} hard cards with {falseAnswers}.",
+                runner.RewardCoinsGranted);
         },
-        card => EditHardModeCard(card, game),
-        card => DeleteHardModeCard(card),
+        card => ShowNoteEditor(card, game),
+        DeleteNote,
         _helperService);
-        _sessionReleases[game] = () => _hardModeService?.ReleaseRunner(runner);
-        NavigateTo(game);
+        _navigation.ReleaseWhenClosed(game, () => _hardModeService?.ReleaseRunner(runner));
+        _navigation.Push(game);
     }
 
-    private void EditStandardCard(Card card, StandardGameViewModel game)
+    /// <summary>
+    ///     Returns from a finished or abandoned session to the learning view, celebrating with
+    ///     <paramref name="celebrationTitle" /> unless it is null, then shows any level-up.
+    /// </summary>
+    private void EndSession(bool completed, string? celebrationTitle, string celebrationMessage, int rewardCoins)
     {
-        ShowNoteEditor(card, game);
+        if (completed)
+        {
+            _helperService?.Show(HelperIds.SessionComplete);
+        }
+        OpenLearning();
+
+        if (celebrationTitle is not null)
+        {
+            _rewards.ShowSessionCelebration(celebrationTitle, celebrationMessage, rewardCoins);
+        }
+
+        _rewards.PresentLevelUpUnlessCelebrating();
     }
 
-    private void DeleteStandardCard(Card card)
-    {
-        _noteService?.DeleteNote(card.NoteId);
-    }
-
-    private void EditHardModeCard(Card card, HardModeGameViewModel game)
-    {
-        ShowNoteEditor(card, game);
-    }
-
-    private void DeleteHardModeCard(Card card)
+    private void DeleteNote(Card card)
     {
         _noteService?.DeleteNote(card.NoteId);
     }
@@ -532,119 +405,13 @@ public partial class MainViewModel : ViewModelBase
             return;
 
         Note? note = _noteService.GetNote(card.NoteId);
-        NavigateTo(new NoteEditViewModel(
+        _navigation.Push(new NoteEditViewModel(
             card,
             note,
             _noteService,
             savedNote => onSaved?.Invoke(savedNote),
-            () => NavigateBackTo(getReturnAfterSave?.Invoke() ?? returnView),
+            () => _navigation.BackTo(getReturnAfterSave?.Invoke() ?? returnView),
             deck: null));
-    }
-
-    private void ShowCelebration(
-        string title,
-        string message,
-        int coinReward = 0,
-        XpAwardResult? xpReward = null)
-    {
-        Celebration.Show(
-            title,
-            message,
-            useFlameAnimation: false,
-            coinReward: coinReward,
-            xpReward: xpReward?.DisplayBaseXp ?? 0,
-            isDoubleXp: xpReward?.IsDoubleXp ?? false);
-    }
-
-    private void ShowStreakCelebration(
-        string title,
-        string message,
-        int coinReward = 0,
-        XpAwardResult? xpReward = null)
-    {
-        Celebration.Show(
-            title,
-            message,
-            useFlameAnimation: true,
-            coinReward: coinReward,
-            xpReward: xpReward?.DisplayBaseXp ?? 0,
-            isDoubleXp: xpReward?.IsDoubleXp ?? false);
-    }
-
-    private void OnXpGained(EventMessage message)
-    {
-        if (message is not XpGained gained)
-        {
-            return;
-        }
-
-        var result = new XpAwardResult(
-            gained.Coins,
-            gained.XpAmount,
-            gained.PreviousXp,
-            gained.NewXp,
-            gained.BaseXp,
-            gained.IsDoubleXp,
-            gained.DoubleXpHoursAdded);
-        _lastSessionXp = result;
-        CurrentLevel = result.NewLevel;
-        if (result.LevelsGained > 0)
-        {
-            _pendingLevelUp = _pendingLevelUp is null
-                ? result
-                : new XpAwardResult(
-                    _pendingLevelUp.Coins + result.Coins,
-                    _pendingLevelUp.XpGained + result.XpGained,
-                    _pendingLevelUp.PreviousXp,
-                    result.NewXp,
-                    _pendingLevelUp.DisplayBaseXp + result.DisplayBaseXp,
-                    _pendingLevelUp.IsDoubleXp || result.IsDoubleXp,
-                    _pendingLevelUp.DoubleXpHoursAdded + result.DoubleXpHoursAdded);
-        }
-    }
-
-    private XpAwardResult? ConsumeSessionXp()
-    {
-        if (_lastSessionXp is not { } xp)
-        {
-            return null;
-        }
-
-        _lastSessionXp = null;
-        return xp.XpGained > 0 ? xp : null;
-    }
-
-    private void OnCelebrationDismissed()
-    {
-        if (_pendingLevelUp is not null)
-        {
-            PresentLevelUp();
-        }
-    }
-
-    private void ScheduleLevelUpAfterCelebration()
-    {
-        if (_pendingLevelUp is null)
-        {
-            return;
-        }
-
-        if (!Celebration.IsVisible)
-        {
-            PresentLevelUp();
-        }
-    }
-
-    private void PresentLevelUp()
-    {
-        if (_pendingLevelUp is not { } reward)
-        {
-            return;
-        }
-
-        _pendingLevelUp = null;
-        CurrentLevel = reward.NewLevel;
-        LevelUp.Show(reward);
     }
 
     private void OnLevelUpDismissed()
@@ -669,7 +436,7 @@ public partial class MainViewModel : ViewModelBase
             return;
         }
 
-        NavigateTo(new AccountViewModel(
+        _navigation.Push(new AccountViewModel(
             _accountService,
             info,
             OpenLearning,
@@ -691,7 +458,7 @@ public partial class MainViewModel : ViewModelBase
             return;
         }
 
-        NavigateTo(new ShopViewModel(
+        _navigation.Push(new ShopViewModel(
             _shopFactory.CreateShop(account),
             _accountService,
             _helperService,
@@ -700,7 +467,7 @@ public partial class MainViewModel : ViewModelBase
 
     private void ReturnFromShop()
     {
-        NavigateBack();
+        _navigation.Back();
         if (CurrentViewModel is AccountViewModel accountViewModel)
         {
             accountViewModel.Refresh();
@@ -724,7 +491,7 @@ public partial class MainViewModel : ViewModelBase
     private void CloseImport()
     {
         IsImportPopupOpen = false;
-        NavigateBack();
+        _navigation.Back();
     }
 
     private void OnImportCommitted()
@@ -735,14 +502,14 @@ public partial class MainViewModel : ViewModelBase
             _deckMainViewModel.Refresh(refreshedCollection);
         }
         OpenLearning();
-        ShowCelebration(
+        _rewards.ShowCelebration(
             "Import complete!",
             "Your imported cards are ready to learn.");
     }
 
     private void OpenDeck(Deck deck)
     {
-        NavigateTo(CreateDeckViewModel(deck));
+        _navigation.Push(CreateDeckViewModel(deck));
     }
 
     private void OpenEditDeck(Deck deck)
@@ -758,9 +525,9 @@ public partial class MainViewModel : ViewModelBase
             onBack: () =>
             {
                 _deckMainViewModel.Refresh();
-                NavigateBackTo(_deckMainViewModel);
+                _navigation.BackTo(_deckMainViewModel);
             });
-        NavigateTo(editor);
+        _navigation.Push(editor);
     }
 
     private void OpenCreateNote(Deck deck)
@@ -775,9 +542,9 @@ public partial class MainViewModel : ViewModelBase
             () =>
             {
                 _deckMainViewModel.Refresh();
-                NavigateBackTo(_deckMainViewModel);
+                _navigation.BackTo(_deckMainViewModel);
             });
-        NavigateTo(editor);
+        _navigation.Push(editor);
     }
 
     private void OpenCreateNoteFromDeck(Guid deckId)
@@ -797,9 +564,9 @@ public partial class MainViewModel : ViewModelBase
             () =>
             {
                 _deckMainViewModel.Refresh();
-                NavigateBackTo(ReloadDeckViewModel(deckId));
+                _navigation.BackTo(ReloadDeckViewModel(deckId));
             });
-        NavigateTo(editor);
+        _navigation.Push(editor);
     }
 
     private DeckViewModel CreateDeckViewModel(Deck deck)
@@ -837,13 +604,13 @@ public partial class MainViewModel : ViewModelBase
             return;
 
         _noteService.DeleteNote(card.NoteId);
-        CurrentViewModel = ReloadDeckViewModel(deckId);
+        _navigation.Replace(ReloadDeckViewModel(deckId));
     }
 
     [RelayCommand]
     private void ShowDecks()
     {
         _deckMainViewModel.Refresh();
-        NavigateTo(_deckMainViewModel);
+        _navigation.Push(_deckMainViewModel);
     }
 }

@@ -31,6 +31,20 @@ public class EventMessageQueueTests
     }
 
     [Test]
+    public void Queue_TypedSubscriptionReceivesOnlyThatMessageType()
+    {
+        var queue = new EventMessageQueue();
+        var received = new List<StandardSessionFinished>();
+        queue.Subscribe<StandardSessionFinished>(received.Add);
+
+        var standard = new StandardSessionFinished(3, 1);
+        queue.Publish(new MatchingSessionFinished(5, 2));
+        queue.Publish(standard);
+
+        Assert.That(received, Is.EqualTo(new[] { standard }));
+    }
+
+    [Test]
     public void Queue_SupportsMultipleConsumers()
     {
         var queue = new EventMessageQueue();
@@ -41,7 +55,7 @@ public class EventMessageQueueTests
 
         var message = new MatchingSessionFinished(4, 0);
         queue.Subscribe(first.Add, typeof(StandardSessionFinished));
-        queue.Enqueue(message);
+        queue.Publish(message);
 
         Assert.That(first, Is.EqualTo(new EventMessage[] { message }));
         Assert.That(second, Is.EqualTo(new EventMessage[] { message }));

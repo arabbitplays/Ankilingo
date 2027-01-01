@@ -15,6 +15,18 @@ public sealed class DeckStore : IDeckStore
         _database = database ?? throw new ArgumentNullException(nameof(database));
     }
 
+    public Deck? Read(Guid id)
+    {
+        using SqliteSession conn = _database.Open();
+
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT Id, Name, State, CollectionId FROM Decks WHERE Id = $id;";
+        cmd.Parameters.AddWithValue("$id", id.ToString());
+
+        using var reader = cmd.ExecuteReader();
+        return reader.Read() ? MapDeck(reader) : null;
+    }
+
     public Deck[] ReadAll()
     {
         using SqliteSession conn = _database.Open();
@@ -31,8 +43,6 @@ public sealed class DeckStore : IDeckStore
 
         return decks.ToArray();
     }
-
-    public Deck[] ReadAll(Guid collectionId) => ReadByCollection(collectionId);
 
     public Deck[] ReadByCollection(Guid collectionId)
     {

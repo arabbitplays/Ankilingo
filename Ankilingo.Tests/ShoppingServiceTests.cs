@@ -82,7 +82,7 @@ public class AccountAndRewardTests
 
         Assert.That(accountService.GetAccount()!.Coins, Is.EqualTo(150));
         Assert.That(main.Celebration.IsVisible, Is.True);
-        Assert.That(main.Celebration.Message, Does.Contain("+100 Marx"));
+        Assert.That(main.Celebration.CoinRewardText, Is.EqualTo("+100"));
     }
 
     [Test]

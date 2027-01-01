@@ -21,9 +21,6 @@ public partial class CelebrationViewModel : ViewModelBase
     public partial string Title { get; private set; } = string.Empty;
 
     [ObservableProperty]
-    public partial string Message { get; private set; } = string.Empty;
-
-    [ObservableProperty]
     public partial string Description { get; private set; } = string.Empty;
 
     [ObservableProperty]
@@ -67,20 +64,6 @@ public partial class CelebrationViewModel : ViewModelBase
         XpRewardText = xpReward > 0 ? $"+{xpReward}" : string.Empty;
         IsDoubleXp = xpReward > 0 && isDoubleXp;
         HasRewards = HasCoinReward || HasXpReward;
-
-        // Keep the plain-text summary for callers/tests that inspect the message directly.
-        string legacyMessage = message;
-        if (coinReward > 0)
-        {
-            legacyMessage += $"\n+{coinReward} Marx";
-        }
-
-        if (xpReward > 0)
-        {
-            legacyMessage += isDoubleXp ? $"\n+{xpReward} XP  x2" : $"\n+{xpReward} XP";
-        }
-
-        Message = legacyMessage;
         IsVisible = true;
     }
 
