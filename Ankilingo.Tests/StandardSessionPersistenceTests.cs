@@ -3,7 +3,9 @@ using Ankilingo.Models.Accounts;
 using Ankilingo.Models.Cards;
 using Ankilingo.Models.Collections;
 using Ankilingo.Models.Decks;
+using Ankilingo.Models.Events;
 using Ankilingo.Models.Modes;
+using Ankilingo.Models.Modes.Session;
 using Ankilingo.Models.Modes.Standard;
 using Ankilingo.Models.Scheduling;
 
@@ -94,6 +96,27 @@ public class StandardSessionPersistenceTests
         Assert.That(next.IsFinished(), Is.False);
         Assert.That(_stores.StandardSessions.Keys.Select(key => key.Date),
             Is.EqualTo(new[] { DateOnly.FromDateTime(Now.AddDays(1).UtcDateTime) }));
+    }
+
+    [Test]
+    public void DeletingTheCollectionOfARunningSession_DoesNotFinishIt()
+    {
+        var events = new EventMessageQueue();
+        var registry = new SessionRegistry();
+        _collections = TestServiceConfig.CreateCollectionService(_stores, events);
+        _ = new SessionUpdater(events, registry, _collections);
+        Collection spanish = _collections.CreateCollection("Spanish");
+        AddDeck(spanish.Id, "Spanish deck", unlocked: true, cardCount: 2);
+        _collections.SetCurrentCollection(spanish.Id);
+        StandardModeService service = TestServiceConfig.CreateSessionService(
+            _collections, new ProgressService(_clock), new CardService(_clock, _stores), _clock, _stores,
+            eventQueue: events, sessionRegistry: registry, accountService: _account);
+        StandardModeRunner runner = service.CreateSessionRunner()!;
+
+        Assert.That(_collections.TryDeleteCollection(spanish.Id, out _), Is.True);
+
+        Assert.That(runner.IsFinished(), Is.False);
+        Assert.That(Coins, Is.Zero);
     }
 
     private int Coins => _account.GetAccount()!.Coins;

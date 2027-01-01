@@ -108,19 +108,27 @@ public class CollectionServiceTests
     }
 
     [Test]
-    public void TryDeleteCollection_OfTheCurrentCollectionSwitchesToAnotherFirst()
+    public void TryDeleteCollection_OfTheCurrentCollectionSwitchesOnceItIsDeleted()
     {
         var stores = new InMemoryStores();
-        CollectionService service = TestServiceConfig.CreateCollectionService(stores);
+        var events = new EventMessageQueue();
+        CollectionService service = TestServiceConfig.CreateCollectionService(stores, events);
         Collection spanish = service.CreateCollection("Spanish");
+        AddDeckWithCard(stores, spanish.Id, "Verbs");
         service.SetCurrentCollection(spanish.Id);
-        var changes = new List<Guid>();
-        service.CurrentCollectionChanged += changes.Add;
+        var log = new List<string>();
+        service.CurrentCollectionChanged += id =>
+            log.Add($"switched to {id}, collections: {string.Join(",", service.GetCollections().Select(c => c.Name))}");
+        events.Subscribe(_ => log.Add("deck deleted"), [typeof(DeckDeleted)]);
 
         Assert.That(service.TryDeleteCollection(spanish.Id, out _), Is.True);
 
         Assert.That(service.CurrentCollectionId, Is.EqualTo(Collection.DefaultId));
-        Assert.That(changes, Is.EqualTo(new[] { Collection.DefaultId }));
+        Assert.That(log, Is.EqualTo(new[]
+        {
+            $"switched to {Collection.DefaultId}, collections: {Collection.DefaultName}",
+            "deck deleted"
+        }));
     }
 
     [Test]

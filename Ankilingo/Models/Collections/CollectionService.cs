@@ -128,8 +128,10 @@ public class CollectionService
 
     /// <summary>
     ///     Deletes a collection with all its decks, and the notes and cards only those decks held.
-    ///     The last collection cannot be deleted. Deleting the current collection first switches to
-    ///     another one. Highscores and Anki import ids of the collection go with it.
+    ///     The last collection cannot be deleted. Deleting the current collection switches to another
+    ///     one once the deletion is committed, before the deletion events are published, so nothing
+    ///     reacts to them on behalf of the deleted collection. Highscores, study sessions and Anki
+    ///     import ids of the collection go with it.
     /// </summary>
     public bool TryDeleteCollection(Guid collectionId, [NotNullWhen(false)] out string? error)
     {
@@ -146,9 +148,7 @@ public class CollectionService
             return false;
         }
 
-        if (CurrentCollectionId == collectionId)
-            SetCurrentCollection(fallback.Id);
-
+        bool deletesCurrent = CurrentCollectionId == collectionId;
         var deletions = new List<(Guid DeckId, DeckDeletionResult Result)>();
         _unitOfWork.Run(() =>
         {
@@ -156,6 +156,9 @@ public class CollectionService
                 deletions.Add((deck.Id, DeckDeleter.Delete(deck.Id, _deckStore, _noteStore, _cardStore)));
             _collectionStore.Delete(collectionId);
         });
+
+        if (deletesCurrent)
+            SetCurrentCollection(fallback.Id);
 
         foreach ((Guid deckId, DeckDeletionResult result) in deletions)
             _eventQueue.Publish(new DeckDeleted(deckId, result));
