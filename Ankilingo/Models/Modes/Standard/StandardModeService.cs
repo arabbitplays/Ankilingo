@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Ankilingo.Models.Accounts;
 using Ankilingo.Models.Cards;
 using Ankilingo.Models.Collections;
 using Ankilingo.Models.Decks;
@@ -17,6 +18,7 @@ public class StandardModeService : ISessionSynchronizer
     public const int DayStartHour = LocalDay.StartHour;
     public const int DefaultMaxCardsPerSession = 100;
     public const int DebugMaxCardsPerSession = 15;
+    private readonly AccountContext _accountContext;
     private readonly CardService _cardService;
 
     private readonly CollectionService _collectionService;
@@ -26,9 +28,10 @@ public class StandardModeService : ISessionSynchronizer
 
     private readonly int _maxUntouchedCardsPerSession = 20;
     private readonly ProgressService _progressService;
+    private readonly IStandardSessionStore _sessionStore;
     private readonly TimeProvider _timeProvider;
     private StandardModeRunner? _currentRunner;
-    private StandardModeSession? _currentSession;
+    private (Guid CollectionId, DateOnly Date)? _currentRunnerKey;
 
     public StandardModeService(
         CollectionService collectionService,
@@ -38,9 +41,13 @@ public class StandardModeService : ISessionSynchronizer
         EventMessageQueue eventQueue,
         SessionRewardService sessionRewardService,
         ProgramOptions options,
-        SessionRegistry sessionRegistry)
+        SessionRegistry sessionRegistry,
+        IStandardSessionStore sessionStore,
+        AccountContext accountContext)
     {
         ArgumentNullException.ThrowIfNull(sessionRegistry);
+        _sessionStore = sessionStore ?? throw new ArgumentNullException(nameof(sessionStore));
+        _accountContext = accountContext ?? throw new ArgumentNullException(nameof(accountContext));
         _options = options ?? throw new ArgumentNullException(nameof(options));
         _progressService = progressService ?? throw new ArgumentNullException(nameof(progressService));
         _cardService = cardService ?? throw new ArgumentNullException(nameof(cardService));
@@ -52,20 +59,17 @@ public class StandardModeService : ISessionSynchronizer
         _collectionService.CurrentCollectionChanged += _ => InvalidateCurrentSession();
     }
 
-    public bool IsCurrentSessionFinished()
-    {
-        if (_currentRunner is null || _currentSession is null) return false;
+    /// <summary>Whether today's session of the current collection is done.</summary>
+    public bool IsCurrentSessionFinished() => FindTodaysRunner()?.IsFinished() == true;
 
-        var now = _timeProvider.GetLocalNow();
-        return _currentSession.CreatedDate == GetSessionDate(now) && _currentRunner.IsFinished();
-    }
-
-    /// <summary>Discards the cached session so the next one reflects collection changes.</summary>
+    /// <summary>
+    ///     Drops the cached runner, such as after a collection switch. The session itself stays
+    ///     stored, so coming back to its collection on the same day continues it.
+    /// </summary>
     public void InvalidateCurrentSession()
     {
         _currentRunner = null;
-        _currentSession = null;
-        Logger.Info("Current learning session invalidated after a collection change.");
+        _currentRunnerKey = null;
     }
 
     /// <summary>
@@ -85,38 +89,103 @@ public class StandardModeService : ISessionSynchronizer
     }
 
     /// <summary>
-    ///     Returns today's session runner, creating the session on first use. Returns null, and
-    ///     caches nothing, when there is no card to study today, so a later call can still start
-    ///     a session once cards are added or become due.
+    ///     Returns today's session runner of the current collection: the stored session when one
+    ///     was started today, else a new one. Each collection gets one session per day, so a
+    ///     finished session is returned as it is. Returns null, and stores nothing, when there is no
+    ///     card to study, so a later call can still start a session once cards are added or due.
     /// </summary>
     public StandardModeRunner? CreateSessionRunner()
     {
+        if (FindTodaysRunner() is { } existing) return existing;
+
         var now = _timeProvider.GetLocalNow();
-        var currentDate = GetSessionDate(now);
-
-        if (_currentRunner is not null && _currentSession?.CreatedDate == currentDate) return _currentRunner;
-
+        var key = (_collectionService.CurrentCollectionId, GetSessionDate(now));
         var session = CreateLearningSession(now);
         if (session.InitialReviewCount + session.InitialUntouchedCount == 0)
         {
-            Logger.Info("Standard session could not start: no cards to study on {0}.", session.CreatedDate);
+            Logger.Info("Standard session could not start: no cards to study on {0}.", key.Item2);
             return null;
         }
 
-        _currentSession = session;
+        StandardModeRunner runner = CreateRunner(session, key, restoredState: null);
+        SaveSession(runner, key);
+        Logger.Info(
+            "Standard session started for {0}: {1} review cards and {2} untouched cards.",
+            key.Item2,
+            session.InitialReviewCount,
+            session.InitialUntouchedCount);
+        return runner;
+    }
+
+    /// <summary>Today's runner of the current collection from the cache or the store, or null if none was started.</summary>
+    private StandardModeRunner? FindTodaysRunner()
+    {
+        var key = (_collectionService.CurrentCollectionId, GetSessionDate(_timeProvider.GetLocalNow()));
+        if (_currentRunner is not null && _currentRunnerKey == key)
+            return _currentRunner;
+
+        InvalidateCurrentSession();
+        StoredStandardSession? stored = _sessionStore.Read(_accountContext.AccountId, key.Item1, key.Item2);
+        if (stored is null)
+            return null;
+
+        StandardModeRunner runner = CreateRunner(RestoreSession(stored), key, stored);
+        Logger.Info("Standard session of {0} continued.", key.Item2);
+        return runner;
+    }
+
+    private StandardModeRunner CreateRunner(
+        StandardModeSession session,
+        (Guid CollectionId, DateOnly Date) key,
+        StoredStandardSession? restoredState)
+    {
         _currentRunner = new StandardModeRunner(
             session,
             _progressService,
             _cardService,
             _timeProvider,
             eventQueue: _eventQueue,
-            onFinish: _sessionRewardService.AwardStandardSessionCompletion);
-        Logger.Info(
-            "Standard session started for {0}: {1} review cards and {2} untouched cards.",
-            session.CreatedDate,
-            session.InitialReviewCount,
-            session.InitialUntouchedCount);
+            onFinish: _sessionRewardService.AwardStandardSessionCompletion,
+            onChanged: changed => SaveSession(changed, key),
+            restoredState: restoredState);
+        _currentRunnerKey = key;
         return _currentRunner;
+    }
+
+    private void SaveSession(StandardModeRunner runner, (Guid CollectionId, DateOnly Date) key) =>
+        _sessionStore.Save(_accountContext.AccountId, runner.ToStored(key.CollectionId, key.Date));
+
+    /// <summary>Rebuilds a stored session from the account's current cards; deleted cards are left out.</summary>
+    private StandardModeSession RestoreSession(StoredStandardSession stored)
+    {
+        IReadOnlyDictionary<Guid, Card> cards = _cardService.GetCards(stored.Cards.Select(card => card.CardId).ToArray());
+        var pendingReview = new List<Card>();
+        var pendingUntouched = new List<Card>();
+        var learning = new List<(Card, StandardSessionCardKind)>();
+        var completed = new List<(Guid, StandardSessionCardKind)>();
+        foreach (StoredStandardSessionCard entry in stored.Cards)
+        {
+            if (!cards.TryGetValue(entry.CardId, out Card? card))
+                continue;
+
+            switch (entry.Status)
+            {
+                case StandardSessionCardStatus.Pending when entry.Kind == StandardSessionCardKind.Review:
+                    pendingReview.Add(card);
+                    break;
+                case StandardSessionCardStatus.Pending:
+                    pendingUntouched.Add(card);
+                    break;
+                case StandardSessionCardStatus.Learning:
+                    learning.Add((card, entry.Kind));
+                    break;
+                default:
+                    completed.Add((card.Id, entry.Kind));
+                    break;
+            }
+        }
+
+        return StandardModeSession.Restore(stored.CreatedAt, pendingReview, pendingUntouched, learning, completed);
     }
 
     private static DateOnly GetSessionDate(DateTimeOffset timestamp)

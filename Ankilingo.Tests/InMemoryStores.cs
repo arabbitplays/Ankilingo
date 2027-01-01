@@ -8,12 +8,13 @@ using Ankilingo.Models.Collections;
 using Ankilingo.Models.Decks;
 using Ankilingo.Models.Helpers;
 using Ankilingo.Models.Highscores;
+using Ankilingo.Models.Modes.Standard;
 using Ankilingo.Models.Notes;
 using Ankilingo.Models.Quests;
 
 namespace Ankilingo.Tests;
 
-internal sealed class InMemoryStores : ICardStore, INoteStore, IDeckStore, IAnkiIdStore, IAccountStore, IMutedHelperStore, IQuestStore, IHighscoreStore, ICollectionStore, IUnitOfWork
+internal sealed class InMemoryStores : ICardStore, INoteStore, IDeckStore, IAnkiIdStore, IAccountStore, IMutedHelperStore, IQuestStore, IHighscoreStore, ICollectionStore, IStandardSessionStore, IUnitOfWork
 {
     public Dictionary<Guid, Card> Cards { get; } = new();
     public Dictionary<Guid, Note> Notes { get; } = new();
@@ -24,6 +25,7 @@ internal sealed class InMemoryStores : ICardStore, INoteStore, IDeckStore, IAnki
     public Dictionary<Guid, HashSet<string>> MutedHelpers { get; } = new();
     public Dictionary<(Guid AccountId, DateOnly WeekStart), List<StoredQuestInstance>> QuestInstances { get; } = new();
     public Dictionary<(Guid AccountId, Guid CollectionId, string GameId), int> Highscores { get; } = new();
+    public Dictionary<(Guid AccountId, Guid CollectionId, DateOnly Date), StoredStandardSession> StandardSessions { get; } = new();
 
     Card? ICardStore.Read(Guid id) => Cards.GetValueOrDefault(id);
 
@@ -193,6 +195,19 @@ internal sealed class InMemoryStores : ICardStore, INoteStore, IDeckStore, IAnki
 
     void IHighscoreStore.Upsert(Guid accountId, Guid collectionId, string gameId, int highscore) =>
         Highscores[(accountId, collectionId, gameId)] = highscore;
+
+    StoredStandardSession? IStandardSessionStore.Read(Guid accountId, Guid collectionId, DateOnly date) =>
+        StandardSessions.GetValueOrDefault((accountId, collectionId, date));
+
+    void IStandardSessionStore.Save(Guid accountId, StoredStandardSession session)
+    {
+        foreach (var key in StandardSessions.Keys.Where(key => key.AccountId == accountId && key.Date < session.Date).ToArray())
+            StandardSessions.Remove(key);
+        StandardSessions[(accountId, session.CollectionId, session.Date)] = session with
+        {
+            Cards = session.Cards.Where(card => Cards.ContainsKey(card.CardId)).ToArray()
+        };
+    }
 
     // In memory there is nothing to roll back: run the work directly.
     void IUnitOfWork.Run(Action work) => work();

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Ankilingo.Models.Cards;
 using Ankilingo.Models.Events;
 using Ankilingo.Models.Events.Messages;
@@ -22,17 +23,27 @@ public class StandardModeRunner
     private readonly StandardModeSession _modeSession;
     private readonly TimeProvider _timeProvider;
 
+    private readonly Action<StandardModeRunner>? _onChanged;
+
     private int _completedSinceNewCard;
     private bool _onFinishInvoked;
     private Card? _currentCard;
+    private bool _currentCardIsLearning;
 
+    /// <param name="onChanged">
+    ///     Called after an answer or a removal changed which cards are left, so the session can
+    ///     be stored.
+    /// </param>
+    /// <param name="restoredState">The counters of a stored session that is continued.</param>
     public StandardModeRunner(
         StandardModeSession modeSession,
         ProgressService progressService,
         CardService cardService,
         TimeProvider? timeProvider = null,
         Func<int>? onFinish = null,
-        EventMessageQueue? eventQueue = null)
+        EventMessageQueue? eventQueue = null,
+        Action<StandardModeRunner>? onChanged = null,
+        StoredStandardSession? restoredState = null)
     {
         _modeSession = modeSession ?? throw new ArgumentNullException(nameof(modeSession));
         _progressService = progressService ?? throw new ArgumentNullException(nameof(progressService));
@@ -40,6 +51,15 @@ public class StandardModeRunner
         _timeProvider = timeProvider ?? TimeProvider.System;
         _onFinish = onFinish;
         _eventQueue = eventQueue;
+        _onChanged = onChanged;
+        if (restoredState is not null)
+        {
+            CardsAnswered = restoredState.CardsAnswered;
+            CompletedCards = restoredState.CompletedCards;
+            Lapses = restoredState.Lapses;
+            // A finished session already published its finish event and granted its reward.
+            _onFinishInvoked = restoredState.Finished;
+        }
 
         // how many card have to be correctly answered, before an untouched card is shown
         _newCardInterval = _modeSession.InitialUntouchedCount > 0
@@ -100,6 +120,7 @@ public class StandardModeRunner
         }
 
         FinishIfComplete();
+        _onChanged?.Invoke(this);
     }
 
     /// <summary>Whether every card has left the session, including the one currently shown.</summary>
@@ -117,7 +138,7 @@ public class StandardModeRunner
         var nextLearningCard = _modeSession.PeekLearningCard();
         if (nextLearningCard is not null && nextLearningCard.DueUtc <= now)
             // when the due time of the learning queue front card is in the past, return this one
-            return HoldCurrentCard(_modeSession.DequeueLearningCard()!);
+            return HoldCurrentCard(_modeSession.DequeueLearningCard()!, isLearning: true);
 
         if (_completedSinceNewCard >= _newCardInterval)
         {
@@ -140,7 +161,7 @@ public class StandardModeRunner
         }
 
         var remainingLearningCard = _modeSession.DequeueLearningCard();
-        if (remainingLearningCard is not null) return HoldCurrentCard(remainingLearningCard);
+        if (remainingLearningCard is not null) return HoldCurrentCard(remainingLearningCard, isLearning: true);
 
         throw new InvalidOperationException("No card available although the learning session is not finished.");
     }
@@ -174,6 +195,7 @@ public class StandardModeRunner
 
         _modeSession.RemoveCards(removedIds, currentRemoved);
         FinishIfComplete();
+        _onChanged?.Invoke(this);
         return currentRemoved;
     }
 
@@ -192,9 +214,48 @@ public class StandardModeRunner
         RewardCoinsGranted = _onFinish?.Invoke() ?? 0;
     }
 
-    private Card HoldCurrentCard(Card card)
+    private Card HoldCurrentCard(Card card, bool isLearning = false)
     {
         _currentCard = card;
+        _currentCardIsLearning = isLearning;
         return card;
+    }
+
+    /// <summary>
+    ///     The session's state for storing it. The card on screen counts as still queued, so a
+    ///     continued session shows it again.
+    /// </summary>
+    public StoredStandardSession ToStored(Guid collectionId, DateOnly date)
+    {
+        var cards = new List<StoredStandardSessionCard>();
+        var listed = new HashSet<Guid>();
+        IReadOnlyDictionary<Guid, StandardSessionCardKind> kinds = _modeSession.CardKinds;
+
+        void Add(Card card, StandardSessionCardStatus status)
+        {
+            if (kinds.TryGetValue(card.Id, out StandardSessionCardKind kind) && listed.Add(card.Id))
+                cards.Add(new StoredStandardSessionCard(card.Id, kind, status));
+        }
+
+        if (_currentCard is not null)
+            Add(_currentCard, _currentCardIsLearning ? StandardSessionCardStatus.Learning : StandardSessionCardStatus.Pending);
+        foreach (Card card in _modeSession.PendingReviewCards) Add(card, StandardSessionCardStatus.Pending);
+        foreach (Card card in _modeSession.PendingUntouchedCards) Add(card, StandardSessionCardStatus.Pending);
+        foreach (Card card in _modeSession.LearningQueue) Add(card, StandardSessionCardStatus.Learning);
+        foreach ((Guid cardId, StandardSessionCardKind kind) in kinds)
+        {
+            if (listed.Add(cardId))
+                cards.Add(new StoredStandardSessionCard(cardId, kind, StandardSessionCardStatus.Completed));
+        }
+
+        return new StoredStandardSession(
+            collectionId,
+            date,
+            _modeSession.CreatedAt,
+            CardsAnswered,
+            CompletedCards,
+            Lapses,
+            _onFinishInvoked,
+            cards);
     }
 }

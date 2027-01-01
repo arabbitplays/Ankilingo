@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Ankilingo.Models.Cards;
 
 namespace Ankilingo.Models.Modes.Standard;
 
 public class StandardModeSession
 {
+    private readonly Dictionary<Guid, StandardSessionCardKind> _kinds = new();
     private readonly List<Card> _learningQueue = new();
     private readonly Queue<Card> _reviewQueue;
     private readonly Queue<Card> _untouchedQueue;
@@ -14,10 +16,45 @@ public class StandardModeSession
     {
         _reviewQueue = new Queue<Card>(reviewCards);
         _untouchedQueue = new Queue<Card>(untouchedCards);
+        foreach (Card card in reviewCards) _kinds[card.Id] = StandardSessionCardKind.Review;
+        foreach (Card card in untouchedCards) _kinds[card.Id] = StandardSessionCardKind.Untouched;
         InitialReviewCount = _reviewQueue.Count;
         InitialUntouchedCount = _untouchedQueue.Count;
         CreatedAt = createdAt ?? DateTimeOffset.Now;
     }
+
+    /// <summary>
+    ///     Restores a stored session: <paramref name="pendingReviewCards" /> and
+    ///     <paramref name="pendingUntouchedCards" /> are still queued, <paramref name="learningCards" />
+    ///     come back this session, and <paramref name="completedCards" /> already left it.
+    /// </summary>
+    public static StandardModeSession Restore(
+        DateTimeOffset createdAt,
+        IReadOnlyList<Card> pendingReviewCards,
+        IReadOnlyList<Card> pendingUntouchedCards,
+        IReadOnlyList<(Card Card, StandardSessionCardKind Kind)> learningCards,
+        IReadOnlyList<(Guid CardId, StandardSessionCardKind Kind)> completedCards)
+    {
+        var session = new StandardModeSession([..pendingReviewCards], [..pendingUntouchedCards], createdAt);
+        foreach ((Card card, StandardSessionCardKind kind) in learningCards)
+        {
+            session._kinds[card.Id] = kind;
+            session.AddToLearningQueue(card);
+        }
+
+        foreach ((Guid cardId, StandardSessionCardKind kind) in completedCards)
+            session._kinds[cardId] = kind;
+
+        session.InitialReviewCount = session._kinds.Values.Count(kind => kind == StandardSessionCardKind.Review);
+        session.InitialUntouchedCount = session._kinds.Values.Count(kind => kind == StandardSessionCardKind.Untouched);
+        return session;
+    }
+
+    /// <summary>The queue each card of the session started in, by card id.</summary>
+    public IReadOnlyDictionary<Guid, StandardSessionCardKind> CardKinds => _kinds;
+
+    public IEnumerable<Card> PendingReviewCards => _reviewQueue;
+    public IEnumerable<Card> PendingUntouchedCards => _untouchedQueue;
 
     public DateTimeOffset CreatedAt { get; }
 
@@ -97,6 +134,8 @@ public class StandardModeSession
             return;
 
         var ids = new HashSet<Guid>(cardIds);
+        foreach (Guid id in ids)
+            _kinds.Remove(id);
         int removedReview = RemoveMatching(_reviewQueue, ids);
         int removedUntouched = RemoveMatching(_untouchedQueue, ids);
         int learningBefore = _learningQueue.Count;

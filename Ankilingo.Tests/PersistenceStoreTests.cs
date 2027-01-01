@@ -8,6 +8,7 @@ using Ankilingo.Models.Collections;
 using Ankilingo.Models.Decks;
 using Ankilingo.Models.Events;
 using Ankilingo.Models.Highscores;
+using Ankilingo.Models.Modes.Standard;
 using Ankilingo.Models.Notes;
 using Ankilingo.Models.Quests;
 using Ankilingo.Models.Scheduling;
@@ -730,6 +731,41 @@ public class PersistenceStoreTests
 
         _accountDeckStore.SetState(deck.Id, DeckState.LOCKED);
         Assert.That(_accountDeckStore.Read(deck.Id)!.State, Is.EqualTo(DeckState.LOCKED));
+    }
+
+    [Test]
+    public void StandardSessionStore_RoundTripsSessions_AndDropsEarlierDaysAndDeletedCards()
+    {
+        var store = new StandardSessionStore(_database);
+        var kept = new CardContent(Guid.NewGuid(), Guid.NewGuid(), "a", "b", 0, "");
+        var deleted = new CardContent(Guid.NewGuid(), Guid.NewGuid(), "c", "d", 0, "");
+        _cardContentStore.Upsert(kept);
+        _cardContentStore.Upsert(deleted);
+        var today = new DateOnly(2026, 12, 25);
+        var yesterday = new StoredStandardSession(
+            Collection.DefaultId, today.AddDays(-1), DateTimeOffset.UnixEpoch, 0, 0, 0, false, []);
+        var session = new StoredStandardSession(
+            Collection.DefaultId,
+            today,
+            new DateTimeOffset(2026, 12, 25, 9, 0, 0, TimeSpan.Zero),
+            CardsAnswered: 4,
+            CompletedCards: 1,
+            Lapses: 2,
+            Finished: true,
+            [
+                new StoredStandardSessionCard(deleted.Id, StandardSessionCardKind.Untouched, StandardSessionCardStatus.Learning),
+                new StoredStandardSessionCard(kept.Id, StandardSessionCardKind.Review, StandardSessionCardStatus.Completed)
+            ]);
+
+        store.Save(_account.Id, yesterday);
+        store.Save(_account.Id, session);
+        _cardContentStore.Delete(deleted.Id);
+
+        Assert.That(store.Read(_account.Id, Collection.DefaultId, today.AddDays(-1)), Is.Null);
+        StoredStandardSession loaded = store.Read(_account.Id, Collection.DefaultId, today)!;
+        Assert.That(loaded with { Cards = [] }, Is.EqualTo(session with { Cards = [] }));
+        Assert.That(loaded.Cards, Is.EqualTo(new[] { session.Cards[1] }));
+        Assert.That(store.Read(Guid.NewGuid(), Collection.DefaultId, today), Is.Null);
     }
 
     [Test]

@@ -98,6 +98,32 @@ public sealed class SqliteDatabase : IUnitOfWork
                                       PRIMARY KEY (AccountId, WeekStart, QuestId),
                                       FOREIGN KEY (AccountId) REFERENCES Accounts(Id) ON DELETE CASCADE
                                   );
+                                  CREATE TABLE IF NOT EXISTS StandardSessions (
+                                      AccountId TEXT NOT NULL,
+                                      CollectionId TEXT NOT NULL,
+                                      SessionDate TEXT NOT NULL,
+                                      CreatedAt TEXT NOT NULL,
+                                      CardsAnswered INTEGER NOT NULL,
+                                      CompletedCards INTEGER NOT NULL,
+                                      Lapses INTEGER NOT NULL,
+                                      Finished INTEGER NOT NULL,
+                                      PRIMARY KEY (AccountId, CollectionId, SessionDate),
+                                      FOREIGN KEY (AccountId) REFERENCES Accounts(Id) ON DELETE CASCADE,
+                                      FOREIGN KEY (CollectionId) REFERENCES Collections(Id) ON DELETE CASCADE
+                                  );
+                                  CREATE TABLE IF NOT EXISTS StandardSessionCards (
+                                      AccountId TEXT NOT NULL,
+                                      CollectionId TEXT NOT NULL,
+                                      SessionDate TEXT NOT NULL,
+                                      CardId TEXT NOT NULL,
+                                      Position INTEGER NOT NULL,
+                                      Kind INTEGER NOT NULL,
+                                      Status INTEGER NOT NULL,
+                                      PRIMARY KEY (AccountId, CollectionId, SessionDate, CardId),
+                                      FOREIGN KEY (AccountId, CollectionId, SessionDate)
+                                          REFERENCES StandardSessions(AccountId, CollectionId, SessionDate) ON DELETE CASCADE,
+                                      FOREIGN KEY (CardId) REFERENCES Cards(Id) ON DELETE CASCADE
+                                  );
                                   CREATE TABLE IF NOT EXISTS Highscores (
                                       AccountId TEXT NOT NULL,
                                       CollectionId TEXT NOT NULL,

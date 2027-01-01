@@ -57,6 +57,7 @@ public static class ServiceConfig
         services.AddSingleton<IMutedHelperStore, HelperStore>();
         services.AddSingleton<IQuestStore, QuestStore>();
         services.AddSingleton<IHighscoreStore, HighscoreStore>();
+        services.AddSingleton<IStandardSessionStore, StandardSessionStore>();
 
         AddApplicationServices(
             services,

@@ -124,7 +124,7 @@ public class CollectionServiceTests
     }
 
     [Test]
-    public void SwitchingCollection_DropsTodaysStandardSession()
+    public void SwitchingCollection_StudiesTheNewCollection()
     {
         var clock = new TestTimeProvider(Now);
         var stores = new InMemoryStores();

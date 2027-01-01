@@ -70,15 +70,18 @@ internal static class TestServiceConfig
         AccountService? accountService = null)
     {
         eventQueue ??= new EventMessageQueue();
+        accountService ??= TestAccounts.Register(stores, clock: timeProvider);
         return new StandardModeService(
             collectionService,
             progressService,
             cardService,
             timeProvider,
             eventQueue,
-            new SessionRewardService(accountService ?? TestAccounts.Register(stores, clock: timeProvider), eventQueue),
+            new SessionRewardService(accountService, eventQueue),
             options ?? new ProgramOptions(),
-            sessionRegistry ?? new SessionRegistry());
+            sessionRegistry ?? new SessionRegistry(),
+            stores,
+            TestAccounts.Context(accountService.GetAccount()!.Id));
     }
 
     public static MatchingService CreateMatchingService(
@@ -140,6 +143,7 @@ internal static class TestServiceConfig
         services.AddSingleton<IQuestStore>(provider => provider.GetRequiredService<InMemoryStores>());
         services.AddSingleton<IHighscoreStore>(provider => provider.GetRequiredService<InMemoryStores>());
         services.AddSingleton<ICollectionStore>(provider => provider.GetRequiredService<InMemoryStores>());
+        services.AddSingleton<IStandardSessionStore>(provider => provider.GetRequiredService<InMemoryStores>());
         services.AddSingleton<IUnitOfWork>(provider => provider.GetRequiredService<InMemoryStores>());
 
         ServiceConfig.AddApplicationServices(

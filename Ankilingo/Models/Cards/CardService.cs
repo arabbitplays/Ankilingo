@@ -42,6 +42,20 @@ public class CardService
         return backlog;
     }
 
+    /// <summary>The cards with the given ids that still exist, by id.</summary>
+    public IReadOnlyDictionary<Guid, Card> GetCards(IReadOnlyCollection<Guid> ids)
+    {
+        ArgumentNullException.ThrowIfNull(ids);
+        var cards = new Dictionary<Guid, Card>();
+        foreach (Guid id in ids)
+        {
+            if (_cardStore.Read(id) is { } card)
+                cards[id] = card;
+        }
+
+        return cards;
+    }
+
     public void DeleteCard(Guid id)
     {
         _cardStore.Delete(id);
