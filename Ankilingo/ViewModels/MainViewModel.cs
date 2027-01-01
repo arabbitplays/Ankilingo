@@ -30,6 +30,7 @@ public partial class MainViewModel : ViewModelBase
     private readonly DeckMainViewModel _deckMainViewModel;
     private readonly ProgressService _progressService;
     private readonly AnkiImporter? _importer;
+    private readonly CsvImporter? _csvImporter;
     private readonly StandardModeService? _sessionService;
     private readonly DeckService? _deckService;
     private readonly MatchingService? _matchingService;
@@ -78,13 +79,15 @@ public partial class MainViewModel : ViewModelBase
         NoteService? noteService = null,
         EventMessageQueue? eventQueue = null,
         DeckService? deckService = null,
-        SessionUpdater? sessionUpdater = null)
+        SessionUpdater? sessionUpdater = null,
+        CsvImporter? csvImporter = null)
     {
         _collectionService = collectionService;
         _progressService = progressService;
         _programOptions = programOptions ?? new ProgramOptions();
         _timeProvider = timeProvider ?? TimeProvider.System;
         _importer = importer;
+        _csvImporter = csvImporter;
         _sessionService = sessionService;
         _matchingService = matchingService;
         _hardModeService = hardModeService;
@@ -205,6 +208,7 @@ public partial class MainViewModel : ViewModelBase
 
         ImportDialogViewModel = new ImportViewModel(
             _importer,
+            _csvImporter,
             _collectionService.LoadCollection(),
             OnImportCommitted,
             CloseImport);

@@ -27,11 +27,13 @@ public partial class ImportView : UserControl
 
         var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "Import Anki package",
+            Title = "Import notes",
             AllowMultiple = false,
             FileTypeFilter =
             [
+                new FilePickerFileType("Anki package or CSV") { Patterns = ["*.apkg", "*.csv"] },
                 new FilePickerFileType("Anki package") { Patterns = ["*.apkg"] },
+                new FilePickerFileType("CSV file") { Patterns = ["*.csv"] },
             ],
         });
 

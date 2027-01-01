@@ -21,6 +21,9 @@ public sealed record ImportResult(
     /// <summary>Note IDs whose Notes value had no mapped Anki field.</summary>
     public IReadOnlySet<Guid> NotesWithoutMappedField { get; init; } = new HashSet<Guid>();
 
+    /// <summary>How <see cref="Decks" /> combine with existing decks of the same id.</summary>
+    public DeckImportMode DeckMode { get; init; } = DeckImportMode.Replace;
+
     public ImportResult(Dictionary<string, Deck> deckMap, Dictionary<string, Note> noteMap,
         Dictionary<string, Card> cardMap, int foundNoteCount, int foundCardCount,
         int skippedNoteCount, int skippedCardCount, int addedNoteCount, int addedCardCount)

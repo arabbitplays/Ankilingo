@@ -127,7 +127,7 @@
                                 <Border Classes="menuPopup" PointerEntered="OnMenuPointerEntered" PointerExited="OnMenuPointerExited">
                                     <StackPanel>
                                         <Button Classes="menuAction" Content="Manage Decks" Command="{Binding ShowDecksCommand}" />
-                                        <Button Classes="menuAction" Content="Import Anki" Command="{Binding OpenImportCommand}" />
+                                        <Button Classes="menuAction" Content="Import (Anki / CSV)" Command="{Binding OpenImportCommand}" />
                                         <Button Classes="menuAction" Content="Export to CSV" Command="{Binding OpenExportCommand}" />
                                     </StackPanel>
                                 </Border>

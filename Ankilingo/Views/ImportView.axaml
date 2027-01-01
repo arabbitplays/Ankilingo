@@ -12,7 +12,7 @@
           RowDefinitions="Auto,*">
         <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="14" Margin="0,0,0,18">
             <Button Content="← Learning" Command="{Binding CancelCommand}" VerticalAlignment="Center" />
-            <TextBlock Text="Import Anki package" FontSize="24" FontWeight="Bold" VerticalAlignment="Center" />
+            <TextBlock Text="Import notes" FontSize="24" FontWeight="Bold" VerticalAlignment="Center" />
         </StackPanel>
 
         <Border Grid.Row="1" Background="#FF282C34" BorderBrush="#FF3A404B" BorderThickness="1"
@@ -26,9 +26,9 @@
                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
                     <StackPanel Spacing="14">
                         <StackPanel IsVisible="{Binding IsFileStep}" Spacing="14">
-                            <TextBlock Text="Choose an .apkg package. The next step lets you map fields for each Anki model."
+                            <TextBlock Text="Choose an Anki package (.apkg) and map its fields in the next step, or a CSV file as written by the CSV export. CSV rows with the ID of an existing note update that note and keep its progress; rows without an ID become new notes."
                                        TextWrapping="Wrap" />
-                            <Button Content="Choose .apkg file..." Click="PickFile_Click"
+                            <Button Content="Choose .apkg or .csv file..." Click="PickFile_Click"
                                     HorizontalAlignment="Left" IsEnabled="{Binding !IsBusy}" />
                             <Border IsVisible="{Binding HasLoadedFile}"
                                     Background="#FF22262D" BorderBrush="#FF3A404B" BorderThickness="1"

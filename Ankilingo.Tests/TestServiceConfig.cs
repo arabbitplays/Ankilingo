@@ -49,9 +49,14 @@ internal static class TestServiceConfig
         return new AnkiImporter(
             new AnkiImportLoader(),
             new AnkiImportMapper(new ProgressService(), idMapper),
-            new ImportCommitter(idMapper, stores, stores, stores, eventQueue ?? new EventMessageQueue(), stores),
+            new ImportCommitter(stores, stores, stores, eventQueue ?? new EventMessageQueue(), stores),
             idMapper);
     }
+
+    public static CsvImporter CreateCsvImporter(InMemoryStores stores, EventMessageQueue? eventQueue = null) =>
+        new(
+            new CsvImportMapper(new ProgressService(), stores, stores),
+            new ImportCommitter(stores, stores, stores, eventQueue ?? new EventMessageQueue(), stores));
 
     public static StandardModeService CreateSessionService(
         CollectionService collectionService,

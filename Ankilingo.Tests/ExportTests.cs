@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Windows.Input;
 using Ankilingo.Export;
+using Ankilingo.Import;
 using Ankilingo.Models.Collections;
 using Ankilingo.Models.Decks;
 using Ankilingo.Models.Notes;
@@ -13,12 +14,33 @@ namespace Ankilingo.Tests;
 
 public class ExportTests
 {
+    private static string Info(int row)
+    {
+        string line = NoteCsvExporter.InfoLines[row];
+        return line.IndexOfAny([',', '"']) < 0 ? line : "\"" + line.Replace("\"", "\"\"") + "\"";
+    }
+
+    private static string[] DataLines(string csv) =>
+        csv.Split("\r\n", StringSplitOptions.RemoveEmptyEntries).Skip(1).ToArray();
+
     [Test]
-    public void BuildCsv_WritesHeaderOnly_WhenThereAreNoNotes()
+    public void BuildCsv_WritesHeaderAndInfoRows_WhenThereAreNoNotes()
     {
         string csv = NoteCsvExporter.BuildCsv([]);
 
-        Assert.That(csv, Is.EqualTo("ID,Template,Front,Back,Notes,Deck\r\n"));
+        Assert.That(csv, Does.StartWith("ID,Template,Front,Back,Notes,Deck,,Info\r\n"));
+        Assert.That(DataLines(csv), Has.Length.EqualTo(NoteCsvExporter.InfoLines.Count));
+        Assert.That(DataLines(csv)[0], Does.StartWith(",,,,,,,"));
+    }
+
+    [Test]
+    public void BuildCsv_InfoExplainsIdAndTemplateValues()
+    {
+        string info = string.Join("\n", NoteCsvExporter.InfoLines);
+
+        Assert.That(info, Does.Contain("ID"));
+        Assert.That(info, Does.Contain("Simple"));
+        Assert.That(info, Does.Contain("BothDirections"));
     }
 
     [Test]
@@ -42,11 +64,11 @@ public class ExportTests
 
         string csv = NoteCsvExporter.BuildCsv(notes);
 
-        string expected =
-            "ID,Template,Front,Back,Notes,Deck\r\n" +
-            "11111111-1111-1111-1111-111111111111,BothDirections,\"Hello, world\",\"Say \"\"hi\"\"\",\"line one\nline two\",\r\n" +
-            "22222222-2222-2222-2222-222222222222,Simple,Front,Back,,\r\n";
-        Assert.That(csv, Is.EqualTo(expected));
+        string expectedStart =
+            "ID,Template,Front,Back,Notes,Deck,,Info\r\n" +
+            "11111111-1111-1111-1111-111111111111,BothDirections,\"Hello, world\",\"Say \"\"hi\"\"\",\"line one\nline two\",,," + Info(0) + "\r\n" +
+            "22222222-2222-2222-2222-222222222222,Simple,Front,Back,,,," + Info(1) + "\r\n";
+        Assert.That(csv, Does.StartWith(expectedStart));
     }
 
     [Test]
@@ -62,10 +84,36 @@ public class ExportTests
 
         string csv = NoteCsvExporter.BuildCsv([note], deckNames);
 
-        string expected =
-            "ID,Template,Front,Back,Notes,Deck\r\n" +
-            "33333333-3333-3333-3333-333333333333,Simple,Front,Back,Notes,\"Languages, Spanish\"\r\n";
-        Assert.That(csv, Is.EqualTo(expected));
+        Assert.That(DataLines(csv)[0], Is.EqualTo(
+            "33333333-3333-3333-3333-333333333333,Simple,Front,Back,Notes,\"Languages, Spanish\",," + Info(0)));
+    }
+
+    [Test]
+    public void BuildCsv_LeavesInfoEmpty_BelowTheLastInfoLine()
+    {
+        Note[] notes = Enumerable.Range(0, NoteCsvExporter.InfoLines.Count + 1)
+            .Select(i => new Note(Guid.NewGuid(), $"f{i}", $"b{i}"))
+            .ToArray();
+
+        string[] lines = DataLines(NoteCsvExporter.BuildCsv(notes));
+
+        Assert.That(lines, Has.Length.EqualTo(notes.Length));
+        Assert.That(lines[^1], Does.EndWith(",,"));
+    }
+
+    [Test]
+    public void BuildCsv_RoundTripsThroughTheReader_IgnoringInfoRows()
+    {
+        var note = new Note(Guid.NewGuid(), "Front", "Back", NoteType.BothDirections, "Notes");
+        var deckNames = new Dictionary<Guid, string> { [note.Id] = "Deck" };
+
+        CsvImportData data = CsvNoteReader.Parse(NoteCsvExporter.BuildCsv([note], deckNames));
+
+        Assert.That(data.Rows, Has.Count.EqualTo(1));
+        Assert.That(data.Rows[0].Id, Is.EqualTo(note.Id));
+        Assert.That(data.Rows[0].Type, Is.EqualTo(NoteType.BothDirections));
+        Assert.That(data.Rows[0].Notes, Is.EqualTo("Notes"));
+        Assert.That(data.Rows[0].DeckName, Is.EqualTo("Deck"));
     }
 
     [Test]
@@ -151,7 +199,7 @@ public class ExportTests
 
             ((ICommand)viewModel.ExportCommand).Execute(null);
 
-            Assert.That(File.ReadAllText(path), Is.EqualTo(NoteCsvExporter.Header + "\r\n"));
+            Assert.That(File.ReadAllText(path), Is.EqualTo(NoteCsvExporter.BuildCsv([])));
         }
         finally
         {

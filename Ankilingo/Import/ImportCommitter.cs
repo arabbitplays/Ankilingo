@@ -21,7 +21,6 @@ public sealed record ImportDeletionPlan(IReadOnlyList<Guid> CardIds, IReadOnlyLi
 public sealed class ImportCommitter
 {
     private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
-    private readonly AnkiIdMapper _idMapper;
     private readonly IDeckStore _deckStore;
     private readonly INoteStore _noteStore;
     private readonly ICardStore _cardStore;
@@ -29,14 +28,12 @@ public sealed class ImportCommitter
     private readonly IUnitOfWork _unitOfWork;
 
     public ImportCommitter(
-        AnkiIdMapper idMapper,
         IDeckStore deckStore,
         INoteStore noteStore,
         ICardStore cardStore,
         EventMessageQueue eventQueue,
         IUnitOfWork unitOfWork)
     {
-        _idMapper = idMapper ?? throw new ArgumentNullException(nameof(idMapper));
         _deckStore = deckStore ?? throw new ArgumentNullException(nameof(deckStore));
         _noteStore = noteStore ?? throw new ArgumentNullException(nameof(noteStore));
         _cardStore = cardStore ?? throw new ArgumentNullException(nameof(cardStore));
@@ -44,7 +41,28 @@ public sealed class ImportCommitter
         _unitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
     }
 
-    public ImportDeletionPlan PlanDeletions(Collection collection, ImportResult result)
+    public ImportDeletionPlan PlanDeletions(Collection collection, ImportResult result) =>
+        result.DeckMode == DeckImportMode.Merge
+            ? PlanMergeDeletions(result)
+            : PlanReplaceDeletions(collection, result);
+
+    /// <summary>
+    ///     Merging keeps every note that is not part of the import, so only cards an imported note
+    ///     no longer generates (e.g. the reverse card after switching to one direction) are deleted.
+    /// </summary>
+    private ImportDeletionPlan PlanMergeDeletions(ImportResult result)
+    {
+        var importedCardIds = result.Cards.Select(card => card.Id).ToHashSet();
+        Guid[] cardsToDelete = result.Notes
+            .SelectMany(note => _cardStore.ReadAllFromNote(note.Id))
+            .Where(card => !importedCardIds.Contains(card.Id))
+            .Select(card => card.Id)
+            .Distinct()
+            .ToArray();
+        return new ImportDeletionPlan(cardsToDelete, []);
+    }
+
+    private static ImportDeletionPlan PlanReplaceDeletions(Collection collection, ImportResult result)
     {
         var replacedDeckIds = result.Decks
             .Where(imported => collection.Decks.Any(existing => existing.Id == imported.Id))
@@ -86,16 +104,24 @@ public sealed class ImportCommitter
         return new ImportDeletionPlan(cardsToDelete, notesToDelete);
     }
 
-    public void Commit(Collection collection, ImportResult result) =>
-        Commit(collection, result, PlanDeletions(collection, result));
+    public void Commit(Collection collection, ImportResult result, IImportIdMap? idMap = null) =>
+        Commit(collection, result, PlanDeletions(collection, result), idMap);
 
-    public void Commit(Collection collection, ImportResult result, ImportDeletionPlan deletionPlan)
+    /// <param name="idMap">
+    ///     Ids the importer created while mapping; they are committed in the same unit of work as
+    ///     the import, before <see cref="CollectionImported" /> is published.
+    /// </param>
+    public void Commit(
+        Collection collection,
+        ImportResult result,
+        ImportDeletionPlan deletionPlan,
+        IImportIdMap? idMap = null)
     {
         string summary = $"{result.foundCardCount} cards and {result.foundNoteCount} notes found, " +
                          $"{result.addedCardCount} new cards, {result.addedNoteCount} new notes, " +
                          $"{result.SkippedCardCount} skipped cards, {result.SkippedNoteCount} skipped notes, " +
-                         $"{result.Decks.Count} decks; deleting {deletionPlan.CardCount} cards and {deletionPlan.NoteCount} notes";
-        Logger.Info("Committing Anki import: {0}", summary);
+                         $"{result.Decks.Count} decks ({result.DeckMode}); deleting {deletionPlan.CardCount} cards and {deletionPlan.NoteCount} notes";
+        Logger.Info("Committing import: {0}", summary);
         try
         {
             var addedCards = new List<Card>();
@@ -150,6 +176,7 @@ public sealed class ImportCommitter
                 foreach (Deck importedDeck in result.Decks)
                 {
                     importedDeck.SetCollection(collection.Id);
+                    DetachFromOtherDecks(collection, importedDeck);
                     Deck? existingDeck = collection.Decks.FirstOrDefault(deck => deck.Id == importedDeck.Id);
                     Deck targetDeck;
                     if (existingDeck is null)
@@ -160,13 +187,15 @@ public sealed class ImportCommitter
                     else
                     {
                         existingDeck.SetName(importedDeck.Name);
-                        existingDeck.SetNotes(importedDeck.Notes);
+                        existingDeck.SetNotes(result.DeckMode == DeckImportMode.Merge
+                            ? MergeNotes(existingDeck.Notes, importedDeck.Notes)
+                            : importedDeck.Notes);
                         targetDeck = existingDeck;
                     }
                     _deckStore.Upsert(targetDeck);
                 }
 
-                _idMapper.Commit();
+                idMap?.Commit();
             });
 
             _eventQueue.Publish(new CollectionImported(
@@ -178,9 +207,29 @@ public sealed class ImportCommitter
         }
         catch (Exception ex)
         {
-            Logger.Error(ex, "Anki import commit failed: {0}", summary);
+            Logger.Error(ex, "Import commit failed: {0}", summary);
             throw;
         }
     }
 
+    /// <summary>
+    ///     A note belongs to exactly one deck. The deck store moves the note's link on upsert;
+    ///     this keeps the in-memory collection in step with it.
+    /// </summary>
+    private static void DetachFromOtherDecks(Collection collection, Deck importedDeck)
+    {
+        foreach (Deck deck in collection.Decks.Where(deck => deck.Id != importedDeck.Id))
+            foreach (Note note in importedDeck.Notes)
+                deck.RemoveNote(note.Id);
+    }
+
+    /// <summary>Existing notes keep their position (with imported content); new notes are appended.</summary>
+    private static IEnumerable<Note> MergeNotes(IReadOnlyList<Note> existingNotes, IReadOnlyList<Note> importedNotes)
+    {
+        var importedById = importedNotes.ToDictionary(note => note.Id);
+        var existingIds = existingNotes.Select(note => note.Id).ToHashSet();
+        return existingNotes
+            .Select(note => importedById.GetValueOrDefault(note.Id, note))
+            .Concat(importedNotes.Where(note => !existingIds.Contains(note.Id)));
+    }
 }

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Ankilingo.Import;
 
-public class AnkiIdMapper
+public class AnkiIdMapper : IImportIdMap
 {
     private readonly IAnkiIdStore _ankiIdStore;
     private readonly Dictionary<string, Guid> _pending = new();

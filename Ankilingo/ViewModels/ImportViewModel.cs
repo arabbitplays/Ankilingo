@@ -12,13 +12,16 @@ namespace Ankilingo.ViewModels;
 
 public partial class ImportViewModel : ViewModelBase
 {
-    private readonly AnkiImporter? _importer;
+    private readonly AnkiImporter? _ankiImporter;
+    private readonly CsvImporter? _csvImporter;
     private readonly Collection? _mainCollection;
     private readonly Action? _onCommitted;
     private readonly Action? _closeImport;
+    private IImporter? _activeImporter;
     private ImportResult? _importResult;
     private ImportDeletionPlan? _deletionPlan;
     private AnkiImportData? _ankiImportData;
+    private CsvImportData? _csvImportData;
 
     public ImportViewModel()
     {
@@ -28,15 +31,26 @@ public partial class ImportViewModel : ViewModelBase
     }
 
     public ImportViewModel(AnkiImporter? importer, Collection mainCollection, Action onCommitted, Action closeImport)
+        : this(importer, null, mainCollection, onCommitted, closeImport)
     {
-        _importer = importer;
+    }
+
+    public ImportViewModel(
+        AnkiImporter? ankiImporter,
+        CsvImporter? csvImporter,
+        Collection mainCollection,
+        Action onCommitted,
+        Action closeImport)
+    {
+        _ankiImporter = ankiImporter;
+        _csvImporter = csvImporter;
         _mainCollection = mainCollection;
         _onCommitted = onCommitted;
         _closeImport = closeImport;
     }
 
     [ObservableProperty]
-    public partial string StatusMessage { get; private set; } = "Choose an .apkg file to import.";
+    public partial string StatusMessage { get; private set; } = "Choose an Anki package (.apkg) or a CSV file to import.";
 
     [ObservableProperty]
     public partial string ResultSummary { get; private set; } = string.Empty;
@@ -69,16 +83,22 @@ public partial class ImportViewModel : ViewModelBase
     [ObservableProperty]
     public partial string SourceSummary { get; private set; } = string.Empty;
 
+    /// <summary>Whether the loaded file is a CSV file, which needs no model mapping step.</summary>
+    [ObservableProperty]
+    public partial bool IsCsvImport { get; private set; }
+
     public ObservableCollection<ImportModelMappingViewModel> Models { get; } = [];
     public NoteType[] AvailableNoteTypes { get; } = Enum.GetValues<NoteType>();
     public bool IsFileStep => CurrentStep == 0;
     public bool IsMappingStep => CurrentStep == 1;
     public bool IsSummaryStep => CurrentStep == 2;
     public bool CanNavigateBack => CurrentStep > 0;
-    public string StepHeading => CurrentStep switch
+    public string StepHeading => (IsCsvImport, CurrentStep) switch
     {
-        0 => "Step 1 of 3 · Choose package",
-        1 => "Step 2 of 3 · Map models",
+        (true, 0) => "Step 1 of 2 · Choose file",
+        (true, _) => "Step 2 of 2 · Review import",
+        (false, 0) => "Step 1 of 3 · Choose file",
+        (false, 1) => "Step 2 of 3 · Map models",
         _ => "Step 3 of 3 · Review import"
     };
 
@@ -91,6 +111,9 @@ public partial class ImportViewModel : ViewModelBase
         OnPropertyChanged(nameof(StepHeading));
     }
 
+    partial void OnIsCsvImportChanged(bool value) => OnPropertyChanged(nameof(StepHeading));
+
+    /// <summary>Loads an Anki package or, for a <c>.csv</c> path, a CSV file.</summary>
     public void Import(string path)
     {
         if (string.IsNullOrWhiteSpace(path))
@@ -99,39 +122,20 @@ public partial class ImportViewModel : ViewModelBase
         try
         {
             IsBusy = true;
-            AnkiImportData data = _importer is null
-                ? throw new InvalidOperationException("No importer is configured.")
-                : _importer.Import(path);
-            _ankiImportData = data;
-            _importResult = null;
-            _deletionPlan = null;
-            HasDeletions = false;
-            DeletionWarning = string.Empty;
+            ResetLoadedSource();
+            if (IsCsvPath(path))
+                LoadCsv(path);
+            else
+                LoadAnki(path);
+
             LoadedFileName = System.IO.Path.GetFileName(path);
             HasLoadedFile = true;
-            Models.Clear();
-            foreach (AnkiModel model in data.Models)
-                Models.Add(new ImportModelMappingViewModel(model));
-
-            SourceSummary = $"Found {data.Decks.Count} decks, {data.Notes.Count} notes, {data.Cards.Count} cards.";
-            HasResult = false;
-            StatusMessage = "Package loaded. Continue to map its models.";
             CurrentStep = 0;
             NextCommand.NotifyCanExecuteChanged();
         }
         catch (Exception ex)
         {
-            _importResult = null;
-            _ankiImportData = null;
-            _deletionPlan = null;
-            HasDeletions = false;
-            DeletionWarning = string.Empty;
-            Models.Clear();
-            SourceSummary = string.Empty;
-            LoadedFileName = string.Empty;
-            HasLoadedFile = false;
-            HasResult = false;
-            ResultSummary = string.Empty;
+            ResetLoadedSource();
             StatusMessage = $"Import failed: {ex.Message}";
         }
         finally
@@ -140,43 +144,128 @@ public partial class ImportViewModel : ViewModelBase
         }
     }
 
+    private static bool IsCsvPath(string path) =>
+        string.Equals(System.IO.Path.GetExtension(path), ".csv", StringComparison.OrdinalIgnoreCase);
+
+    private void LoadAnki(string path)
+    {
+        AnkiImportData data = _ankiImporter is null
+            ? throw new InvalidOperationException("No Anki importer is configured.")
+            : _ankiImporter.Import(path);
+        _ankiImportData = data;
+        IsCsvImport = false;
+        foreach (AnkiModel model in data.Models)
+            Models.Add(new ImportModelMappingViewModel(model));
+
+        SourceSummary = $"Found {data.Decks.Count} decks, {data.Notes.Count} notes, {data.Cards.Count} cards.";
+        StatusMessage = "Package loaded. Continue to map its models.";
+    }
+
+    private void LoadCsv(string path)
+    {
+        CsvImportData data = _csvImporter is null
+            ? throw new InvalidOperationException("No CSV importer is configured.")
+            : _csvImporter.Load(path);
+        _csvImportData = data;
+        IsCsvImport = true;
+        int withId = data.Rows.Count(row => row.Id is not null);
+        SourceSummary = $"Found {data.Rows.Count} notes, {withId} of them with an ID.";
+        StatusMessage = data.Rows.Count == 0
+            ? "The CSV file contains no notes."
+            : "CSV file loaded. Continue to review the import.";
+    }
+
+    private void ResetLoadedSource()
+    {
+        _activeImporter = null;
+        _importResult = null;
+        _deletionPlan = null;
+        _ankiImportData = null;
+        _csvImportData = null;
+        IsCsvImport = false;
+        HasDeletions = false;
+        DeletionWarning = string.Empty;
+        Models.Clear();
+        SourceSummary = string.Empty;
+        LoadedFileName = string.Empty;
+        HasLoadedFile = false;
+        HasResult = false;
+        ResultSummary = string.Empty;
+    }
+
     [RelayCommand(CanExecute = nameof(CanGoNext))]
     private void Next()
     {
-        if (CurrentStep == 0)
+        try
         {
-            CurrentStep = 1;
-            return;
+            if (CurrentStep == 0 && IsCsvImport)
+            {
+                if (_csvImporter is null || _csvImportData is null)
+                    return;
+
+                ImportResult result = _csvImporter.Map(_csvImportData, _mainCollection ?? new Collection());
+                PrepareReview(_csvImporter, result, SourceSummary);
+                return;
+            }
+
+            if (CurrentStep == 0)
+            {
+                CurrentStep = 1;
+                return;
+            }
+
+            if (CurrentStep != 1 || _ankiImporter is null || _ankiImportData is null || !CanApplyMappings())
+                return;
+
+            foreach (ImportModelMappingViewModel mapping in Models)
+            {
+                mapping.SourceModel.FrontField = mapping.FrontField;
+                mapping.SourceModel.BackField = mapping.BackField;
+                mapping.SourceModel.NotesField = mapping.SelectedNotesField;
+                mapping.SourceModel.Type = mapping.Type;
+            }
+
+            PrepareReview(
+                _ankiImporter,
+                _ankiImporter.ApplyMappings(_ankiImportData, _mainCollection?.Id),
+                $"Found {_ankiImportData.Decks.Count} decks, {_ankiImportData.Notes.Count} notes, " +
+                $"{_ankiImportData.Cards.Count} cards.");
         }
-
-        if (CurrentStep != 1 || _importer is null || _ankiImportData is null || !CanApplyMappings())
-            return;
-
-        foreach (ImportModelMappingViewModel mapping in Models)
+        catch (ImportException ex)
         {
-            mapping.SourceModel.FrontField = mapping.FrontField;
-            mapping.SourceModel.BackField = mapping.BackField;
-            mapping.SourceModel.NotesField = mapping.SelectedNotesField;
-            mapping.SourceModel.Type = mapping.Type;
+            StatusMessage = $"Import failed: {ex.Message}";
         }
+    }
 
-        _importResult = _importer.ApplyMappings(_ankiImportData, _mainCollection?.Id);
+    /// <summary>Shared review step: every import path ends here with a mapped result.</summary>
+    private void PrepareReview(IImporter importer, ImportResult result, string sourceSummary)
+    {
+        _activeImporter = importer;
+        _importResult = result;
         _deletionPlan = _mainCollection is null
             ? new ImportDeletionPlan([], [])
-            : _importer.PlanDeletions(_mainCollection, _importResult);
+            : importer.PlanDeletions(_mainCollection, result);
         HasDeletions = _deletionPlan.CardCount > 0 || _deletionPlan.NoteCount > 0;
-        DeletionWarning = $"Replacing matching decks will delete {_deletionPlan.CardCount} cards and " +
-                          $"{_deletionPlan.NoteCount} notes omitted from the import. Notes are deleted only " +
-                          "when no remaining cards reference them.";
-        int replacedDeckCount = _importResult.Decks.Count(imported =>
+        bool merges = result.DeckMode == DeckImportMode.Merge;
+        DeletionWarning = merges
+            ? $"Committing will delete {_deletionPlan.CardCount} cards that the updated notes no longer " +
+              "generate, such as the reverse card of a note switched to one direction."
+            : $"Replacing matching decks will delete {_deletionPlan.CardCount} cards and " +
+              $"{_deletionPlan.NoteCount} notes omitted from the import. Notes are deleted only " +
+              "when no remaining cards reference them.";
+        int existingDeckCount = result.Decks.Count(imported =>
             _mainCollection?.Decks.Any(existing => existing.Id == imported.Id) == true);
-        int addedDeckCount = _importResult.Decks.Count - replacedDeckCount;
-        int updatedNoteCount = _importResult.Notes.Count - _importResult.addedNoteCount;
-        int updatedCardCount = _importResult.Cards.Count - _importResult.addedCardCount;
-        ResultSummary = $"Found {_ankiImportData.Decks.Count} decks, {_ankiImportData.Notes.Count} notes, " +
-                        $"{_ankiImportData.Cards.Count} cards.\n\nCommitting the import would…\n" +
-                        $"Add {addedDeckCount} decks, {_importResult.addedNoteCount} notes, and {_importResult.addedCardCount} cards.\n" +
-                        $"Replace {replacedDeckCount} decks, updating {updatedNoteCount} notes and {updatedCardCount} cards.\n" +
+        int addedDeckCount = result.Decks.Count - existingDeckCount;
+        int updatedNoteCount = result.Notes.Count - result.addedNoteCount;
+        int updatedCardCount = result.Cards.Count - result.addedCardCount;
+        string skipped = result.SkippedNoteCount > 0 || result.SkippedCardCount > 0
+            ? $"Skip {result.SkippedNoteCount} notes and {result.SkippedCardCount} cards that could not be mapped.\n"
+            : string.Empty;
+        ResultSummary = $"{sourceSummary}\n\nCommitting the import would…\n" +
+                        $"Add {addedDeckCount} decks, {result.addedNoteCount} notes, and {result.addedCardCount} cards.\n" +
+                        $"{(merges ? "Add to" : "Replace")} {existingDeckCount} decks, updating {updatedNoteCount} notes " +
+                        $"and {updatedCardCount} cards{(merges ? " (their progress is kept)" : string.Empty)}.\n" +
+                        skipped +
                         $"Delete {_deletionPlan.CardCount} cards and {_deletionPlan.NoteCount} notes.";
         HasResult = true;
         CurrentStep = 2;
@@ -186,24 +275,24 @@ public partial class ImportViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(CanGoBack))]
     private void Back()
     {
-        if (CurrentStep > 0)
-        {
-            CurrentStep--;
-            if (CurrentStep == 1)
-                HasResult = false;
-        }
+        if (CurrentStep == 0)
+            return;
+
+        CurrentStep = IsCsvImport ? 0 : CurrentStep - 1;
+        if (CurrentStep < 2)
+            HasResult = false;
     }
 
     [RelayCommand(CanExecute = nameof(CanCommit))]
     private void Commit()
     {
-        if (_importResult is null || _importer is null || _mainCollection is null)
+        if (_importResult is null || _activeImporter is null || _mainCollection is null)
             return;
 
-        if (_deletionPlan is null)
-            _importer.CommitToCollection(_mainCollection, _importResult);
-        else
-            _importer.CommitToCollection(_mainCollection, _importResult, _deletionPlan);
+        _activeImporter.CommitToCollection(
+            _mainCollection,
+            _importResult,
+            _deletionPlan ?? _activeImporter.PlanDeletions(_mainCollection, _importResult));
         _onCommitted?.Invoke();
         _closeImport?.Invoke();
     }
@@ -215,6 +304,7 @@ public partial class ImportViewModel : ViewModelBase
 
     private bool CanGoNext() => CurrentStep switch
     {
+        0 when IsCsvImport => _csvImportData is { Rows.Count: > 0 },
         0 => _ankiImportData is not null && Models.Count > 0,
         1 => CanApplyMappings(),
         _ => false

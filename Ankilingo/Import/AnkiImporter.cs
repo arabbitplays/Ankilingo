@@ -13,7 +13,7 @@ static partial class ClozeParser
 }
 
 /// <summary>Facade over the import pipeline: loading, mapping and committing live in separate services.</summary>
-public sealed class AnkiImporter
+public sealed class AnkiImporter : IImporter
 {
     private readonly AnkiImportLoader _loader;
     private readonly AnkiImportMapper _mapper;
@@ -40,8 +40,9 @@ public sealed class AnkiImporter
     public ImportDeletionPlan PlanDeletions(Collection collection, ImportResult result) =>
         _committer.PlanDeletions(collection, result);
 
-    public void CommitToCollection(Collection collection, ImportResult result) => _committer.Commit(collection, result);
+    public void CommitToCollection(Collection collection, ImportResult result) =>
+        _committer.Commit(collection, result, _idMapper);
 
     public void CommitToCollection(Collection collection, ImportResult result, ImportDeletionPlan deletionPlan) =>
-        _committer.Commit(collection, result, deletionPlan);
+        _committer.Commit(collection, result, deletionPlan, _idMapper);
 }

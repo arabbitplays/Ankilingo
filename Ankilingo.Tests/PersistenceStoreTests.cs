@@ -762,7 +762,7 @@ public class PersistenceStoreTests
     }
 
     private ImportCommitter CreateImportCommitter(ICardStore cardStore) =>
-        new(new AnkiIdMapper(_ankiIdStore), _deckStore, _noteStore, cardStore, new EventMessageQueue(), _database);
+        new(_deckStore, _noteStore, cardStore, new EventMessageQueue(), _database);
 
     private CollectionService CreateCollectionService() =>
         new(_deckStore, _cardStore, _noteStore, _collectionStore, new EventMessageQueue());

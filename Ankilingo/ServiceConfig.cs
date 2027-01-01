@@ -141,6 +141,8 @@ public static class ServiceConfig
         services.AddScoped<AnkiImportMapper>();
         services.AddScoped<ImportCommitter>();
         services.AddScoped<AnkiImporter>();
+        services.AddScoped<CsvImportMapper>();
+        services.AddScoped<CsvImporter>();
         services.AddTransient<MainViewModel>();
     }
 
