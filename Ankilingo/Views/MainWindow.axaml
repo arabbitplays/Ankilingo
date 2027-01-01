@@ -58,10 +58,11 @@
                 Background="#FF1D2026"
                 BorderBrush="#FF343943"
                 BorderThickness="0,0,0,1">
-            <DockPanel>
-                <StackPanel DockPanel.Dock="Right"
+            <Grid ColumnDefinitions="*,Auto,*">
+                <StackPanel Grid.Column="2"
                             Orientation="Horizontal"
                             Spacing="10"
+                            HorizontalAlignment="Right"
                             VerticalAlignment="Center">
                     <Border VerticalAlignment="Center"
                             Background="#FF262B36"
@@ -110,7 +111,28 @@
                     </Button>
                 </StackPanel>
 
-                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <ComboBox Grid.Column="1"
+                          ItemsSource="{Binding Collections}"
+                          SelectedItem="{Binding SelectedCollection, Mode=TwoWay}"
+                          MinWidth="200"
+                          MaxWidth="320"
+                          Margin="12,0"
+                          VerticalAlignment="Center"
+                          ToolTip.Tip="Current collection">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:CollectionOption">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="🗂" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding Name}"
+                                           FontWeight="SemiBold"
+                                           TextTrimming="CharacterEllipsis"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                     <Button Classes="appTitle"
                             Content="Ankilingo"
                             Command="{Binding OpenLearningCommand}"
@@ -126,6 +148,7 @@
                             <Popup x:Name="FileMenuPopup" PlacementTarget="{Binding #FileMenuButton}" Placement="Bottom">
                                 <Border Classes="menuPopup" PointerEntered="OnMenuPointerEntered" PointerExited="OnMenuPointerExited">
                                     <StackPanel>
+                                        <Button Classes="menuAction" Content="Manage Collections" Command="{Binding ManageCollectionsCommand}" />
                                         <Button Classes="menuAction" Content="Manage Decks" Command="{Binding ShowDecksCommand}" />
                                         <Button Classes="menuAction" Content="Import (Anki / CSV)" Command="{Binding OpenImportCommand}" />
                                         <Button Classes="menuAction" Content="Export to CSV" Command="{Binding OpenExportCommand}" />
@@ -149,7 +172,7 @@
                         </Grid>
                     </Border>
                 </StackPanel>
-            </DockPanel>
+            </Grid>
         </Border>
 
         <Border DockPanel.Dock="Bottom"

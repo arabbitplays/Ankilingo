@@ -1,4 +1,5 @@
 using System;
+using System.Collections.ObjectModel;
 using System.Linq;
 using Ankilingo.Import;
 using Ankilingo.Models.Accounts;
@@ -45,6 +46,7 @@ public partial class MainViewModel : ViewModelBase
     private readonly NavigationStack _navigation;
     private readonly RewardPresenter _rewards;
     private LearningViewModel? _learningViewModel;
+    private bool _syncingCollections;
 
     public MainViewModel()
     {
@@ -111,6 +113,8 @@ public partial class MainViewModel : ViewModelBase
         _navigation = new NavigationStack(_deckMainViewModel);
         ObserveNavigationAndRewards();
         ImportDialogViewModel = new ImportViewModel();
+        collectionService.CurrentCollectionChanged += OnCurrentCollectionChanged;
+        RefreshCollections();
 
         _helperService?.Show(HelperIds.Greeting);
         if (_accountService?.GetAccountInfo() is { } info)
@@ -141,6 +145,13 @@ public partial class MainViewModel : ViewModelBase
     public string CurrentAccountInitial => string.IsNullOrWhiteSpace(CurrentAccountName)
         ? "?"
         : System.Globalization.StringInfo.GetNextTextElement(CurrentAccountName).ToUpperInvariant();
+
+    /// <summary>The collections the header's picker offers.</summary>
+    public ObservableCollection<CollectionOption> Collections { get; } = [];
+
+    /// <summary>The collection decks, imports and study sessions work on. Setting it switches collection.</summary>
+    [ObservableProperty]
+    public partial CollectionOption? SelectedCollection { get; set; }
 
     public bool IsDarkMode => Application.Current?.RequestedThemeVariant != ThemeVariant.Light;
 
@@ -197,6 +208,80 @@ public partial class MainViewModel : ViewModelBase
     }
 
     partial void OnCurrentAccountNameChanged(string value) => OnPropertyChanged(nameof(CurrentAccountInitial));
+
+    partial void OnSelectedCollectionChanged(CollectionOption? value)
+    {
+        if (_syncingCollections || value is null || _collectionService is null)
+            return;
+
+        _collectionService.SetCurrentCollection(value.Id);
+    }
+
+    /// <summary>
+    ///     Reloads the picker's collections and selects the current one. The list is only rebuilt
+    ///     when collections were added, renamed or removed: rebuilding it while the picker is
+    ///     applying the user's choice would leave the picker without a selection, showing no text.
+    /// </summary>
+    private void RefreshCollections()
+    {
+        if (_collectionService is null)
+            return;
+
+        _syncingCollections = true;
+        try
+        {
+            Guid currentId = _collectionService.CurrentCollectionId;
+            CollectionOption[] options = _collectionService.GetCollections()
+                .Select(collection => new CollectionOption(collection.Id, collection.Name))
+                .ToArray();
+            if (!Collections.SequenceEqual(options))
+            {
+                Collections.Clear();
+                foreach (CollectionOption option in options)
+                    Collections.Add(option);
+            }
+
+            SelectedCollection = Collections.FirstOrDefault(option => option.Id == currentId);
+        }
+        finally
+        {
+            _syncingCollections = false;
+        }
+    }
+
+    /// <summary>
+    ///     Drops every view that shows the previous collection, such as decks, an import or a
+    ///     running game, and returns to learning. The collection manager stays open if it was.
+    /// </summary>
+    private void OnCurrentCollectionChanged(Guid collectionId)
+    {
+        ViewModelBase previous = CurrentViewModel;
+        _learningViewModel = null;
+        RefreshCollections();
+        _deckMainViewModel.Refresh();
+        OpenLearning();
+
+        if (previous is CollectionsViewModel collections)
+        {
+            collections.Reload();
+            _navigation.Push(collections);
+        }
+    }
+
+    [RelayCommand]
+    private void ManageCollections()
+    {
+        if (_collectionService is null)
+            return;
+
+        if (CurrentViewModel is CollectionsViewModel)
+            return;
+
+        _navigation.Push(new CollectionsViewModel(
+            _collectionService,
+            onCollectionsChanged: RefreshCollections,
+            onBack: () => _navigation.Back()));
+    }
 
     [RelayCommand]
     private void OpenImport()
