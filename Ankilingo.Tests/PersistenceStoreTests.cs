@@ -174,7 +174,7 @@ public class PersistenceStoreTests
     public void CardStore_UpsertAndRead_PreservesNonNullableDueUtc()
     {
         var due = new DateTimeOffset(2026, 12, 22, 12, 0, 0, TimeSpan.FromHours(2));
-        var card = new Card(Guid.NewGuid(), Guid.NewGuid(), new Progress(ProgressState.BACKLOG, 3), due, "Front", "Back");
+        var card = new Card(Guid.NewGuid(), StoredNoteId(), new Progress(ProgressState.BACKLOG, 3), due, "Front", "Back");
 
         _cardStore.Upsert(card);
 
@@ -191,7 +191,7 @@ public class PersistenceStoreTests
     {
         var card = new Card(
             Guid.NewGuid(),
-            Guid.NewGuid(),
+            StoredNoteId(),
             new Progress(ProgressState.BACKLOG, 2),
             new DateTimeOffset(2026, 12, 22, 12, 0, 0, TimeSpan.Zero),
             "Front",
@@ -670,7 +670,7 @@ public class PersistenceStoreTests
         _accountStore.Upsert(other);
         AccountCardStore otherCardStore = CreateAccountCardStore(TestAccounts.Context(other.Id));
         var due = new DateTimeOffset(2026, 12, 30, 12, 0, 0, TimeSpan.Zero);
-        var card = new Card(Guid.NewGuid(), Guid.NewGuid(), new Progress(ProgressState.BACKLOG, 4), due,
+        var card = new Card(Guid.NewGuid(), StoredNoteId(), new Progress(ProgressState.BACKLOG, 4), due,
             "Front", "Back", lapses: 2);
 
         _cardStore.Upsert(card);
@@ -720,8 +720,8 @@ public class PersistenceStoreTests
     public void StandardSessionStore_RoundTripsSessions_AndDropsEarlierDaysAndDeletedCards()
     {
         var store = new StandardSessionStore(_database);
-        var kept = new CardContent(Guid.NewGuid(), Guid.NewGuid(), "a", "b", 0, "");
-        var deleted = new CardContent(Guid.NewGuid(), Guid.NewGuid(), "c", "d", 0, "");
+        var kept = new CardContent(Guid.NewGuid(), StoredNoteId(), "a", "b", 0, "");
+        var deleted = new CardContent(Guid.NewGuid(), StoredNoteId(), "c", "d", 0, "");
         _cardContentStore.Upsert(kept);
         _cardContentStore.Upsert(deleted);
         var today = new DateOnly(2026, 12, 25);
@@ -842,7 +842,7 @@ public class PersistenceStoreTests
     [Test]
     public void CardStore_RoundTripsContentWithoutProgress()
     {
-        var content = new CardContent(Guid.NewGuid(), Guid.NewGuid(), "Front", "Back", 1, "Notes");
+        var content = new CardContent(Guid.NewGuid(), StoredNoteId(), "Front", "Back", 1, "Notes");
 
         _cardContentStore.Upsert(content);
 
@@ -934,6 +934,41 @@ public class PersistenceStoreTests
     }
 
     [Test]
+    public void NoteStore_Delete_DeletesTheNotesCardsAndTheirProgress()
+    {
+        (Note note, Card card) = CreateNoteWithCard(DateTimeOffset.UtcNow);
+        _noteStore.Upsert(note);
+        _cardStore.Upsert(card);
+
+        _noteStore.Delete(note.Id);
+
+        Assert.That(_cardContentStore.Read(card.Id), Is.Null);
+        Assert.That(_cardProgressStore.Read(card.Id, _account.Id), Is.Null);
+    }
+
+    [Test]
+    public void ReplaceImport_DeletesDroppedNotesEvenWithoutCards()
+    {
+        Guid deckId = Guid.Parse("7f1c3a52-0000-0000-0000-000000000001");
+        var deck = new Deck(deckId, "Imported");
+        var cardless = Note.Create("No", "Cards");
+        _noteStore.Upsert(cardless);
+        deck.AddNote(cardless);
+        _accountDeckStore.Upsert(deck);
+        Collection collection = CreateCollectionService().LoadCollection();
+        Guid noteId = Guid.NewGuid();
+        ImportResult result = CreateImportResult(noteId, Guid.NewGuid(), Progress.Create(), DateTimeOffset.UtcNow, 0);
+        ImportCommitter committer = CreateImportCommitter(_cardStore);
+
+        ImportDeletionPlan plan = committer.PlanDeletions(collection, result);
+        committer.Commit(collection, result, plan);
+
+        Assert.That(plan.NoteIds, Is.EqualTo(new[] { cardless.Id }));
+        Assert.That(_noteStore.Read(cardless.Id), Is.Null);
+        Assert.That(_deckStore.ReadNoteIdsForDeck(deckId), Is.EqualTo(new[] { noteId }));
+    }
+
+    [Test]
     public void UnitOfWork_RollsBackEveryWriteWhenTheWorkFails()
     {
         Note first = Note.Create("First", "Back");
@@ -970,8 +1005,16 @@ public class PersistenceStoreTests
         Assert.That(_deckStore.ReadNoteIdsForDeck(deck.Id), Is.EqualTo(new[] { note.Id }));
     }
 
-    private static Card CreateCard(DateTimeOffset dueUtc) =>
-        new(Guid.NewGuid(), Guid.NewGuid(), Progress.Create(), dueUtc, "Front", "Back");
+    /// <summary>Stores a note for cards that only need one to exist, since cards require their note.</summary>
+    private Guid StoredNoteId()
+    {
+        Note note = Note.Create("Front", "Back");
+        _noteStore.Upsert(note);
+        return note.Id;
+    }
+
+    private Card CreateCard(DateTimeOffset dueUtc) =>
+        new(Guid.NewGuid(), StoredNoteId(), Progress.Create(), dueUtc, "Front", "Back");
 
     private static (Note Note, Card Card) CreateNoteWithCard(DateTimeOffset dueUtc)
     {

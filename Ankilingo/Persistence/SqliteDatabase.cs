@@ -49,7 +49,8 @@ public sealed class SqliteDatabase : IUnitOfWork
                                       Front TEXT NOT NULL,
                                       Back TEXT NOT NULL,
                                       TemplateIdx INTEGER NOT NULL DEFAULT 0,
-                                      Notes TEXT NOT NULL DEFAULT ''
+                                      Notes TEXT NOT NULL DEFAULT '',
+                                      FOREIGN KEY (NoteId) REFERENCES Notes(Id) ON DELETE CASCADE
                                   );
                                   CREATE TABLE IF NOT EXISTS CardProgress (
                                       CardId TEXT NOT NULL,

@@ -86,18 +86,18 @@ public sealed class ImportCommitter
             .Distinct()
             .ToArray();
 
-        var cardsRemainingAfterImport = collection.Decks
+        // A note of a replaced deck goes when the import drops it, even when it has no cards
+        // left that would lead to it; deleting it takes its remaining cards along.
+        var notesRemainingAfterImport = collection.Decks
             .Where(deck => !replacedDeckIds.Contains(deck.Id))
-            .SelectMany(deck => deck.Cards)
-            .Select(card => card.NoteId)
+            .SelectMany(deck => deck.NoteIds)
+            .Concat(result.Notes.Select(note => note.Id))
             .Concat(result.Cards.Select(card => card.NoteId))
             .ToHashSet();
         Guid[] notesToDelete = collection.Decks
             .Where(deck => replacedDeckIds.Contains(deck.Id))
-            .SelectMany(deck => deck.Cards)
-            .Where(card => cardsToDelete.Contains(card.Id))
-            .Select(card => card.NoteId)
-            .Where(noteId => !cardsRemainingAfterImport.Contains(noteId))
+            .SelectMany(deck => deck.NoteIds)
+            .Where(noteId => !notesRemainingAfterImport.Contains(noteId))
             .Distinct()
             .ToArray();
 
