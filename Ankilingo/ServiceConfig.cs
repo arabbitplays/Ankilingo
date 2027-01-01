@@ -192,11 +192,7 @@ public static class ServiceConfig
         services.AddScoped<AnkiImportLoader>();
         services.AddScoped<AnkiImportMapper>();
         services.AddScoped<ImportCommitter>();
-        services.AddScoped<AnkiImporter>(provider => new AnkiImporter(
-            provider.GetRequiredService<AnkiImportLoader>(),
-            provider.GetRequiredService<AnkiImportMapper>(),
-            provider.GetRequiredService<ImportCommitter>(),
-            provider.GetRequiredService<AnkiIdMapper>()));
+        services.AddScoped<AnkiImporter>();
         services.AddTransient<MainViewModel>();
     }
 

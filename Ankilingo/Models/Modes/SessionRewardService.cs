@@ -16,12 +16,12 @@ public sealed class SessionRewardService
     public const long HardModeSessionCompletionXp = 70;
 
     private readonly AccountService _accountService;
-    private readonly EventMessageQueue? _events;
+    private readonly EventMessageQueue _events;
 
-    public SessionRewardService(AccountService accountService, EventMessageQueue? events = null)
+    public SessionRewardService(AccountService accountService, EventMessageQueue events)
     {
         _accountService = accountService ?? throw new ArgumentNullException(nameof(accountService));
-        _events = events;
+        _events = events ?? throw new ArgumentNullException(nameof(events));
     }
 
     /// <summary>Awards the standard session completion reward, or zero if no account exists.</summary>
@@ -66,7 +66,7 @@ public sealed class SessionRewardService
         int bonusHours = (int)doubleXpBonus.TotalHours;
 
         _accountService.AddSessionReward(account, coins, xpGranted, doubleXpBonus);
-        _events?.Publish(new XpGained(coins, xpGranted, previousXp, account.Xp, baseXp, isDoubleXp, bonusHours));
+        _events.Publish(new XpGained(coins, xpGranted, previousXp, account.Xp, baseXp, isDoubleXp, bonusHours));
         return coins;
     }
 }

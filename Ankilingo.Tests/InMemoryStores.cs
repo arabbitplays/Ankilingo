@@ -9,7 +9,6 @@ using Ankilingo.Models.Helpers;
 using Ankilingo.Models.Highscores;
 using Ankilingo.Models.Notes;
 using Ankilingo.Models.Quests;
-using Ankilingo.Models.Scheduling;
 
 namespace Ankilingo.Tests;
 
@@ -175,10 +174,5 @@ internal sealed class InMemoryStores : ICardStore, INoteStore, IDeckStore, IAnki
     void IHighscoreStore.Upsert(Guid accountId, Guid collectionId, string gameId, int highscore) =>
         Highscores[(accountId, collectionId, gameId)] = highscore;
 
-    public AnkiImporter CreateImporter() => new(
-        new ProgressService(),
-        new AnkiIdMapper(this),
-        this,
-        this,
-        this);
+    public AnkiImporter CreateImporter() => TestServiceConfig.CreateImporter(this);
 }

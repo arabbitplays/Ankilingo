@@ -1,7 +1,6 @@
 using System.Linq;
 using Ankilingo.Models.Accounts;
 using Ankilingo.Models.Cards;
-using Ankilingo.Models.Collections;
 using Ankilingo.Models.Decks;
 using Ankilingo.Models.Modes.Standard;
 using Ankilingo.Models.Scheduling;
@@ -44,7 +43,7 @@ public class AccountAndRewardTests
     {
         var stores = new InMemoryStores();
         var clock = new FixedLocalTimeProvider(Now);
-        var collectionService = new CollectionService(stores, stores);
+        var collectionService = TestServiceConfig.CreateCollectionService(stores);
         var progressService = new ProgressService(clock);
         var cardService = new CardService(clock, stores);
         var card = new Card(

@@ -1,7 +1,6 @@
 using System.Buffers.Binary;
 using System.Linq;
 using Ankilingo.Models.Cards;
-using Ankilingo.Models.Collections;
 using Ankilingo.Models.Decks;
 using Ankilingo.Models.Modes.Matching;
 using Ankilingo.Models.Scheduling;
@@ -43,7 +42,7 @@ public class CelebrationTests
     {
         var clock = new TestTimeProvider(Now);
         var stores = new InMemoryStores();
-        var collectionService = new CollectionService(stores, stores);
+        var collectionService = TestServiceConfig.CreateCollectionService(stores);
         var progressService = new ProgressService(clock);
         var cardService = new CardService(clock, stores);
 
@@ -79,7 +78,7 @@ public class CelebrationTests
     {
         var clock = new TestTimeProvider(Now);
         var stores = new InMemoryStores();
-        var collectionService = new CollectionService(stores, stores);
+        var collectionService = TestServiceConfig.CreateCollectionService(stores);
         var progressService = new ProgressService(clock);
         var cardService = new CardService(clock, stores);
 
@@ -113,7 +112,7 @@ public class CelebrationTests
     {
         var clock = new TestTimeProvider(Now);
         var stores = new InMemoryStores();
-        var collectionService = new CollectionService(stores, stores);
+        var collectionService = TestServiceConfig.CreateCollectionService(stores);
         var progressService = new ProgressService(clock);
         var cardService = new CardService(clock, stores);
 

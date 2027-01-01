@@ -1,8 +1,6 @@
 using System;
 using System.Text.RegularExpressions;
-using Ankilingo.Models.Cards;
 using Ankilingo.Models.Collections;
-using Ankilingo.Models.Decks;
 using Ankilingo.Models.Events;
 using Ankilingo.Models.Notes;
 using Ankilingo.Models.Scheduling;
@@ -17,7 +15,7 @@ static partial class ClozeParser
     public static string StripCloze(string input) => ClozeRegex().Replace(input, "$1");
 }
 
-// Compatibility facade. Loading, mapping, and committing live in separate services.
+/// <summary>Facade over the import pipeline: loading, mapping and committing live in separate services.</summary>
 public sealed class AnkiImporter
 {
     private readonly AnkiImportLoader _loader;
@@ -27,18 +25,10 @@ public sealed class AnkiImporter
 
     public AnkiImporter(AnkiImportLoader loader, AnkiImportMapper mapper, ImportCommitter committer, AnkiIdMapper idMapper)
     {
-        _loader = loader;
-        _mapper = mapper;
-        _committer = committer;
-        _idMapper = idMapper;
-    }
-
-    public AnkiImporter(ProgressService progressService, AnkiIdMapper idMapper,
-        IDeckStore deckStore, INoteStore noteStore, ICardStore cardStore,
-        EventMessageQueue? eventQueue = null)
-        : this(new AnkiImportLoader(), new AnkiImportMapper(progressService, idMapper),
-            new ImportCommitter(idMapper, deckStore, noteStore, cardStore, eventQueue), idMapper)
-    {
+        _loader = loader ?? throw new ArgumentNullException(nameof(loader));
+        _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
+        _committer = committer ?? throw new ArgumentNullException(nameof(committer));
+        _idMapper = idMapper ?? throw new ArgumentNullException(nameof(idMapper));
     }
 
     public AnkiImportData Import(string path)

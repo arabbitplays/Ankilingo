@@ -31,13 +31,14 @@ public class HardModeService : ISessionSynchronizer
         Random random,
         EventMessageQueue eventQueue,
         SessionRewardService sessionRewardService,
-        SessionRegistry? sessionRegistry = null)
+        SessionRegistry sessionRegistry)
     {
+        ArgumentNullException.ThrowIfNull(sessionRegistry);
         _collectionService = collectionService ?? throw new ArgumentNullException(nameof(collectionService));
         _random = random ?? throw new ArgumentNullException(nameof(random));
         _eventQueue = eventQueue ?? throw new ArgumentNullException(nameof(eventQueue));
         _sessionRewardService = sessionRewardService ?? throw new ArgumentNullException(nameof(sessionRewardService));
-        sessionRegistry?.Register(this);
+        sessionRegistry.Register(this);
     }
 
     /// <summary>

@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using Ankilingo.Models.Cards;
 using Ankilingo.Models.Scheduling;
 using Microsoft.Data.Sqlite;
 

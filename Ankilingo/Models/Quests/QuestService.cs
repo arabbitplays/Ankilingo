@@ -21,12 +21,12 @@ public sealed class QuestService
     public QuestService(
         QuestRepository repository,
         IQuestStore questStore,
-        TimeProvider? timeProvider = null,
-        EventMessageQueue? eventMessageQueue = null)
+        TimeProvider timeProvider,
+        EventMessageQueue eventMessageQueue)
     {
         _repository = repository ?? throw new ArgumentNullException(nameof(repository));
         _questStore = questStore ?? throw new ArgumentNullException(nameof(questStore));
-        _timeProvider = timeProvider ?? TimeProvider.System;
+        _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
         EventHandler = new QuestEventHandler(
             eventMessageQueue,
             GetCurrentInstances,

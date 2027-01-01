@@ -22,6 +22,36 @@ namespace Ankilingo.Tests;
 /// <summary>Builds the production application graph with isolated deterministic test dependencies.</summary>
 internal static class TestServiceConfig
 {
+    public static CollectionService CreateCollectionService(
+        InMemoryStores stores,
+        EventMessageQueue? eventQueue = null) =>
+        new(stores, stores, stores, stores, eventQueue ?? new EventMessageQueue());
+
+    public static NoteService CreateNoteService(InMemoryStores stores, EventMessageQueue? eventQueue = null)
+    {
+        eventQueue ??= new EventMessageQueue();
+        return new NoteService(stores, stores, stores, eventQueue, CreateCollectionService(stores, eventQueue));
+    }
+
+    public static DeckService CreateDeckService(InMemoryStores stores, EventMessageQueue? eventQueue = null)
+    {
+        eventQueue ??= new EventMessageQueue();
+        return new DeckService(stores, stores, stores, eventQueue, CreateCollectionService(stores, eventQueue));
+    }
+
+    public static AnkiImporter CreateImporter(
+        InMemoryStores stores,
+        AnkiIdMapper? idMapper = null,
+        EventMessageQueue? eventQueue = null)
+    {
+        idMapper ??= new AnkiIdMapper(stores);
+        return new AnkiImporter(
+            new AnkiImportLoader(),
+            new AnkiImportMapper(new ProgressService(), idMapper),
+            new ImportCommitter(idMapper, stores, stores, stores, eventQueue ?? new EventMessageQueue()),
+            idMapper);
+    }
+
     public static StandardModeService CreateSessionService(
         CollectionService collectionService,
         ProgressService progressService,
@@ -31,15 +61,19 @@ internal static class TestServiceConfig
         ProgramOptions? options = null,
         EventMessageQueue? eventQueue = null,
         SessionRegistry? sessionRegistry = null,
-        AccountService? accountService = null) => new(
-        collectionService,
-        progressService,
-        cardService,
-        timeProvider,
-        eventQueue ?? new EventMessageQueue(),
-        new SessionRewardService(accountService ?? TestAccounts.Register(stores, clock: timeProvider)),
-        options,
-        sessionRegistry);
+        AccountService? accountService = null)
+    {
+        eventQueue ??= new EventMessageQueue();
+        return new StandardModeService(
+            collectionService,
+            progressService,
+            cardService,
+            timeProvider,
+            eventQueue,
+            new SessionRewardService(accountService ?? TestAccounts.Register(stores, clock: timeProvider), eventQueue),
+            options ?? new ProgramOptions(),
+            sessionRegistry ?? new SessionRegistry());
+    }
 
     public static MatchingService CreateMatchingService(
         CollectionService collectionService,
@@ -48,33 +82,42 @@ internal static class TestServiceConfig
         InMemoryStores stores,
         EventMessageQueue? eventQueue = null,
         SessionRegistry? sessionRegistry = null,
-        AccountService? accountService = null) => new(
-        collectionService,
-        timeProvider,
-        random,
-        eventQueue ?? new EventMessageQueue(),
-        new SessionRewardService(accountService ?? TestAccounts.Register(stores, clock: timeProvider)),
-        highscoreService: null,
-        sessionRegistry);
+        AccountService? accountService = null)
+    {
+        eventQueue ??= new EventMessageQueue();
+        accountService ??= TestAccounts.Register(stores, clock: timeProvider);
+        return new MatchingService(
+            collectionService,
+            timeProvider,
+            random,
+            eventQueue,
+            new SessionRewardService(accountService, eventQueue),
+            new HighscoreService(stores, accountService, collectionService),
+            sessionRegistry ?? new SessionRegistry());
+    }
 
     public static HardModeService CreateHardModeService(
         CollectionService collectionService,
         Random random,
         InMemoryStores stores,
         EventMessageQueue? eventQueue = null,
-        SessionRegistry? sessionRegistry = null) => new(
-        collectionService,
-        random,
-        eventQueue ?? new EventMessageQueue(),
-        new SessionRewardService(TestAccounts.Register(stores)),
-        sessionRegistry);
+        SessionRegistry? sessionRegistry = null)
+    {
+        eventQueue ??= new EventMessageQueue();
+        return new HardModeService(
+            collectionService,
+            random,
+            eventQueue,
+            new SessionRewardService(TestAccounts.Register(stores), eventQueue),
+            sessionRegistry ?? new SessionRegistry());
+    }
 
     public static (EventMessageQueue Queue, SessionRegistry Registry, SessionUpdater Updater) CreateEventPipeline(
         InMemoryStores stores)
     {
         var queue = new EventMessageQueue();
         var registry = new SessionRegistry();
-        var collectionService = new CollectionService(stores, stores, queue);
+        var collectionService = CreateCollectionService(stores, queue);
         return (queue, registry, new SessionUpdater(queue, registry, collectionService));
     }
 

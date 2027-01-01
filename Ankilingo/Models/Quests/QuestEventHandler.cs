@@ -14,14 +14,15 @@ public sealed class QuestEventHandler
     private readonly Action _onProgressChanged;
 
     public QuestEventHandler(
-        EventMessageQueue? eventMessageQueue,
+        EventMessageQueue eventMessageQueue,
         Func<IReadOnlyList<QuestInstance>> getCurrentInstances,
         Action? onProgressChanged = null)
     {
+        ArgumentNullException.ThrowIfNull(eventMessageQueue);
         _getCurrentInstances = getCurrentInstances
             ?? throw new ArgumentNullException(nameof(getCurrentInstances));
         _onProgressChanged = onProgressChanged ?? (() => { });
-        eventMessageQueue?.Subscribe(HandleEvent);
+        eventMessageQueue.Subscribe(HandleEvent);
     }
 
     public void HandleEvent(EventMessage message)

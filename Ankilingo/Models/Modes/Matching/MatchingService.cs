@@ -26,7 +26,7 @@ public class MatchingService : ISessionSynchronizer
     private readonly HashSet<MatchingRunner> _activeRunners = new();
     private readonly CollectionService _collectionService;
     private readonly EventMessageQueue _eventQueue;
-    private readonly HighscoreService? _highscoreService;
+    private readonly HighscoreService _highscoreService;
     private readonly Random _random;
     private readonly SessionRewardService _sessionRewardService;
     private readonly TimeProvider _timeProvider;
@@ -37,16 +37,17 @@ public class MatchingService : ISessionSynchronizer
         Random random,
         EventMessageQueue eventQueue,
         SessionRewardService sessionRewardService,
-        HighscoreService? highscoreService = null,
-        SessionRegistry? sessionRegistry = null)
+        HighscoreService highscoreService,
+        SessionRegistry sessionRegistry)
     {
+        ArgumentNullException.ThrowIfNull(sessionRegistry);
         _collectionService = collectionService ?? throw new ArgumentNullException(nameof(collectionService));
         _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
         _random = random ?? throw new ArgumentNullException(nameof(random));
         _eventQueue = eventQueue ?? throw new ArgumentNullException(nameof(eventQueue));
         _sessionRewardService = sessionRewardService ?? throw new ArgumentNullException(nameof(sessionRewardService));
-        _highscoreService = highscoreService;
-        sessionRegistry?.Register(this);
+        _highscoreService = highscoreService ?? throw new ArgumentNullException(nameof(highscoreService));
+        sessionRegistry.Register(this);
     }
 
     /// <summary>
@@ -64,13 +65,13 @@ public class MatchingService : ISessionSynchronizer
 
         Logger.Info("Matching session started with {0} pairs.", session.TotalPairs);
         Guid collectionId = _collectionService.CurrentCollectionId;
-        int highscore = _highscoreService?.GetHighscore(collectionId, HighscoreService.MatchingGameId) ?? 0;
+        int highscore = _highscoreService.GetHighscore(collectionId, HighscoreService.MatchingGameId);
         var runner = new MatchingRunner(
             session,
             _eventQueue,
             (matchedPairs, longestStreak) => _sessionRewardService.AwardMatchingPairs(matchedPairs, longestStreak),
             highscore,
-            score => _highscoreService?.RecordHighscore(collectionId, HighscoreService.MatchingGameId, score));
+            score => _highscoreService.RecordHighscore(collectionId, HighscoreService.MatchingGameId, score));
         _activeRunners.Add(runner);
         return runner;
     }

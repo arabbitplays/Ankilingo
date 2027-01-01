@@ -1,5 +1,4 @@
 using System;
-using Ankilingo.Models.Decks;
 using Ankilingo.Models.Events.Messages;
 using NLog;
 

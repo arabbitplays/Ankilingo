@@ -303,7 +303,7 @@ public class AnkiImporterTests
     {
         var stores = new InMemoryStores();
         var mapper = new AnkiIdMapper(stores);
-        var importer = new AnkiImporter(new ProgressService(), mapper, stores, stores, stores);
+        var importer = TestServiceConfig.CreateImporter(stores, mapper);
 
         mapper.Add("anki-1", Guid.NewGuid());
         Assert.That(stores.AnkiIds, Is.Empty);

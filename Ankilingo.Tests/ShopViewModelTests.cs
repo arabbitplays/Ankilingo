@@ -2,7 +2,6 @@ using System.IO;
 using System.Linq;
 using System.Windows.Input;
 using Ankilingo.Models.Accounts;
-using Ankilingo.Models.Collections;
 using Ankilingo.Models.Helpers;
 using Ankilingo.Models.Helpers.Dtos;
 using Ankilingo.Models.Helpers.Sprites;
@@ -135,7 +134,7 @@ public class ShopViewModelTests
         var stores = new InMemoryStores();
         var accountService = TestAccounts.Register(stores, "Alice");
         var main = new MainViewModel(
-            new CollectionService(stores, stores),
+            TestServiceConfig.CreateCollectionService(stores),
             new ProgressService(),
             null,
             null,
@@ -171,7 +170,7 @@ public class ShopViewModelTests
         HelperService helperService = CreateHelperService(stores, accountService);
 
         var main = new MainViewModel(
-            new CollectionService(stores, stores),
+            TestServiceConfig.CreateCollectionService(stores),
             new ProgressService(),
             null,
             null,

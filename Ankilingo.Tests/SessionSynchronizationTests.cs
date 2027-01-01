@@ -45,7 +45,7 @@ public class SessionSynchronizationTests
         var deck = Deck.Create("Unlocked");
         deck.Unlock();
         stores.Upsert(deck);
-        var noteService = new NoteService(stores, stores, eventQueue: queue);
+        var noteService = TestServiceConfig.CreateNoteService(stores, queue);
 
         Note note = noteService.CreateNote(deck, "Front", "Back", NoteType.Simple, "Notes");
         Card card = note.Cards[0];
@@ -77,7 +77,7 @@ public class SessionSynchronizationTests
         var queue = new EventMessageQueue();
         var events = new List<EventMessage>();
         queue.Subscribe(events.Add, typeof(DeckCreated), typeof(DeckRenamed), typeof(DeckDeleted));
-        var deckService = new DeckService(stores, stores, stores, queue);
+        var deckService = TestServiceConfig.CreateDeckService(stores, queue);
 
         Deck parent = deckService.CreateDeck("Parent");
         Deck child = deckService.CreateDeck("Parent" + DeckHierarchy.Separator + "Child");
@@ -130,7 +130,7 @@ public class SessionSynchronizationTests
 
         Deck deck = Deck.Create("Locked");
         stores.Upsert(deck);
-        var service = new CollectionService(stores, stores, queue);
+        var service = TestServiceConfig.CreateCollectionService(stores, queue);
         Collection collection = service.LoadCollection();
 
         service.UnlockNextDeck(collection);
@@ -278,14 +278,14 @@ public class SessionSynchronizationTests
         var clock = new TestTimeProvider(Now);
         var stores = new InMemoryStores();
         var pipeline = TestServiceConfig.CreateEventPipeline(stores);
-        var collectionService = new CollectionService(stores, stores, pipeline.Queue);
+        var collectionService = TestServiceConfig.CreateCollectionService(stores, pipeline.Queue);
         var progressService = new ProgressService(clock);
         var cardService = new CardService(clock, stores);
-        var noteService = new NoteService(stores, stores, eventQueue: pipeline.Queue);
+        var noteService = TestServiceConfig.CreateNoteService(stores, pipeline.Queue);
         var standardService = TestServiceConfig.CreateSessionService(
             collectionService, progressService, cardService, clock, stores,
             eventQueue: pipeline.Queue, sessionRegistry: pipeline.Registry);
-        var deckService = new DeckService(stores, stores, stores, pipeline.Queue);
+        var deckService = TestServiceConfig.CreateDeckService(stores, pipeline.Queue);
 
         Note firstNote = new(Guid.NewGuid(), "First", "Back", notes: "Notes");
         Note secondNote = new(Guid.NewGuid(), "Second", "Back", notes: "Notes");
@@ -324,10 +324,10 @@ public class SessionSynchronizationTests
         var clock = new TestTimeProvider(Now);
         var stores = new InMemoryStores();
         var pipeline = TestServiceConfig.CreateEventPipeline(stores);
-        var collectionService = new CollectionService(stores, stores, pipeline.Queue);
+        var collectionService = TestServiceConfig.CreateCollectionService(stores, pipeline.Queue);
         var progressService = new ProgressService(clock);
         var cardService = new CardService(clock, stores);
-        var noteService = new NoteService(stores, stores, eventQueue: pipeline.Queue);
+        var noteService = TestServiceConfig.CreateNoteService(stores, pipeline.Queue);
         var standardService = TestServiceConfig.CreateSessionService(
             collectionService, progressService, cardService, clock, stores,
             eventQueue: pipeline.Queue, sessionRegistry: pipeline.Registry);
@@ -359,10 +359,10 @@ public class SessionSynchronizationTests
         var clock = new TestTimeProvider(Now);
         var stores = new InMemoryStores();
         var pipeline = TestServiceConfig.CreateEventPipeline(stores);
-        var collectionService = new CollectionService(stores, stores, pipeline.Queue);
+        var collectionService = TestServiceConfig.CreateCollectionService(stores, pipeline.Queue);
         var progressService = new ProgressService(clock);
         var cardService = new CardService(clock, stores);
-        var noteService = new NoteService(stores, stores, eventQueue: pipeline.Queue);
+        var noteService = TestServiceConfig.CreateNoteService(stores, pipeline.Queue);
         var standardService = TestServiceConfig.CreateSessionService(
             collectionService, progressService, cardService, clock, stores,
             eventQueue: pipeline.Queue, sessionRegistry: pipeline.Registry);
@@ -392,10 +392,10 @@ public class SessionSynchronizationTests
         var clock = new TestTimeProvider(Now);
         var stores = new InMemoryStores();
         var pipeline = TestServiceConfig.CreateEventPipeline(stores);
-        var collectionService = new CollectionService(stores, stores, pipeline.Queue);
+        var collectionService = TestServiceConfig.CreateCollectionService(stores, pipeline.Queue);
         var progressService = new ProgressService(clock);
         var cardService = new CardService(clock, stores);
-        var noteService = new NoteService(stores, stores, eventQueue: pipeline.Queue);
+        var noteService = TestServiceConfig.CreateNoteService(stores, pipeline.Queue);
         var standardService = TestServiceConfig.CreateSessionService(
             collectionService, progressService, cardService, clock, stores,
             eventQueue: pipeline.Queue, sessionRegistry: pipeline.Registry);
@@ -423,10 +423,10 @@ public class SessionSynchronizationTests
         var clock = new TestTimeProvider(Now);
         var stores = new InMemoryStores();
         var pipeline = TestServiceConfig.CreateEventPipeline(stores);
-        var collectionService = new CollectionService(stores, stores, pipeline.Queue);
+        var collectionService = TestServiceConfig.CreateCollectionService(stores, pipeline.Queue);
         var progressService = new ProgressService(clock);
         var cardService = new CardService(clock, stores);
-        var noteService = new NoteService(stores, stores, eventQueue: pipeline.Queue);
+        var noteService = TestServiceConfig.CreateNoteService(stores, pipeline.Queue);
         var standardService = TestServiceConfig.CreateSessionService(
             collectionService, progressService, cardService, clock, stores,
             eventQueue: pipeline.Queue, sessionRegistry: pipeline.Registry);
@@ -457,8 +457,8 @@ public class SessionSynchronizationTests
     {
         var stores = new InMemoryStores();
         var pipeline = TestServiceConfig.CreateEventPipeline(stores);
-        var collectionService = new CollectionService(stores, stores, pipeline.Queue);
-        var noteService = new NoteService(stores, stores, eventQueue: pipeline.Queue);
+        var collectionService = TestServiceConfig.CreateCollectionService(stores, pipeline.Queue);
+        var noteService = TestServiceConfig.CreateNoteService(stores, pipeline.Queue);
         var hardService = TestServiceConfig.CreateHardModeService(
             collectionService, new Random(1), stores,
             pipeline.Queue, pipeline.Registry);
@@ -497,8 +497,8 @@ public class SessionSynchronizationTests
         var clock = new TestTimeProvider(Now);
         var stores = new InMemoryStores();
         var pipeline = TestServiceConfig.CreateEventPipeline(stores);
-        var collectionService = new CollectionService(stores, stores, pipeline.Queue);
-        var noteService = new NoteService(stores, stores, eventQueue: pipeline.Queue);
+        var collectionService = TestServiceConfig.CreateCollectionService(stores, pipeline.Queue);
+        var noteService = TestServiceConfig.CreateNoteService(stores, pipeline.Queue);
         var matchingService = TestServiceConfig.CreateMatchingService(
             collectionService, clock, new Random(1), stores,
             pipeline.Queue, pipeline.Registry);
@@ -592,10 +592,10 @@ public class SessionSynchronizationTests
         var clock = new TestTimeProvider(Now);
         var stores = new InMemoryStores();
         var pipeline = TestServiceConfig.CreateEventPipeline(stores);
-        var collectionService = new CollectionService(stores, stores, pipeline.Queue);
+        var collectionService = TestServiceConfig.CreateCollectionService(stores, pipeline.Queue);
         var progressService = new ProgressService(clock);
         var cardService = new CardService(clock, stores);
-        var noteService = new NoteService(stores, stores, eventQueue: pipeline.Queue);
+        var noteService = TestServiceConfig.CreateNoteService(stores, pipeline.Queue);
 
         Note note = new(Guid.NewGuid(), "Only front", "Only back");
         stores.Notes[note.Id] = note;
@@ -642,7 +642,7 @@ public class SessionSynchronizationTests
     {
         var stores = new InMemoryStores();
         var pipeline = TestServiceConfig.CreateEventPipeline(stores);
-        var noteService = new NoteService(stores, stores, eventQueue: pipeline.Queue);
+        var noteService = TestServiceConfig.CreateNoteService(stores, pipeline.Queue);
         var note = new Note(Guid.NewGuid(), "Front", "Back");
         stores.Notes[note.Id] = note;
         Card card = new(
@@ -691,10 +691,10 @@ public class SessionSynchronizationTests
         var clock = new TestTimeProvider(Now);
         var stores = new InMemoryStores();
         var pipeline = TestServiceConfig.CreateEventPipeline(stores);
-        var collectionService = new CollectionService(stores, stores, pipeline.Queue);
+        var collectionService = TestServiceConfig.CreateCollectionService(stores, pipeline.Queue);
         var progressService = new ProgressService(clock);
         var cardService = new CardService(clock, stores);
-        var noteService = new NoteService(stores, stores, eventQueue: pipeline.Queue);
+        var noteService = TestServiceConfig.CreateNoteService(stores, pipeline.Queue);
         var standardService = TestServiceConfig.CreateSessionService(
             collectionService, progressService, cardService, clock, stores,
             eventQueue: pipeline.Queue, sessionRegistry: pipeline.Registry);
@@ -742,11 +742,11 @@ public class SessionSynchronizationTests
         var clock = new TestTimeProvider(Now);
         var stores = new InMemoryStores();
         var pipeline = TestServiceConfig.CreateEventPipeline(stores);
-        var collectionService = new CollectionService(stores, stores, pipeline.Queue);
+        var collectionService = TestServiceConfig.CreateCollectionService(stores, pipeline.Queue);
         var progressService = new ProgressService(clock);
         var cardService = new CardService(clock, stores);
-        var noteService = new NoteService(stores, stores, eventQueue: pipeline.Queue);
-        var deckService = new DeckService(stores, stores, stores, pipeline.Queue);
+        var noteService = TestServiceConfig.CreateNoteService(stores, pipeline.Queue);
+        var deckService = TestServiceConfig.CreateDeckService(stores, pipeline.Queue);
 
         Note firstNote = new(Guid.NewGuid(), "First", "Back");
         Note secondNote = new(Guid.NewGuid(), "Second", "Back");
@@ -797,11 +797,11 @@ public class SessionSynchronizationTests
         var clock = new TestTimeProvider(Now);
         var stores = new InMemoryStores();
         var pipeline = TestServiceConfig.CreateEventPipeline(stores);
-        var collectionService = new CollectionService(stores, stores, pipeline.Queue);
+        var collectionService = TestServiceConfig.CreateCollectionService(stores, pipeline.Queue);
         var progressService = new ProgressService(clock);
         var cardService = new CardService(clock, stores);
-        var noteService = new NoteService(stores, stores, eventQueue: pipeline.Queue);
-        var deckService = new DeckService(stores, stores, stores, pipeline.Queue);
+        var noteService = TestServiceConfig.CreateNoteService(stores, pipeline.Queue);
+        var deckService = TestServiceConfig.CreateDeckService(stores, pipeline.Queue);
 
         Note firstNote = new(Guid.NewGuid(), "First", "Back");
         Note secondNote = new(Guid.NewGuid(), "Second", "Back");
@@ -856,11 +856,11 @@ public class SessionSynchronizationTests
         var clock = new TestTimeProvider(Now);
         var stores = new InMemoryStores();
         var pipeline = TestServiceConfig.CreateEventPipeline(stores);
-        var collectionService = new CollectionService(stores, stores, pipeline.Queue);
+        var collectionService = TestServiceConfig.CreateCollectionService(stores, pipeline.Queue);
         var progressService = new ProgressService(clock);
         var cardService = new CardService(clock, stores);
-        var noteService = new NoteService(stores, stores, eventQueue: pipeline.Queue);
-        var deckService = new DeckService(stores, stores, stores, pipeline.Queue);
+        var noteService = TestServiceConfig.CreateNoteService(stores, pipeline.Queue);
+        var deckService = TestServiceConfig.CreateDeckService(stores, pipeline.Queue);
 
         var deletedDeckCards = new List<Card>();
         var keptDeckCards = new List<Card>();
@@ -927,10 +927,10 @@ public class SessionSynchronizationTests
         var clock = new TestTimeProvider(Now);
         var stores = new InMemoryStores();
         var pipeline = TestServiceConfig.CreateEventPipeline(stores);
-        var collectionService = new CollectionService(stores, stores, pipeline.Queue);
+        var collectionService = TestServiceConfig.CreateCollectionService(stores, pipeline.Queue);
         var progressService = new ProgressService(clock);
         var cardService = new CardService(clock, stores);
-        var noteService = new NoteService(stores, stores, eventQueue: pipeline.Queue);
+        var noteService = TestServiceConfig.CreateNoteService(stores, pipeline.Queue);
 
         Note victimStandardNote = new(Guid.NewGuid(), "Victim standard front", "Victim standard back");
         Note updatedMatchNote = new(Guid.NewGuid(), "Old match front", "Old match back");
@@ -1022,10 +1022,10 @@ public class SessionSynchronizationTests
         var clock = new TestTimeProvider(Now);
         var stores = new InMemoryStores();
         var pipeline = TestServiceConfig.CreateEventPipeline(stores);
-        var collectionService = new CollectionService(stores, stores, pipeline.Queue);
+        var collectionService = TestServiceConfig.CreateCollectionService(stores, pipeline.Queue);
         var progressService = new ProgressService(clock);
         var cardService = new CardService(clock, stores);
-        var noteService = new NoteService(stores, stores, eventQueue: pipeline.Queue);
+        var noteService = TestServiceConfig.CreateNoteService(stores, pipeline.Queue);
 
         Note note = new(Guid.NewGuid(), "Front", "Back");
         stores.Notes[note.Id] = note;

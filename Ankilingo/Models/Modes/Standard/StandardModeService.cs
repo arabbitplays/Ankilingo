@@ -37,17 +37,18 @@ public class StandardModeService : ISessionSynchronizer
         TimeProvider timeProvider,
         EventMessageQueue eventQueue,
         SessionRewardService sessionRewardService,
-        ProgramOptions? options = null,
-        SessionRegistry? sessionRegistry = null)
+        ProgramOptions options,
+        SessionRegistry sessionRegistry)
     {
-        _options = options ?? new ProgramOptions();
+        ArgumentNullException.ThrowIfNull(sessionRegistry);
+        _options = options ?? throw new ArgumentNullException(nameof(options));
         _progressService = progressService ?? throw new ArgumentNullException(nameof(progressService));
         _cardService = cardService ?? throw new ArgumentNullException(nameof(cardService));
         _collectionService = collectionService ?? throw new ArgumentNullException(nameof(collectionService));
         _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
         _eventQueue = eventQueue ?? throw new ArgumentNullException(nameof(eventQueue));
         _sessionRewardService = sessionRewardService ?? throw new ArgumentNullException(nameof(sessionRewardService));
-        sessionRegistry?.Register(this);
+        sessionRegistry.Register(this);
     }
 
     public bool IsCurrentSessionFinished()

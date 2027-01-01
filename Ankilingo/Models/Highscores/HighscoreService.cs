@@ -11,24 +11,19 @@ public sealed class HighscoreService
 
     private readonly IHighscoreStore _highscoreStore;
     private readonly AccountService _accountService;
-    private readonly CollectionService? _collectionService;
-
-    public HighscoreService(IHighscoreStore highscoreStore, AccountService accountService)
-        : this(highscoreStore, accountService, collectionService: null)
-    {
-    }
+    private readonly CollectionService _collectionService;
 
     public HighscoreService(
         IHighscoreStore highscoreStore,
         AccountService accountService,
-        CollectionService? collectionService)
+        CollectionService collectionService)
     {
         _highscoreStore = highscoreStore ?? throw new ArgumentNullException(nameof(highscoreStore));
         _accountService = accountService ?? throw new ArgumentNullException(nameof(accountService));
-        _collectionService = collectionService;
+        _collectionService = collectionService ?? throw new ArgumentNullException(nameof(collectionService));
     }
 
-    private Guid CurrentCollectionId => _collectionService?.CurrentCollectionId ?? Collection.DefaultId;
+    private Guid CurrentCollectionId => _collectionService.CurrentCollectionId;
 
     public int GetHighscore(string gameId) => GetHighscore(CurrentCollectionId, gameId);
 

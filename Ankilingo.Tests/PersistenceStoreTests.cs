@@ -5,6 +5,7 @@ using Ankilingo.Models.Accounts;
 using Ankilingo.Models.Cards;
 using Ankilingo.Models.Collections;
 using Ankilingo.Models.Decks;
+using Ankilingo.Models.Events;
 using Ankilingo.Models.Highscores;
 using Ankilingo.Models.Notes;
 using Ankilingo.Models.Quests;
@@ -337,7 +338,7 @@ public class PersistenceStoreTests
         deck.AddNote(note);
         _deckStore.Upsert(deck);
 
-        var service = new CollectionService(_deckStore, _cardStore, _noteStore, _collectionStore);
+        var service = CreateCollectionService();
         var collection = service.LoadCollection();
 
         Assert.That(collection.Decks, Has.Count.EqualTo(1));
@@ -383,7 +384,7 @@ public class PersistenceStoreTests
             Is.EqualTo(new[] { secondDeck.Id }));
         Assert.That(_deckStore.ReadByCollection(first.Id)[0].CollectionId, Is.EqualTo(first.Id));
 
-        CollectionService service = new(_deckStore, _cardStore, _noteStore, _collectionStore);
+        CollectionService service = CreateCollectionService();
         service.CreateCollection("Third");
         Collection loadedFirst = service.LoadCollection(first.Id);
         Assert.That(loadedFirst.Id, Is.EqualTo(first.Id));
@@ -422,7 +423,7 @@ public class PersistenceStoreTests
         _collectionStore.Upsert(first);
         _collectionStore.Upsert(second);
         var accountService = new AccountService(_accountStore, TestAccounts.Context(account.Id));
-        var collectionService = new CollectionService(_deckStore, _cardStore, _noteStore, _collectionStore);
+        var collectionService = CreateCollectionService();
         var service = new HighscoreService(_highscoreStore, accountService, collectionService);
 
         collectionService.SetCurrentCollection(first.Id);
@@ -519,7 +520,8 @@ public class PersistenceStoreTests
         _cardStore.Upsert(first);
         _cardStore.Upsert(second);
 
-        var service = new NoteService(_noteStore, _cardStore);
+        var service = new NoteService(
+            _noteStore, _cardStore, _deckStore, new EventMessageQueue(), CreateCollectionService());
         service.UpdateNote(first, "New front", "New back", "New notes");
 
         Assert.That(_cardStore.ReadAllFromNote(note.Id), Has.Count.EqualTo(2));
@@ -543,7 +545,7 @@ public class PersistenceStoreTests
     public void NoteService_GenerateCards_PassesNotesToCards()
     {
         var stores = new InMemoryStores();
-        var service = new NoteService(stores, stores);
+        var service = TestServiceConfig.CreateNoteService(stores);
         var note = Note.Create("Front", "Back", notes: "Additional note");
 
         service.GenerateCards(note);
@@ -661,7 +663,10 @@ public class PersistenceStoreTests
     }
 
     private ImportCommitter CreateImportCommitter(ICardStore cardStore) =>
-        new(new AnkiIdMapper(_ankiIdStore), _deckStore, _noteStore, cardStore);
+        new(new AnkiIdMapper(_ankiIdStore), _deckStore, _noteStore, cardStore, new EventMessageQueue());
+
+    private CollectionService CreateCollectionService() =>
+        new(_deckStore, _cardStore, _noteStore, _collectionStore, new EventMessageQueue());
 
     private static ImportResult CreateImportResult(
         Guid noteId, Guid cardId, Progress progress, DateTimeOffset dueUtc, int lapses)

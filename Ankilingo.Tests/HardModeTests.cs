@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using Ankilingo.Models.Cards;
-using Ankilingo.Models.Collections;
 using Ankilingo.Models.Decks;
 using Ankilingo.Models.Events;
 using Ankilingo.Models.Events.Messages;
@@ -19,7 +18,7 @@ public class HardModeTests
     public void Service_RandomlySelectsFromHundredMostLapsedUnlockedCards()
     {
         var stores = new InMemoryStores();
-        var collectionService = new CollectionService(stores, stores);
+        var collectionService = TestServiceConfig.CreateCollectionService(stores);
         Deck unlocked = Deck.Create("Unlocked");
         unlocked.Unlock();
         var unlockedCards = new List<Card>();
@@ -56,7 +55,7 @@ public class HardModeTests
     public void Service_ReturnsNullWhenNoUnlockedCardsExist()
     {
         var stores = new InMemoryStores();
-        var collectionService = new CollectionService(stores, stores);
+        var collectionService = TestServiceConfig.CreateCollectionService(stores);
         Deck locked = Deck.Create("Locked");
         Card card = MakeCard("Front", "Back", 5);
         stores.AddCardToDeck(locked, card);
@@ -200,7 +199,7 @@ public class HardModeTests
     {
         var clock = new TestTimeProvider(Now);
         var stores = new InMemoryStores();
-        var collectionService = new CollectionService(stores, stores);
+        var collectionService = TestServiceConfig.CreateCollectionService(stores);
         var progressService = new ProgressService(clock);
         var cardService = new CardService(clock, stores);
         Deck deck = Deck.Create("Unlocked");
@@ -235,7 +234,7 @@ public class HardModeTests
     {
         var clock = new TestTimeProvider(Now);
         var stores = new InMemoryStores();
-        var collectionService = new CollectionService(stores, stores);
+        var collectionService = TestServiceConfig.CreateCollectionService(stores);
         var progressService = new ProgressService(clock);
         var cardService = new CardService(clock, stores);
         Deck deck = Deck.Create("Unlocked");
@@ -276,7 +275,7 @@ public class HardModeTests
     {
         var clock = new TestTimeProvider(Now);
         var stores = new InMemoryStores();
-        var collectionService = new CollectionService(stores, stores);
+        var collectionService = TestServiceConfig.CreateCollectionService(stores);
         var progressService = new ProgressService(clock);
         var cardService = new CardService(clock, stores);
         Deck deck = Deck.Create("Unlocked");

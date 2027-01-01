@@ -72,7 +72,7 @@ public class ExportTests
     public void ExportViewModel_ExportsSelectedDeckNotesOnceAndSkipsOtherDecks()
     {
         var stores = new InMemoryStores();
-        var noteService = new NoteService(stores, stores, stores);
+        var noteService = TestServiceConfig.CreateNoteService(stores);
 
         var selectedDeck = Deck.Create("Languages");
         var otherDeck = Deck.Create("Biology");
@@ -131,7 +131,7 @@ public class ExportTests
     public void ExportViewModel_ExportsHeaderOnly_WhenNoDecksAreSelected()
     {
         var stores = new InMemoryStores();
-        var noteService = new NoteService(stores, stores, stores);
+        var noteService = TestServiceConfig.CreateNoteService(stores);
         var deck = Deck.Create("Languages");
         Note note = Note.Create("Hallo", "Hello");
         note.AddCard(note.GenerateCard(0));
@@ -165,10 +165,10 @@ public class ExportTests
     {
         var stores = new InMemoryStores();
         var viewModel = new MainViewModel(
-            new CollectionService(stores, stores),
+            TestServiceConfig.CreateCollectionService(stores),
             new ProgressService(),
             null,
-            noteService: new NoteService(stores, stores, stores));
+            noteService: TestServiceConfig.CreateNoteService(stores));
 
         ((ICommand)viewModel.OpenExportCommand).Execute(null);
 
@@ -184,10 +184,10 @@ public class ExportTests
     {
         var stores = new InMemoryStores();
         var viewModel = new MainViewModel(
-            new CollectionService(stores, stores),
+            TestServiceConfig.CreateCollectionService(stores),
             new ProgressService(),
             null,
-            noteService: new NoteService(stores, stores, stores));
+            noteService: TestServiceConfig.CreateNoteService(stores));
         string path = Path.Combine(Path.GetTempPath(), $"ankilingo-export-{Guid.NewGuid():N}.csv");
         try
         {

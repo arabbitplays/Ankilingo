@@ -1,6 +1,5 @@
 using System.Linq;
 using Ankilingo.Models.Cards;
-using Ankilingo.Models.Collections;
 using Ankilingo.Models.Decks;
 using Ankilingo.Models.Notes;
 using Ankilingo.Models.Scheduling;
@@ -41,7 +40,7 @@ public class NoteServiceTests
     public void NoteService_GenerateCards_UsesNoteTemplatesForBothDirections()
     {
         var stores = new InMemoryStores();
-        var service = new NoteService(stores, stores);
+        var service = TestServiceConfig.CreateNoteService(stores);
         var note = Note.Create("Front", "Back", NoteType.BothDirections, "Notes");
 
         service.GenerateCards(note);
@@ -70,7 +69,7 @@ public class NoteServiceTests
             "Old back", "Old front", 1, 2, "Old notes");
         stores.Cards[forward.Id] = forward;
         stores.Cards[reverse.Id] = reverse;
-        var service = new NoteService(stores, stores);
+        var service = TestServiceConfig.CreateNoteService(stores);
 
         Note saved = service.UpdateNote(forward, "New front", "New back", "New notes");
 
@@ -118,7 +117,7 @@ public class NoteServiceTests
         deck.AddNote(note);
         deck.AddNote(otherNote);
         stores.Decks[deck.Id] = deck;
-        var service = new NoteService(stores, stores);
+        var service = TestServiceConfig.CreateNoteService(stores);
 
         service.DeleteNote(note.Id);
 
@@ -135,7 +134,7 @@ public class NoteServiceTests
     {
         var stores = new InMemoryStores();
         var deck = Deck.Create("Languages");
-        var service = new NoteService(stores, stores, stores);
+        var service = TestServiceConfig.CreateNoteService(stores);
 
         Note note = service.CreateNote(deck, "Front", "Back", NoteType.BothDirections, "Notes");
 
@@ -154,7 +153,7 @@ public class NoteServiceTests
         var target = Deck.Create("Target");
         stores.EnsureDeck(source);
         stores.EnsureDeck(target);
-        var service = new NoteService(stores, stores, stores);
+        var service = TestServiceConfig.CreateNoteService(stores);
         Note note = service.CreateNote(source, "Front", "Back", NoteType.BothDirections, "Notes");
         source.RemoveNote(note.Id);
         stores.Upsert(source);
@@ -162,7 +161,7 @@ public class NoteServiceTests
         service.MoveNoteToDeck(note.Id, target);
 
         Assert.That(stores.ReadDeckIdsForNote(note.Id), Is.EqualTo(new[] { target.Id }));
-        var reloaded = new CollectionService(stores, stores, stores).LoadCollection();
+        var reloaded = TestServiceConfig.CreateCollectionService(stores).LoadCollection();
         Deck loadedSource = reloaded.Decks.Single(deck => deck.Id == source.Id);
         Deck loadedTarget = reloaded.Decks.Single(deck => deck.Id == target.Id);
         Assert.That(loadedSource.Notes, Is.Empty);

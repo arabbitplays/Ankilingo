@@ -17,7 +17,7 @@ public class DeckViewModelsTests
         var stores = new InMemoryStores();
         Collection collection = CreateCollection(stores, out _, out _);
 
-        var viewModel = new DeckMainViewModel(new CollectionService(stores, stores), _ => { });
+        var viewModel = new DeckMainViewModel(TestServiceConfig.CreateCollectionService(stores), _ => { });
 
         Assert.That(viewModel.Decks, Has.Count.EqualTo(2));
 
@@ -47,7 +47,7 @@ public class DeckViewModelsTests
             stores.Upsert(deck);
         }
 
-        var viewModel = new DeckMainViewModel(new CollectionService(stores, stores), _ => { });
+        var viewModel = new DeckMainViewModel(TestServiceConfig.CreateCollectionService(stores), _ => { });
 
         // Top level is lexicographically sorted and the hierarchical path is grouped
         // under a virtual folder.
@@ -99,7 +99,7 @@ public class DeckViewModelsTests
         collection.AddDeck(deck);
 
         var viewModel = new DeckMainViewModel(
-            new CollectionService(stores, stores),
+            TestServiceConfig.CreateCollectionService(stores),
             _ => { },
             programOptions: new ProgramOptions { Debug = true },
             timeProvider: new FixedTimeProvider(now));
@@ -109,7 +109,7 @@ public class DeckViewModelsTests
         Assert.That(viewModel.Decks[0].UntouchedCount, Is.EqualTo(1));
         Assert.That(viewModel.Decks[0].QueueStatusText, Is.EqualTo("Review: 1 | Untouched: 1"));
 
-        var normalViewModel = new DeckMainViewModel(new CollectionService(stores, stores), _ => { });
+        var normalViewModel = new DeckMainViewModel(TestServiceConfig.CreateCollectionService(stores), _ => { });
         Assert.That(normalViewModel.Decks[0].ShowQueueCounts, Is.False);
     }
 
@@ -135,7 +135,7 @@ public class DeckViewModelsTests
     {
         var stores = new InMemoryStores();
         Collection collection = CreateCollection(stores, out Deck firstDeck, out _);
-        var viewModel = new MainViewModel(new CollectionService(stores, stores), new ProgressService(), stores.CreateImporter());
+        var viewModel = new MainViewModel(TestServiceConfig.CreateCollectionService(stores), new ProgressService(), stores.CreateImporter());
 
         Assert.That(viewModel.CurrentViewModel, Is.TypeOf<DeckMainViewModel>());
 
@@ -157,7 +157,7 @@ public class DeckViewModelsTests
     {
         var stores = new InMemoryStores();
         var importer = stores.CreateImporter();
-        var viewModel = new MainViewModel(new CollectionService(stores, stores), new ProgressService(), importer);
+        var viewModel = new MainViewModel(TestServiceConfig.CreateCollectionService(stores), new ProgressService(), importer);
 
         Assert.That(viewModel.IsImportPopupOpen, Is.False);
 

@@ -3,7 +3,6 @@ using System.IO;
 using System.Linq;
 using System.Windows.Input;
 using Ankilingo.Models.Accounts;
-using Ankilingo.Models.Collections;
 using Ankilingo.Models.Events;
 using Ankilingo.Models.Events.Messages;
 using Ankilingo.Models.Helpers;
@@ -61,7 +60,7 @@ public class AccountViewModelsTests
         var accountService = TestAccounts.ServiceFor(stores, account, clock);
 
         var viewModel = new MainViewModel(
-            new CollectionService(stores, stores),
+            TestServiceConfig.CreateCollectionService(stores),
             new ProgressService(),
             null,
             null,
@@ -204,7 +203,7 @@ public class AccountViewModelsTests
         var questService = new QuestService(CreateQuestRepository(), stores, clock, new EventMessageQueue());
         HelperService helperService = CreateHelperService(new GlobalHelperState(), accountService, stores);
         var main = new MainViewModel(
-            new CollectionService(stores, stores),
+            TestServiceConfig.CreateCollectionService(stores),
             new ProgressService(),
             null,
             null,

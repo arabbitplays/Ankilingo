@@ -24,20 +24,20 @@ public sealed class ImportCommitter
     private readonly IDeckStore _deckStore;
     private readonly INoteStore _noteStore;
     private readonly ICardStore _cardStore;
-    private readonly EventMessageQueue? _eventQueue;
+    private readonly EventMessageQueue _eventQueue;
 
     public ImportCommitter(
         AnkiIdMapper idMapper,
         IDeckStore deckStore,
         INoteStore noteStore,
         ICardStore cardStore,
-        EventMessageQueue? eventQueue = null)
+        EventMessageQueue eventQueue)
     {
-        _idMapper = idMapper;
-        _deckStore = deckStore;
-        _noteStore = noteStore;
-        _cardStore = cardStore;
-        _eventQueue = eventQueue;
+        _idMapper = idMapper ?? throw new ArgumentNullException(nameof(idMapper));
+        _deckStore = deckStore ?? throw new ArgumentNullException(nameof(deckStore));
+        _noteStore = noteStore ?? throw new ArgumentNullException(nameof(noteStore));
+        _cardStore = cardStore ?? throw new ArgumentNullException(nameof(cardStore));
+        _eventQueue = eventQueue ?? throw new ArgumentNullException(nameof(eventQueue));
     }
 
     public ImportDeletionPlan PlanDeletions(Collection collection, ImportResult result)
@@ -161,7 +161,7 @@ public sealed class ImportCommitter
             }
 
             _idMapper.Commit();
-            _eventQueue?.Publish(new CollectionImported(
+            _eventQueue.Publish(new CollectionImported(
                 deletionPlan.CardIds.ToArray(),
                 deletionPlan.NoteIds.ToArray(),
                 addedCards,

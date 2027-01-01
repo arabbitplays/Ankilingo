@@ -12,23 +12,23 @@ namespace Ankilingo.Models.Notes;
 public class NoteService
 {
     private readonly ICardStore _cardStore;
-    private readonly CollectionService? _collectionService;
-    private readonly EventMessageQueue? _eventQueue;
+    private readonly CollectionService _collectionService;
+    private readonly IDeckStore _deckStore;
+    private readonly EventMessageQueue _eventQueue;
     private readonly INoteStore _noteStore;
-    private readonly IDeckStore? _deckStore;
 
     public NoteService(
         INoteStore noteStore,
         ICardStore cardStore,
-        IDeckStore? deckStore = null,
-        EventMessageQueue? eventQueue = null,
-        CollectionService? collectionService = null)
+        IDeckStore deckStore,
+        EventMessageQueue eventQueue,
+        CollectionService collectionService)
     {
-        _noteStore = noteStore;
-        _cardStore = cardStore;
-        _deckStore = deckStore ?? noteStore as IDeckStore ?? cardStore as IDeckStore;
-        _eventQueue = eventQueue;
-        _collectionService = collectionService;
+        _noteStore = noteStore ?? throw new ArgumentNullException(nameof(noteStore));
+        _cardStore = cardStore ?? throw new ArgumentNullException(nameof(cardStore));
+        _deckStore = deckStore ?? throw new ArgumentNullException(nameof(deckStore));
+        _eventQueue = eventQueue ?? throw new ArgumentNullException(nameof(eventQueue));
+        _collectionService = collectionService ?? throw new ArgumentNullException(nameof(collectionService));
     }
 
     public void GenerateCards(Note note)
@@ -55,16 +55,13 @@ public class NoteService
         GenerateCards(note);
         SaveNote(note);
 
-        if (_deckStore is not null)
-        {
-            // Create the deck row if needed, then link the note (and thereby all its cards).
-            _deckStore.EnsureDeck(deck);
-            _deckStore.AddNoteToDeck(deck.Id, note.Id);
-        }
+        // Create the deck row if needed, then link the note (and thereby all its cards).
+        _deckStore.EnsureDeck(deck);
+        _deckStore.AddNoteToDeck(deck.Id, note.Id);
 
         deck.AddNote(note);
 
-        _eventQueue?.Publish(new NoteCreated(note, note.Cards.ToArray(), deck.Id));
+        _eventQueue.Publish(new NoteCreated(note, note.Cards.ToArray(), deck.Id));
         return note;
     }
 
@@ -74,14 +71,7 @@ public class NoteService
     }
 
     /// <summary>Returns all decks that can own notes in the current collection.</summary>
-    public IReadOnlyList<Deck> GetDecks()
-    {
-        if (_deckStore is null)
-            return Array.Empty<Deck>();
-        return _collectionService is null
-            ? _deckStore.ReadAll()
-            : _deckStore.ReadByCollection(_collectionService.CurrentCollectionId);
-    }
+    public IReadOnlyList<Deck> GetDecks() => _deckStore.ReadByCollection(_collectionService.CurrentCollectionId);
 
     /// <summary>
     ///     Moves a note (and with it every card of that note) to the target deck.
@@ -90,15 +80,13 @@ public class NoteService
     public void MoveNoteToDeck(Guid noteId, Deck targetDeck)
     {
         ArgumentNullException.ThrowIfNull(targetDeck);
-        if (_deckStore is null)
-            return;
 
         _deckStore.EnsureDeck(targetDeck);
         Guid[] sourceDeckIds = _deckStore.ReadDeckIdsForNote(noteId).ToArray();
         Guid[] cardIds = _cardStore.ReadAllFromNote(noteId).Select(card => card.Id).ToArray();
         _deckStore.AddNoteToDeck(targetDeck.Id, noteId);
 
-        _eventQueue?.Publish(new NoteMoved(noteId, cardIds, sourceDeckIds, targetDeck.Id));
+        _eventQueue.Publish(new NoteMoved(noteId, cardIds, sourceDeckIds, targetDeck.Id));
     }
 
     /// <summary>
@@ -143,7 +131,7 @@ public class NoteService
         _noteStore.Upsert(note);
 
         if (deck is not null)
-            _deckStore?.EnsureDeck(deck);
+            _deckStore.EnsureDeck(deck);
 
         List<Card> cards = new(_cardStore.ReadAllFromNote(note.Id));
         if (!cards.Exists(card => card.Id == sourceCard.Id))
@@ -179,7 +167,7 @@ public class NoteService
         {
             UpdatedCards = updatedCards.ToArray()
         };
-        _eventQueue?.Publish(new NoteEdited(result));
+        _eventQueue.Publish(new NoteEdited(result));
         return result;
     }
 
@@ -212,7 +200,7 @@ public class NoteService
 
         if (typeChanged || removedCardIds.Count > 0)
         {
-            _eventQueue?.Publish(new NoteEdited(
+            _eventQueue.Publish(new NoteEdited(
                 new NoteUpdateResult(note, Array.Empty<Card>(), removedCardIds)));
         }
     }
@@ -225,9 +213,6 @@ public class NoteService
 
     public Deck? FindDeckForNote(Guid noteId)
     {
-        if (_deckStore is null)
-            return null;
-
         IReadOnlyList<Guid> deckIds = _deckStore.ReadDeckIdsForNote(noteId);
         if (deckIds.Count == 0)
             return null;
@@ -250,14 +235,11 @@ public class NoteService
         foreach (Guid cardId in cardIds)
             _cardStore.Delete(cardId);
         _noteStore.Delete(id);
-        _eventQueue?.Publish(new NoteDeleted(id, cardIds));
+        _eventQueue.Publish(new NoteDeleted(id, cardIds));
     }
 
     private void HydrateDeck(Deck deck)
     {
-        if (_deckStore is null)
-            return;
-
         var notes = new List<Note>();
         foreach (Guid noteId in _deckStore.ReadNoteIdsForDeck(deck.Id))
         {
@@ -294,9 +276,6 @@ public class NoteService
 
     private void EnsureNoteInDeck(Guid noteId, Deck? fallbackDeck)
     {
-        if (_deckStore is null)
-            return;
-
         if (_deckStore.ReadDeckIdsForNote(noteId).Count == 0 && fallbackDeck is not null)
         {
             _deckStore.EnsureDeck(fallbackDeck);

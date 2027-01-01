@@ -1,6 +1,5 @@
 using System.Linq;
 using Ankilingo.Models.Cards;
-using Ankilingo.Models.Collections;
 using Ankilingo.Models.Decks;
 using Ankilingo.Models.Modes.Hard;
 using Ankilingo.Models.Modes.Session;
@@ -23,7 +22,7 @@ public class NoteEditingTests
         stores.Notes[note.Id] = note;
         Card card = new(Guid.NewGuid(), note.Id, Progress.Create(), Now, "Front", "Back", notes: "Notes");
         stores.Cards[card.Id] = card;
-        var service = new NoteService(stores, stores);
+        var service = TestServiceConfig.CreateNoteService(stores);
         Note? savedNote = null;
         int backCount = 0;
 
@@ -67,7 +66,7 @@ public class NoteEditingTests
         stores.Notes[note.Id] = note;
         Card card = new(Guid.NewGuid(), note.Id, Progress.Create(), Now, "Front", "Back", notes: "Notes");
         stores.Cards[card.Id] = card;
-        var service = new NoteService(stores, stores);
+        var service = TestServiceConfig.CreateNoteService(stores);
         Note? savedNote = null;
         int backCount = 0;
         var viewModel = new NoteEditViewModel(
@@ -97,7 +96,7 @@ public class NoteEditingTests
         stores.Cards[first.Id] = first;
         stores.Cards[second.Id] = second;
         var pipeline = TestServiceConfig.CreateEventPipeline(stores);
-        var service = new NoteService(stores, stores, eventQueue: pipeline.Queue);
+        var service = TestServiceConfig.CreateNoteService(stores, pipeline.Queue);
         var runner = new StandardModeRunner(
             new StandardModeSession([first, second], []),
             new ProgressService(),
@@ -147,7 +146,7 @@ public class NoteEditingTests
         stores.Cards[first.Id] = first;
         stores.Cards[second.Id] = second;
         var pipeline = TestServiceConfig.CreateEventPipeline(stores);
-        var service = new NoteService(stores, stores, eventQueue: pipeline.Queue);
+        var service = TestServiceConfig.CreateNoteService(stores, pipeline.Queue);
         var runner = new HardModeRunner(new HardModeSession([first, second], new Random(1)));
         pipeline.Registry.Register(new DelegateSynchronizer(
             cardId => runner.RemoveCards(new[] { cardId }),
@@ -211,10 +210,10 @@ public class NoteEditingTests
         var clock = new TestTimeProvider(Now);
         var stores = new InMemoryStores();
         var pipeline = TestServiceConfig.CreateEventPipeline(stores);
-        var collectionService = new CollectionService(stores, stores, pipeline.Queue);
+        var collectionService = TestServiceConfig.CreateCollectionService(stores, pipeline.Queue);
         var progressService = new ProgressService(clock);
         var cardService = new CardService(clock, stores);
-        var noteService = new NoteService(stores, stores, eventQueue: pipeline.Queue);
+        var noteService = TestServiceConfig.CreateNoteService(stores, pipeline.Queue);
 
         Deck deck = CreateUnlockedDeck(stores, Now.AddMinutes(-2), Now.AddMinutes(-1));
         Card first = deck.Cards[0];
@@ -288,10 +287,10 @@ public class NoteEditingTests
         var clock = new TestTimeProvider(Now);
         var stores = new InMemoryStores();
         var pipeline = TestServiceConfig.CreateEventPipeline(stores);
-        var collectionService = new CollectionService(stores, stores, pipeline.Queue);
+        var collectionService = TestServiceConfig.CreateCollectionService(stores, pipeline.Queue);
         var progressService = new ProgressService(clock);
         var cardService = new CardService(clock, stores);
-        var noteService = new NoteService(stores, stores, eventQueue: pipeline.Queue);
+        var noteService = TestServiceConfig.CreateNoteService(stores, pipeline.Queue);
 
         Deck deck = CreateUnlockedDeck(stores, Now, Now);
         var sessionService = TestServiceConfig.CreateSessionService(
@@ -349,9 +348,9 @@ public class NoteEditingTests
     {
         var clock = new TestTimeProvider(Now);
         var stores = new InMemoryStores();
-        var collectionService = new CollectionService(stores, stores);
+        var collectionService = TestServiceConfig.CreateCollectionService(stores);
         var progressService = new ProgressService(clock);
-        var noteService = new NoteService(stores, stores);
+        var noteService = TestServiceConfig.CreateNoteService(stores);
         Deck deck = CreateUnlockedDeck(stores, Now, Now);
         Card first = deck.Cards[0];
         var main = new MainViewModel(
