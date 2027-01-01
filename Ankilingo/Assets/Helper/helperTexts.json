@@ -236,7 +236,7 @@
     "States": [
       {
         "Sprite": "COOL",
-        "Text": "What's new since the last version?\nA whole lot! Quests, a shop, hard mode, notes, and plenty of polish.",
+        "Text": "What's new since the last version?\nA whole lot! Quests, a shop, hard mode, notes, collections, levels, CSV import and export, and plenty of polish.",
         "Buttons": [
           { "Text": "Go on", "Type": "NEXT_STATE" }
         ],
@@ -277,10 +277,37 @@
                             ],
                             "Children": [
                               {
-                                "Sprite": "LOVE",
-                                "Text": "Thanks for playing!",
+                                "Sprite": "COOL",
+                                "Text": "Meet collections! Keep separate sets of decks, say one per language, and switch between them in the top menu. Each one has its own daily session and highscores.",
                                 "Buttons": [
-                                  { "Text": "Cool, thanks!", "Type": "CLOSE" }
+                                  { "Text": "So organized!", "Type": "NEXT_STATE" }
+                                ],
+                                "Children": [
+                                  {
+                                    "Sprite": "SMILE",
+                                    "Text": "Your notes can travel now: export decks to CSV, edit them in any spreadsheet and import them back without losing progress. Importing into another collection copies them.",
+                                    "Buttons": [
+                                      { "Text": "Spreadsheets, yay!", "Type": "NEXT_STATE" }
+                                    ],
+                                    "Children": [
+                                      {
+                                        "Sprite": "XD",
+                                        "Text": "Every finished session now earns XP! Each level up gives you two hours of double XP, and every ten levels your account border gets fancier.",
+                                        "Buttons": [
+                                          { "Text": "Level up!", "Type": "NEXT_STATE" }
+                                        ],
+                                        "Children": [
+                                          {
+                                            "Sprite": "LOVE",
+                                            "Text": "Thanks for playing!",
+                                            "Buttons": [
+                                              { "Text": "Cool, thanks!", "Type": "CLOSE" }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
                                 ]
                               }
                             ]
