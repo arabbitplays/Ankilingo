@@ -7,7 +7,7 @@ using Ankilingo.Models.session;
 
 namespace Ankilingo.Tests;
 
-public class SessionRunnerTests
+public class StandardModeRunnerTests
 {
     private static readonly DateTimeOffset Start = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
 
@@ -21,8 +21,8 @@ public class SessionRunnerTests
 
         var review = MakeCard(ProgressState.BACKLOG, 0, Start);
         var untouched = MakeCard(ProgressState.UNTOUCHED, 0, Start);
-        var session = new LearningSession([review], [untouched]);
-        var runner = new SessionRunner(session, progressService, cardService, clock);
+        var session = new StandardModeSession([review], [untouched]);
+        var runner = new StandardModeRunner(session, progressService, cardService, clock);
 
         Card picked = runner.PickNewCard()!;
         Assert.That(picked.Id, Is.EqualTo(review.Id));
@@ -55,8 +55,8 @@ public class SessionRunnerTests
 
         var first = MakeCard(ProgressState.BACKLOG, 0, Start);
         var second = MakeCard(ProgressState.BACKLOG, 0, Start);
-        var session = new LearningSession([first, second], []);
-        var runner = new SessionRunner(session, progressService, cardService, clock);
+        var session = new StandardModeSession([first, second], []);
+        var runner = new StandardModeRunner(session, progressService, cardService, clock);
 
         // 15 min first, then 10 min
         runner.AnswerCard(runner.PickNewCard()!, ProgressUpdate.KEEP);
@@ -80,8 +80,8 @@ public class SessionRunnerTests
         var cardService = new CardService(clock, stores);
 
         var review = MakeCard(ProgressState.BACKLOG, 3, Start);
-        var session = new LearningSession([review], []);
-        var runner = new SessionRunner(session, progressService, cardService, clock);
+        var session = new StandardModeSession([review], []);
+        var runner = new StandardModeRunner(session, progressService, cardService, clock);
 
         Card picked = runner.PickNewCard()!;
         runner.AnswerCard(picked, ProgressUpdate.INCREASE);
@@ -101,8 +101,8 @@ public class SessionRunnerTests
         var progressService = new ProgressService(clock);
         var cardService = new CardService(clock, stores);
         var review = MakeCard(ProgressState.BACKLOG, 0, Start, lapses: 2);
-        var session = new LearningSession([review], []);
-        var runner = new SessionRunner(session, progressService, cardService, clock);
+        var session = new StandardModeSession([review], []);
+        var runner = new StandardModeRunner(session, progressService, cardService, clock);
 
         Card picked = runner.PickNewCard()!;
         runner.AnswerCard(picked, ProgressUpdate.KEEP);
@@ -134,8 +134,8 @@ public class SessionRunnerTests
         var cardService = new CardService(clock, stores);
 
         var review = MakeCard(ProgressState.BACKLOG, 0, Start);
-        var session = new LearningSession([review], []);
-        var runner = new SessionRunner(session, progressService, cardService, clock);
+        var session = new StandardModeSession([review], []);
+        var runner = new StandardModeRunner(session, progressService, cardService, clock);
 
         Card learning = runner.PickNewCard()!;
         runner.AnswerCard(learning, ProgressUpdate.RESET);
@@ -165,8 +165,8 @@ public class SessionRunnerTests
             MakeCard(ProgressState.UNTOUCHED, 0, Start),
             MakeCard(ProgressState.UNTOUCHED, 0, Start),
         };
-        var session = new LearningSession(reviews, untouched);
-        var runner = new SessionRunner(session, progressService, cardService, clock);
+        var session = new StandardModeSession(reviews, untouched);
+        var runner = new StandardModeRunner(session, progressService, cardService, clock);
 
         Assert.That(runner.PickNewCard()!.Id, Is.EqualTo(reviews[0].Id));
         runner.AnswerCard(reviews[0], ProgressUpdate.INCREASE);

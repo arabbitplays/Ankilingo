@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Ankilingo.Models.cards;
 using Ankilingo.Models.collection;
@@ -12,12 +13,13 @@ namespace Ankilingo.Models.hard;
 ///     Creates hard mode sessions from the cards with the most lapses in unlocked decks.
 ///     Card progress and lapse counts are never modified by this mode.
 /// </summary>
-public class HardModeService
+public class HardModeService : ISessionSynchronizer
 {
     private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
     public const int CandidatePoolSize = 100;
     public const int MaxCardsPerSession = 10;
 
+    private readonly HashSet<HardModeRunner> _activeRunners = new();
     private readonly CollectionService _collectionService;
     private readonly EventMessageQueue _eventQueue;
     private readonly Random _random;
@@ -27,12 +29,14 @@ public class HardModeService
         CollectionService collectionService,
         Random random,
         EventMessageQueue eventQueue,
-        SessionRewardService sessionRewardService)
+        SessionRewardService sessionRewardService,
+        SessionRegistry? sessionRegistry = null)
     {
         _collectionService = collectionService ?? throw new ArgumentNullException(nameof(collectionService));
         _random = random ?? throw new ArgumentNullException(nameof(random));
         _eventQueue = eventQueue ?? throw new ArgumentNullException(nameof(eventQueue));
         _sessionRewardService = sessionRewardService ?? throw new ArgumentNullException(nameof(sessionRewardService));
+        sessionRegistry?.Register(this);
     }
 
     /// <summary>
@@ -49,12 +53,34 @@ public class HardModeService
         }
 
         Logger.Info("Hard mode session started with {0} cards.", session.InitialCardCount);
-        return new HardModeRunner(session, _eventQueue, () =>
+        var runner = new HardModeRunner(session, _eventQueue, () =>
         {
             int rewardCoins = _sessionRewardService.AwardHardModeSessionCompletion();
             onFinish?.Invoke();
             return rewardCoins;
         });
+        _activeRunners.Add(runner);
+        return runner;
+    }
+
+    /// <summary>Stops synchronizing a runner once its game view has been closed.</summary>
+    public void ReleaseRunner(HardModeRunner runner)
+    {
+        ArgumentNullException.ThrowIfNull(runner);
+        _activeRunners.Remove(runner);
+    }
+
+    public void DeleteCard(Guid cardId)
+    {
+        foreach (HardModeRunner runner in _activeRunners)
+            runner.RemoveCards([cardId]);
+    }
+
+    public void EditCard(Card card)
+    {
+        ArgumentNullException.ThrowIfNull(card);
+        foreach (HardModeRunner runner in _activeRunners)
+            runner.UpdateCards([card]);
     }
 
     /// <summary>

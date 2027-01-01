@@ -75,12 +75,12 @@ public class LearningModeTests
         }
         stores.Decks[deck.Id] = deck;
 
-        SessionService sessionService = TestServiceConfig.CreateSessionService(
+        StandardModeService learningModeService = TestServiceConfig.CreateSessionService(
             collectionService, progressService, cardService, clock, stores,
             new ProgramOptions { Debug = true });
-        SessionRunner runner = sessionService.CreateSessionRunner();
+        StandardModeRunner runner = learningModeService.CreateSessionRunner();
 
-        Assert.That(runner.TotalCards, Is.EqualTo(SessionService.DebugMaxCardsPerSession));
+        Assert.That(runner.TotalCards, Is.EqualTo(StandardModeService.DebugMaxCardsPerSession));
         Assert.That(runner.TotalCards, Is.EqualTo(15));
     }
 
@@ -103,9 +103,9 @@ public class LearningModeTests
         }
         stores.Decks[deck.Id] = deck;
 
-        SessionService sessionService = TestServiceConfig.CreateSessionService(
+        StandardModeService learningModeService = TestServiceConfig.CreateSessionService(
             collectionService, progressService, cardService, clock, stores);
-        SessionRunner runner = sessionService.CreateSessionRunner();
+        StandardModeRunner runner = learningModeService.CreateSessionRunner();
 
         Assert.That(runner.TotalCards, Is.EqualTo(25));
     }
@@ -135,7 +135,7 @@ public class LearningModeTests
         var sessionService = TestServiceConfig.CreateSessionService(collectionService, progressService, cardService, clock, stores);
         var matchingService = TestServiceConfig.CreateMatchingService(collectionService, clock, new Random(1), stores);
 
-        SessionRunner? standardRunner = null;
+        StandardModeRunner? standardRunner = null;
         MatchingRunner? matchingRunner = null;
         var viewModel = new LearningViewModel(
             sessionService,
@@ -197,8 +197,8 @@ public class LearningModeTests
 
         Card review = MakeCard("Front", "Back", ProgressState.BACKLOG, Now);
         stores.Cards[review.Id] = review;
-        var runner = new SessionRunner(
-            new LearningSession([review], []),
+        var runner = new StandardModeRunner(
+            new StandardModeSession([review], []),
             progressService,
             cardService,
             clock);

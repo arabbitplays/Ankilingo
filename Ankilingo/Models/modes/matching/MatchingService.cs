@@ -15,13 +15,14 @@ namespace Ankilingo.Models.matching;
 ///     Creates matching sessions from cards that are already learned and not due for review.
 ///     Card progress is never touched by this mode.
 /// </summary>
-public class MatchingService
+public class MatchingService : ISessionSynchronizer
 {
     private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
     public const int VisiblePairsPerSession = 5;
     public const int MinPairsPerSession = 5;
     public static readonly TimeSpan DefaultTimeLimit = TimeSpan.FromSeconds(60);
 
+    private readonly HashSet<MatchingRunner> _activeRunners = new();
     private readonly CollectionService _collectionService;
     private readonly EventMessageQueue _eventQueue;
     private readonly HighscoreService? _highscoreService;
@@ -35,7 +36,8 @@ public class MatchingService
         Random random,
         EventMessageQueue eventQueue,
         SessionRewardService sessionRewardService,
-        HighscoreService? highscoreService = null)
+        HighscoreService? highscoreService = null,
+        SessionRegistry? sessionRegistry = null)
     {
         _collectionService = collectionService ?? throw new ArgumentNullException(nameof(collectionService));
         _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
@@ -43,6 +45,7 @@ public class MatchingService
         _eventQueue = eventQueue ?? throw new ArgumentNullException(nameof(eventQueue));
         _sessionRewardService = sessionRewardService ?? throw new ArgumentNullException(nameof(sessionRewardService));
         _highscoreService = highscoreService;
+        sessionRegistry?.Register(this);
     }
 
     /// <summary>
@@ -60,12 +63,34 @@ public class MatchingService
 
         Logger.Info("Matching session started with {0} pairs.", session.TotalPairs);
         int highscore = _highscoreService?.GetHighscore(HighscoreService.MatchingGameId) ?? 0;
-        return new MatchingRunner(
+        var runner = new MatchingRunner(
             session,
             _eventQueue,
             (matchedPairs, longestStreak) => _sessionRewardService.AwardMatchingPairs(matchedPairs, longestStreak),
             highscore,
             score => _highscoreService?.RecordHighscore(HighscoreService.MatchingGameId, score));
+        _activeRunners.Add(runner);
+        return runner;
+    }
+
+    /// <summary>Stops synchronizing a runner once its game view has been closed.</summary>
+    public void ReleaseRunner(MatchingRunner runner)
+    {
+        ArgumentNullException.ThrowIfNull(runner);
+        _activeRunners.Remove(runner);
+    }
+
+    public void DeleteCard(Guid cardId)
+    {
+        foreach (MatchingRunner runner in _activeRunners)
+            runner.RemoveCards([cardId]);
+    }
+
+    public void EditCard(Card card)
+    {
+        ArgumentNullException.ThrowIfNull(card);
+        foreach (MatchingRunner runner in _activeRunners)
+            runner.UpdateCards([card]);
     }
 
     /// <summary>

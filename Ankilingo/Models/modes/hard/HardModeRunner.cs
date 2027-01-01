@@ -1,6 +1,7 @@
 using System;
+using System.Collections.Generic;
+using Ankilingo.Models.cards;
 using Ankilingo.Models.events;
-using Ankilingo.Models.notes;
 
 namespace Ankilingo.Models.hard;
 
@@ -77,18 +78,35 @@ public class HardModeRunner
         }
     }
 
-    public void UpdateCardsForNote(Note note)
+    /// <summary>Refreshes content of cards that are already part of this session.</summary>
+    public void UpdateCards(IEnumerable<Card> updatedCards)
     {
-        if (_currentPrompt is not null)
-            note.ApplyTo(_currentPrompt.Card);
-        _session.UpdateCardsForNote(note);
+        ArgumentNullException.ThrowIfNull(updatedCards);
+        foreach (Card updated in updatedCards)
+        {
+            if (_currentPrompt?.Card.Id == updated.Id)
+                _currentPrompt.Card.UpdateContent(updated.Frontside, updated.Backside, updated.Notes);
+        }
+
+        _session.UpdateCards(updatedCards);
     }
 
-    public void RemoveNote(Guid noteId)
+    /// <summary>
+    ///     Removes deleted cards from the session. Returns true when the currently shown
+    ///     prompt was among them.
+    /// </summary>
+    public bool RemoveCards(IReadOnlyCollection<Guid> cardIds)
     {
-        bool removeCurrent = _currentPrompt?.Card.NoteId == noteId;
-        if (removeCurrent) _currentPrompt = null;
-        _session.RemoveNote(noteId, removeCurrent);
+        if (cardIds.Count == 0)
+            return false;
+
+        var removedIds = new HashSet<Guid>(cardIds);
+        bool currentRemoved = _currentPrompt is not null && removedIds.Contains(_currentPrompt.Card.Id);
+        if (currentRemoved)
+            _currentPrompt = null;
+
+        _session.RemoveCards(removedIds, currentRemoved);
+        return currentRemoved;
     }
 
     public bool IsFinished()

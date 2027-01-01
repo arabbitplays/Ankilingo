@@ -5,13 +5,12 @@ using Ankilingo.Models.backlog;
 using Ankilingo.Models.cards;
 using Ankilingo.Models.collection;
 using Ankilingo.Models.events;
-using Ankilingo.Models.notes;
 using Ankilingo.Models.progress;
 using NLog;
 
 namespace Ankilingo.Models.session;
 
-public class SessionService
+public class StandardModeService : ISessionSynchronizer
 {
     private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
     public const int DayStartHour = LocalDay.StartHour;
@@ -27,17 +26,18 @@ public class SessionService
     private readonly int _maxUntouchedCardsPerSession = 20;
     private readonly ProgressService _progressService;
     private readonly TimeProvider _timeProvider;
-    private SessionRunner? _currentRunner;
-    private LearningSession? _currentSession;
+    private StandardModeRunner? _currentRunner;
+    private StandardModeSession? _currentSession;
 
-    public SessionService(
+    public StandardModeService(
         CollectionService collectionService,
         ProgressService progressService,
         CardService cardService,
         TimeProvider timeProvider,
         EventMessageQueue eventQueue,
         SessionRewardService sessionRewardService,
-        ProgramOptions? options = null)
+        ProgramOptions? options = null,
+        SessionRegistry? sessionRegistry = null)
     {
         _options = options ?? new ProgramOptions();
         _progressService = progressService ?? throw new ArgumentNullException(nameof(progressService));
@@ -46,6 +46,7 @@ public class SessionService
         _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
         _eventQueue = eventQueue ?? throw new ArgumentNullException(nameof(eventQueue));
         _sessionRewardService = sessionRewardService ?? throw new ArgumentNullException(nameof(sessionRewardService));
+        sessionRegistry?.Register(this);
     }
 
     public bool IsCurrentSessionFinished()
@@ -64,11 +65,23 @@ public class SessionService
         Logger.Info("Current learning session invalidated after a collection change.");
     }
 
-    public void UpdateCardsForNote(Note note) => _currentRunner?.UpdateCardsForNote(note);
+    /// <summary>
+    ///     Applies a persisted card deletion or edit to the cached standard session runner.
+    ///     The runner object is kept stable so active game views continue to hold the same
+    ///     session while its queues and current card are updated in place.
+    /// </summary>
+    public void DeleteCard(Guid cardId)
+    {
+        _currentRunner?.RemoveCards([cardId]);
+    }
 
-    public void RemoveNote(Guid noteId) => _currentRunner?.RemoveNote(noteId);
+    public void EditCard(Card card)
+    {
+        ArgumentNullException.ThrowIfNull(card);
+        _currentRunner?.UpdateCards([card]);
+    }
 
-    public SessionRunner CreateSessionRunner()
+    public StandardModeRunner CreateSessionRunner()
     {
         var now = _timeProvider.GetLocalNow();
         var currentDate = GetSessionDate(now);
@@ -77,7 +90,7 @@ public class SessionService
 
         var session = CreateLearningSession(now);
         _currentSession = session;
-        _currentRunner = new SessionRunner(
+        _currentRunner = new StandardModeRunner(
             session,
             _progressService,
             _cardService,
@@ -85,7 +98,7 @@ public class SessionService
             eventQueue: _eventQueue,
             onFinish: _sessionRewardService.AwardStandardSessionCompletion);
         Logger.Info(
-            "Learning session started for {0}: {1} review cards and {2} untouched cards.",
+            "Standard session started for {0}: {1} review cards and {2} untouched cards.",
             session.CreatedDate,
             session.InitialReviewCount,
             session.InitialUntouchedCount);
@@ -97,7 +110,7 @@ public class SessionService
         return LocalDay.GetDate(timestamp);
     }
 
-    private LearningSession CreateLearningSession(DateTimeOffset createdAt)
+    private StandardModeSession CreateLearningSession(DateTimeOffset createdAt)
     {
         var collection = _collectionService.LoadCollection();
         var unlockedDecks = FindUnlockedDecks(collection);
@@ -117,7 +130,7 @@ public class SessionService
             PickCards(pickedReviewCards, pickedUntouchedCards, [deck], sessionDayEndUtc, maxCardsPerSession);
         }
 
-        return new LearningSession(pickedReviewCards, pickedUntouchedCards, createdAt);
+        return new StandardModeSession(pickedReviewCards, pickedUntouchedCards, createdAt);
     }
 
     private void PickCards(

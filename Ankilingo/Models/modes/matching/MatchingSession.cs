@@ -121,12 +121,71 @@ public class MatchingSession
         RefillEmptySlotsIfNeeded();
     }
 
+    /// <summary>Updates the pair text for an existing card without changing its match state.</summary>
+    public bool UpdateCard(Guid cardId, string frontside, string backside)
+    {
+        int pairIndex = _allPairs.FindIndex(pair => pair.CardId == cardId);
+        if (pairIndex < 0)
+            return false;
+
+        MatchingPair updated = _allPairs[pairIndex] with
+        {
+            Frontside = frontside,
+            Backside = backside
+        };
+        _allPairs[pairIndex] = updated;
+
+        int frontIndex = IndexOf(_frontSlots, cardId);
+        if (frontIndex >= 0)
+            _frontSlots[frontIndex] = new MatchingOption(cardId, updated.Frontside);
+
+        int backIndex = IndexOf(_backSlots, cardId);
+        if (backIndex >= 0)
+            _backSlots[backIndex] = new MatchingOption(cardId, updated.Backside);
+
+        return true;
+    }
+
+    /// <summary>Removes deleted cards from pairs, slots and the reserve queue.</summary>
+    public bool RemoveCards(IReadOnlyCollection<Guid> cardIds)
+    {
+        if (cardIds.Count == 0)
+            return false;
+
+        var ids = new HashSet<Guid>(cardIds);
+        bool removedAny = _allPairs.RemoveAll(pair => ids.Contains(pair.CardId)) > 0;
+        if (!removedAny)
+            return false;
+
+        _matchedCardIds.RemoveWhere(ids.Contains);
+        for (int i = 0; i < _frontSlots.Length; i++)
+            if (_frontSlots[i] is { } front && ids.Contains(front.CardId))
+                _frontSlots[i] = null;
+
+        for (int i = 0; i < _backSlots.Length; i++)
+            if (_backSlots[i] is { } back && ids.Contains(back.CardId))
+                _backSlots[i] = null;
+
+        int reserveCount = _reserve.Count;
+        for (int i = 0; i < reserveCount; i++)
+        {
+            MatchingPair pair = _reserve.Dequeue();
+            if (!ids.Contains(pair.CardId))
+                _reserve.Enqueue(pair);
+        }
+
+        RefillEmptySlots(1);
+        return true;
+    }
+
     public void RegisterMistake()
     {
         Mistakes++;
     }
 
-    private void RefillEmptySlotsIfNeeded()
+    private void RefillEmptySlotsIfNeeded() => RefillEmptySlots(2);
+
+    private void RefillEmptySlots(int minimumOpenPairs)
     {
         if (_reserve.Count == 0) return;
 
@@ -134,8 +193,9 @@ public class MatchingSession
         var emptyBack = EmptyIndices(_backSlots);
         var openPairs = Math.Min(emptyFront.Count, emptyBack.Count);
 
-        // Only refill once two slot-pairs are open, and then fill them in one go.
-        if (openPairs < 2) return;
+        // During normal play only refill once two slot-pairs are open, and then fill
+        // them in one go. Deletions may refill immediately with a minimum of one.
+        if (openPairs < minimumOpenPairs) return;
 
         var toFill = Math.Min(openPairs, _reserve.Count);
         // Fill from the front of the empty-slot lists (stable positions), but randomize

@@ -1,17 +1,17 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Ankilingo.Models.cards;
-using Ankilingo.Models.notes;
 
 namespace Ankilingo.Models.session;
 
-public class LearningSession
+public class StandardModeSession
 {
     private readonly List<Card> _learningQueue = new();
     private readonly Queue<Card> _reviewQueue;
     private readonly Queue<Card> _untouchedQueue;
 
-    public LearningSession(List<Card> reviewCards, List<Card> untouchedCards, DateTimeOffset? createdAt = null)
+    public StandardModeSession(List<Card> reviewCards, List<Card> untouchedCards, DateTimeOffset? createdAt = null)
     {
         _reviewQueue = new Queue<Card>(reviewCards);
         _untouchedQueue = new Queue<Card>(untouchedCards);
@@ -76,24 +76,32 @@ public class LearningSession
         _learningQueue.RemoveAll(existing => existing.Id == card.Id);
     }
 
-    public void UpdateCardsForNote(Note note)
+    /// <summary>Refreshes stored card snapshots in every queue by card id.</summary>
+    public void UpdateCards(IEnumerable<Card> updatedCards)
     {
-        foreach (Card card in _reviewQueue)
-            if (card.NoteId == note.Id) note.ApplyTo(card);
+        foreach (Card updated in updatedCards)
+        {
+            foreach (Card card in _reviewQueue)
+                if (card.Id == updated.Id) card.UpdateContent(updated.Frontside, updated.Backside, updated.Notes);
 
-        foreach (Card card in _untouchedQueue)
-            if (card.NoteId == note.Id) note.ApplyTo(card);
+            foreach (Card card in _untouchedQueue)
+                if (card.Id == updated.Id) card.UpdateContent(updated.Frontside, updated.Backside, updated.Notes);
 
-        foreach (Card card in _learningQueue)
-            if (card.NoteId == note.Id) note.ApplyTo(card);
+            foreach (Card card in _learningQueue)
+                if (card.Id == updated.Id) card.UpdateContent(updated.Frontside, updated.Backside, updated.Notes);
+        }
     }
 
-    public void RemoveNote(Guid noteId, bool removeCurrent)
+    public void RemoveCards(IReadOnlyCollection<Guid> cardIds, bool removeCurrent)
     {
-        int removedReview = RemoveMatching(_reviewQueue, noteId);
-        int removedUntouched = RemoveMatching(_untouchedQueue, noteId);
+        if (cardIds.Count == 0)
+            return;
+
+        var ids = new HashSet<Guid>(cardIds);
+        int removedReview = RemoveMatching(_reviewQueue, ids);
+        int removedUntouched = RemoveMatching(_untouchedQueue, ids);
         int learningBefore = _learningQueue.Count;
-        _learningQueue.RemoveAll(card => card.NoteId == noteId);
+        _learningQueue.RemoveAll(card => ids.Contains(card.Id));
         int removedLearning = learningBefore - _learningQueue.Count;
 
         InitialReviewCount = Math.Max(0, InitialReviewCount - removedReview);
@@ -107,14 +115,14 @@ public class LearningSession
         }
     }
 
-    private static int RemoveMatching(Queue<Card> queue, Guid noteId)
+    private static int RemoveMatching(Queue<Card> queue, HashSet<Guid> cardIds)
     {
         int removed = 0;
         int count = queue.Count;
         for (int i = 0; i < count; i++)
         {
             Card card = queue.Dequeue();
-            if (card.NoteId == noteId) removed++;
+            if (cardIds.Contains(card.Id)) removed++;
             else queue.Enqueue(card);
         }
 

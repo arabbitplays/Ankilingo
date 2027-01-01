@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using Ankilingo.Models.cards;
 using Ankilingo.Models.events;
 
 namespace Ankilingo.Models.matching;
@@ -90,6 +92,30 @@ public class MatchingRunner
     {
         if (_session.IsFinished) PublishFinished();
         return _session.IsFinished;
+    }
+
+    public bool UsesAnyCard(IReadOnlyCollection<Guid> cardIds)
+    {
+        if (cardIds.Count == 0)
+            return false;
+
+        var ids = new HashSet<Guid>(cardIds);
+        return _session.Pairs.Any(pair => ids.Contains(pair.CardId));
+    }
+
+    /// <summary>Updates card text in existing pairs by card id.</summary>
+    public void UpdateCards(IEnumerable<Card> updatedCards)
+    {
+        ArgumentNullException.ThrowIfNull(updatedCards);
+        foreach (Card card in updatedCards)
+            _session.UpdateCard(card.Id, card.Frontside, card.Backside);
+    }
+
+    /// <summary>Removes deleted cards from this matching session.</summary>
+    public void RemoveCards(IReadOnlyCollection<Guid> cardIds)
+    {
+        ArgumentNullException.ThrowIfNull(cardIds);
+        _session.RemoveCards(cardIds);
     }
 
     private void UpdateHighscore()

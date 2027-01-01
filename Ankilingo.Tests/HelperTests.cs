@@ -34,8 +34,8 @@ public class HelperTests
             MakeCard("Front 3", "Back 3", now),
             MakeCard("Front 4", "Back 4", now),
         ];
-        var runner = new SessionRunner(
-            new LearningSession(cards, []),
+        var runner = new StandardModeRunner(
+            new StandardModeSession(cards, []),
             progressService,
             cardService,
             clock);

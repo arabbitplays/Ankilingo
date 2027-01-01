@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Ankilingo.Models.cards;
-using Ankilingo.Models.notes;
 
 namespace Ankilingo.Models.hard;
 
@@ -57,24 +56,33 @@ public class HardModeSession
         _queue.Enqueue(new HardModePrompt(card, NextDifferentJob(previousJob)));
     }
 
-    public void UpdateCardsForNote(Note note)
+    /// <summary>Refreshes stored card snapshots by card id.</summary>
+    public void UpdateCards(IEnumerable<Card> updatedCards)
     {
-        foreach (Card card in _cards)
-            if (card.NoteId == note.Id) note.ApplyTo(card);
+        foreach (Card updated in updatedCards)
+        {
+            foreach (Card card in _cards)
+                if (card.Id == updated.Id)
+                    card.UpdateContent(updated.Frontside, updated.Backside, updated.Notes);
+        }
     }
 
-    public void RemoveNote(Guid noteId, bool removeCurrent)
+    public void RemoveCards(IReadOnlyCollection<Guid> cardIds, bool removeCurrent)
     {
+        if (cardIds.Count == 0)
+            return;
+
+        var ids = new HashSet<Guid>(cardIds);
         int removedQueued = 0;
         int count = _queue.Count;
         for (int i = 0; i < count; i++)
         {
             HardModePrompt prompt = _queue.Dequeue();
-            if (prompt.Card.NoteId == noteId) removedQueued++;
+            if (ids.Contains(prompt.Card.Id)) removedQueued++;
             else _queue.Enqueue(prompt);
         }
 
-        _cards.RemoveAll(card => card.NoteId == noteId);
+        _cards.RemoveAll(card => ids.Contains(card.Id));
         InitialCardCount = Math.Max(0, InitialCardCount - removedQueued - (removeCurrent ? 1 : 0));
     }
 

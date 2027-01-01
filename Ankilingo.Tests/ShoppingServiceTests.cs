@@ -102,8 +102,8 @@ public class AccountAndRewardTests
             "Front",
             "Back");
         int finishCalls = 0;
-        var runner = new SessionRunner(
-            new LearningSession([card], []),
+        var runner = new StandardModeRunner(
+            new StandardModeSession([card], []),
             progressService,
             cardService,
             clock,
