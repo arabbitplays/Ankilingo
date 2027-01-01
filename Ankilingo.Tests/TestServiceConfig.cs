@@ -40,7 +40,7 @@ internal static class TestServiceConfig
     public static DeckService CreateDeckService(InMemoryStores stores, EventMessageQueue? eventQueue = null)
     {
         eventQueue ??= new EventMessageQueue();
-        return new DeckService(stores, stores, stores, eventQueue, CreateCollectionService(stores, eventQueue), stores);
+        return new DeckService(stores, stores, eventQueue, CreateCollectionService(stores, eventQueue), stores);
     }
 
     public static AnkiImporter CreateImporter(

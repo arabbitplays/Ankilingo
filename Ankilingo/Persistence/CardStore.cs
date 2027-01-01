@@ -70,8 +70,8 @@ public sealed class CardStore : ICardContentStore
         cmd.CommandText = """
                           SELECT c.Id, c.NoteId, c.Front, c.Back, c.TemplateIdx, c.Notes
                           FROM Cards c
-                          INNER JOIN DeckNotes dn ON dn.NoteId = c.NoteId
-                          WHERE dn.DeckId = $deckId;
+                          INNER JOIN Notes n ON n.Id = c.NoteId
+                          WHERE n.DeckId = $deckId;
                           """;
         cmd.Parameters.AddWithValue("$deckId", deckId.ToString());
 

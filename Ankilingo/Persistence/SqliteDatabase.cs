@@ -36,13 +36,22 @@ public sealed class SqliteDatabase : IUnitOfWork
                                       FOREIGN KEY (AccountId) REFERENCES Accounts(Id) ON DELETE CASCADE,
                                       FOREIGN KEY (CollectionId) REFERENCES Collections(Id) ON DELETE CASCADE
                                   );
+                                  CREATE TABLE IF NOT EXISTS Decks (
+                                      Id TEXT PRIMARY KEY,
+                                      CollectionId TEXT NOT NULL,
+                                      Name TEXT NOT NULL,
+                                      FOREIGN KEY (CollectionId) REFERENCES Collections(Id) ON DELETE CASCADE
+                                  );
                                   CREATE TABLE IF NOT EXISTS Notes (
                                       Id TEXT PRIMARY KEY,
+                                      DeckId TEXT NOT NULL,
                                       Front TEXT NOT NULL,
                                       Back TEXT NOT NULL,
                                       Type INTEGER NOT NULL DEFAULT 0,
-                                      Notes TEXT NOT NULL DEFAULT ''
+                                      Notes TEXT NOT NULL DEFAULT '',
+                                      FOREIGN KEY (DeckId) REFERENCES Decks(Id) ON DELETE CASCADE
                                   );
+                                  CREATE INDEX IF NOT EXISTS IX_Notes_DeckId ON Notes (DeckId);
                                   CREATE TABLE IF NOT EXISTS Cards (
                                       Id TEXT PRIMARY KEY,
                                       NoteId TEXT NOT NULL,
@@ -52,6 +61,7 @@ public sealed class SqliteDatabase : IUnitOfWork
                                       Notes TEXT NOT NULL DEFAULT '',
                                       FOREIGN KEY (NoteId) REFERENCES Notes(Id) ON DELETE CASCADE
                                   );
+                                  CREATE INDEX IF NOT EXISTS IX_Cards_NoteId ON Cards (NoteId);
                                   CREATE TABLE IF NOT EXISTS CardProgress (
                                       CardId TEXT NOT NULL,
                                       AccountId TEXT NOT NULL,
@@ -63,25 +73,12 @@ public sealed class SqliteDatabase : IUnitOfWork
                                       FOREIGN KEY (CardId) REFERENCES Cards(Id) ON DELETE CASCADE,
                                       FOREIGN KEY (AccountId) REFERENCES Accounts(Id) ON DELETE CASCADE
                                   );
-                                  CREATE TABLE IF NOT EXISTS Decks (
-                                      Id TEXT PRIMARY KEY,
-                                      CollectionId TEXT NOT NULL,
-                                      Name TEXT NOT NULL,
-                                      FOREIGN KEY (CollectionId) REFERENCES Collections(Id) ON DELETE CASCADE
-                                  );
                                   CREATE TABLE IF NOT EXISTS DeckUnlocks (
                                       AccountId TEXT NOT NULL,
                                       DeckId TEXT NOT NULL,
                                       PRIMARY KEY (AccountId, DeckId),
                                       FOREIGN KEY (AccountId) REFERENCES Accounts(Id) ON DELETE CASCADE,
                                       FOREIGN KEY (DeckId) REFERENCES Decks(Id) ON DELETE CASCADE
-                                  );
-                                  CREATE TABLE IF NOT EXISTS DeckNotes (
-                                      DeckId TEXT NOT NULL,
-                                      NoteId TEXT NOT NULL UNIQUE,
-                                      PRIMARY KEY (DeckId, NoteId),
-                                      FOREIGN KEY (DeckId) REFERENCES Decks(Id) ON DELETE CASCADE,
-                                      FOREIGN KEY (NoteId) REFERENCES Notes(Id) ON DELETE CASCADE
                                   );
                                   CREATE TABLE IF NOT EXISTS AnkiIds (
                                       CollectionId TEXT NOT NULL,
@@ -131,6 +128,7 @@ public sealed class SqliteDatabase : IUnitOfWork
                                           REFERENCES StandardSessions(AccountId, CollectionId, SessionDate) ON DELETE CASCADE,
                                       FOREIGN KEY (CardId) REFERENCES Cards(Id) ON DELETE CASCADE
                                   );
+                                  CREATE INDEX IF NOT EXISTS IX_StandardSessionCards_CardId ON StandardSessionCards (CardId);
                                   CREATE TABLE IF NOT EXISTS Highscores (
                                       AccountId TEXT NOT NULL,
                                       CollectionId TEXT NOT NULL,

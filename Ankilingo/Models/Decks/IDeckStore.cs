@@ -18,34 +18,29 @@ public interface IDeckStore
     Deck[] ReadByCollection(Guid collectionId);
 
     /// <summary>
-    ///     Saves the deck and makes <see cref="Deck.Notes" /> its exact note list: notes missing
-    ///     from it are unlinked. Throws for a deck whose notes were not loaded.
+    ///     Saves the deck and moves every note in <see cref="Deck.Notes" /> into it. Notes are never
+    ///     unlinked: a note leaves a deck only by moving to another or by being deleted.
     /// </summary>
     void Upsert(Deck deck);
 
-    /// <summary>Locks or unlocks a deck for the logged-in account only, without touching note links.</summary>
+    /// <summary>Locks or unlocks a deck for the logged-in account only, without touching its notes.</summary>
     void SetState(Guid deckId, DeckState state);
 
+    /// <summary>Deletes the deck together with its notes and their cards.</summary>
     void Delete(Guid id);
 
-    /// <summary>Updates a deck's stored name without touching its note links.</summary>
+    /// <summary>Updates a deck's stored name without touching its notes.</summary>
     void Rename(Guid deckId, string name);
 
-    /// <summary>Creates the deck row if it does not exist without touching its note links.</summary>
+    /// <summary>Creates the deck row if it does not exist without touching its notes.</summary>
     void EnsureDeck(Deck deck);
 
-    /// <summary>
-    /// Links a note to a deck. A note can only belong to one deck, so any existing
-    /// link for the note is replaced.
-    /// </summary>
-    void AddNoteToDeck(Guid deckId, Guid noteId);
+    /// <summary>Moves a stored note, with its cards, to another deck.</summary>
+    void MoveNote(Guid noteId, Guid deckId);
 
-    /// <summary>Unlinks a note from a deck.</summary>
-    void RemoveNoteFromDeck(Guid deckId, Guid noteId);
+    /// <summary>Returns the id of the deck the note belongs to, or null for an unknown note.</summary>
+    Guid? ReadDeckIdForNote(Guid noteId);
 
-    /// <summary>Returns the ids of all decks that contain the given note.</summary>
-    IReadOnlyList<Guid> ReadDeckIdsForNote(Guid noteId);
-
-    /// <summary>Returns the ids of all notes linked to the given deck.</summary>
+    /// <summary>Returns the ids of all notes in the given deck.</summary>
     IReadOnlyList<Guid> ReadNoteIdsForDeck(Guid deckId);
 }

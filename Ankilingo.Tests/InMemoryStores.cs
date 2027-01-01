@@ -63,7 +63,17 @@ internal sealed class InMemoryStores : ICardStore, INoteStore, IDeckStore, IAnki
             .OfType<Note>()
             .ToArray();
 
-    void INoteStore.Upsert(Note note) => Notes[note.Id] = note;
+    void INoteStore.Upsert(Note note, Guid deckId)
+    {
+        Notes[note.Id] = note;
+        MoveNote(note.Id, deckId);
+    }
+
+    void INoteStore.Update(Note note)
+    {
+        if (Notes.ContainsKey(note.Id))
+            Notes[note.Id] = note;
+    }
 
     void INoteStore.Delete(Guid id)
     {
@@ -91,7 +101,18 @@ internal sealed class InMemoryStores : ICardStore, INoteStore, IDeckStore, IAnki
             deck.Lock();
     }
 
-    public void Delete(Guid id) => Decks.Remove(id);
+    /// <summary>Deletes the deck with its notes and their cards, like the database's cascade.</summary>
+    public void Delete(Guid id)
+    {
+        if (!Decks.Remove(id, out Deck? deck))
+            return;
+        foreach (Guid noteId in deck.NoteIds)
+        {
+            Notes.Remove(noteId);
+            foreach (Guid cardId in Cards.Values.Where(card => card.NoteId == noteId).Select(card => card.Id).ToArray())
+                Cards.Remove(cardId);
+        }
+    }
 
     public void Rename(Guid deckId, string name)
     {
@@ -115,28 +136,19 @@ internal sealed class InMemoryStores : ICardStore, INoteStore, IDeckStore, IAnki
         deck.AddNote(note);
     }
 
-    public void AddNoteToDeck(Guid deckId, Guid noteId)
+    public void MoveNote(Guid noteId, Guid deckId)
     {
         if (!Decks.TryGetValue(deckId, out Deck? deck))
             return;
         if (!Notes.TryGetValue(noteId, out Note? note))
             return;
-        foreach (Deck other in Decks.Values)
+        foreach (Deck other in Decks.Values.Where(other => other.Id != deckId))
             other.RemoveNote(noteId);
         deck.AddNote(note);
     }
 
-    public void RemoveNoteFromDeck(Guid deckId, Guid noteId)
-    {
-        if (Decks.TryGetValue(deckId, out Deck? deck))
-            deck.RemoveNote(noteId);
-    }
-
-    public IReadOnlyList<Guid> ReadDeckIdsForNote(Guid noteId) =>
-        Decks.Values
-            .Where(deck => deck.HasNote(noteId))
-            .Select(deck => deck.Id)
-            .ToArray();
+    public Guid? ReadDeckIdForNote(Guid noteId) =>
+        Decks.Values.FirstOrDefault(deck => deck.HasNote(noteId))?.Id;
 
     public IReadOnlyList<Guid> ReadNoteIdsForDeck(Guid deckId) =>
         Decks.TryGetValue(deckId, out Deck? deck) ? deck.NoteIds : Array.Empty<Guid>();
@@ -192,6 +204,8 @@ internal sealed class InMemoryStores : ICardStore, INoteStore, IDeckStore, IAnki
     void ICollectionStore.Delete(Guid id)
     {
         Collections.Remove(id);
+        foreach (Guid deckId in ReadByCollection(id).Select(deck => deck.Id).ToArray())
+            Delete(deckId);
         foreach (Guid accountId in SelectedCollections.Where(entry => entry.Value == id).Select(entry => entry.Key).ToArray())
             SelectedCollections.Remove(accountId);
     }

@@ -146,8 +146,41 @@ public sealed class ImportCommitter
                     }
                 }
 
+                // Decks first: a note is stored in its deck, so the deck row must exist.
+                var deckIdByNoteId = new Dictionary<Guid, Guid>();
+                foreach (Deck importedDeck in result.Decks)
+                {
+                    importedDeck.SetCollection(collection.Id);
+                    DetachFromOtherDecks(collection, importedDeck);
+                    Deck? existingDeck = collection.Decks.FirstOrDefault(deck => deck.Id == importedDeck.Id);
+                    Deck targetDeck;
+                    if (existingDeck is null)
+                    {
+                        collection.AddDeck(importedDeck);
+                        targetDeck = importedDeck;
+                    }
+                    else
+                    {
+                        existingDeck.SetName(importedDeck.Name);
+                        existingDeck.SetNotes(result.DeckMode == DeckImportMode.Merge
+                            ? MergeNotes(existingDeck.Notes, importedDeck.Notes)
+                            : importedDeck.Notes);
+                        targetDeck = existingDeck;
+                    }
+                    _deckStore.Upsert(targetDeck);
+                    foreach (Guid noteId in targetDeck.NoteIds)
+                        deckIdByNoteId[noteId] = targetDeck.Id;
+                }
+
+                // A note the import puts in no deck keeps the deck it has; a new one has no
+                // card either (every mapped card puts its note in a deck), so it is not stored.
                 foreach (Note note in notesToCommit.Values)
-                    _noteStore.Upsert(note);
+                {
+                    if (deckIdByNoteId.TryGetValue(note.Id, out Guid deckId))
+                        _noteStore.Upsert(note, deckId);
+                    else
+                        _noteStore.Update(note);
+                }
 
                 foreach (Card importedCard in result.Cards)
                 {
@@ -173,28 +206,6 @@ public sealed class ImportCommitter
                 foreach (Guid noteId in deletionPlan.NoteIds)
                     _noteStore.Delete(noteId);
 
-                foreach (Deck importedDeck in result.Decks)
-                {
-                    importedDeck.SetCollection(collection.Id);
-                    DetachFromOtherDecks(collection, importedDeck);
-                    Deck? existingDeck = collection.Decks.FirstOrDefault(deck => deck.Id == importedDeck.Id);
-                    Deck targetDeck;
-                    if (existingDeck is null)
-                    {
-                        collection.AddDeck(importedDeck);
-                        targetDeck = importedDeck;
-                    }
-                    else
-                    {
-                        existingDeck.SetName(importedDeck.Name);
-                        existingDeck.SetNotes(result.DeckMode == DeckImportMode.Merge
-                            ? MergeNotes(existingDeck.Notes, importedDeck.Notes)
-                            : importedDeck.Notes);
-                        targetDeck = existingDeck;
-                    }
-                    _deckStore.Upsert(targetDeck);
-                }
-
                 idMap?.Commit();
             });
 
@@ -213,8 +224,8 @@ public sealed class ImportCommitter
     }
 
     /// <summary>
-    ///     A note belongs to exactly one deck. The deck store moves the note's link on upsert;
-    ///     this keeps the in-memory collection in step with it.
+    ///     A note belongs to exactly one deck. The deck store moves the note on upsert; this
+    ///     keeps the in-memory collection in step with it.
     /// </summary>
     private static void DetachFromOtherDecks(Collection collection, Deck importedDeck)
     {

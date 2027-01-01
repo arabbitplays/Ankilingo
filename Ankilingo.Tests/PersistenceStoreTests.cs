@@ -7,6 +7,7 @@ using Ankilingo.Models.Cards;
 using Ankilingo.Models.Collections;
 using Ankilingo.Models.Decks;
 using Ankilingo.Models.Events;
+using Ankilingo.Models.Events.Messages;
 using Ankilingo.Models.Highscores;
 using Ankilingo.Models.Modes.Standard;
 using Ankilingo.Models.Notes;
@@ -214,20 +215,21 @@ public class PersistenceStoreTests
         var (note1, card1) = CreateNoteWithCard(DateTimeOffset.UtcNow);
         var (note2, card2) = CreateNoteWithCard(DateTimeOffset.UtcNow);
         var (note3, card3) = CreateNoteWithCard(DateTimeOffset.UtcNow);
+        var deck = Deck.Create("Languages");
+        var otherDeck = Deck.Create("Biology");
+        _deckStore.EnsureDeck(deck);
+        _deckStore.EnsureDeck(otherDeck);
         foreach (var note in new[] { note1, note2, note3 })
         {
-            _noteStore.Upsert(note);
+            StoreNote(note, otherDeck);
             _cardStore.Upsert(note.Cards[0]);
         }
 
-        var deck = Deck.Create("Languages");
         deck.AddNote(note1);
         deck.AddNote(note2);
         _deckStore.Upsert(deck);
 
-        Deck[] decks = _deckStore.ReadAll();
-        Assert.That(decks, Has.Length.EqualTo(1));
-        Assert.That(decks[0].Name, Is.EqualTo("Languages"));
+        Assert.That(_deckStore.ReadAll().Select(stored => stored.Name), Is.EquivalentTo(new[] { "Languages", "Biology" }));
         Assert.That(_cardStore.ReadAllFromDeck(deck.Id), Has.Count.EqualTo(2));
         Assert.That(_deckStore.ReadNoteIdsForDeck(deck.Id),
             Is.EquivalentTo(new[] { note1.Id, note2.Id }));
@@ -235,26 +237,27 @@ public class PersistenceStoreTests
         deck.SetNotes([note2, note3]);
         _deckStore.Upsert(deck);
 
+        // Upsert moves notes in but never unlinks one: note1 stays until it moves or is deleted.
         var cards = _cardStore.ReadAllFromDeck(deck.Id);
-        Assert.That(cards.Select(card => card.Id), Is.EquivalentTo(new[] { card2.Id, card3.Id }));
-        Assert.That(_deckStore.ReadDeckIdsForNote(note1.Id), Is.Empty);
+        Assert.That(cards.Select(card => card.Id), Is.EquivalentTo(new[] { card1.Id, card2.Id, card3.Id }));
+        Assert.That(_deckStore.ReadNoteIdsForDeck(otherDeck.Id), Is.Empty);
     }
 
     [Test]
-    public void DeckStore_AddNoteToDeck_ReplacesExistingDeckAssignment()
+    public void DeckStore_MoveNote_ReplacesExistingDeckAssignment()
     {
-        var (note, _) = CreateNoteWithCard(DateTimeOffset.UtcNow);
-        _noteStore.Upsert(note);
-        _cardStore.Upsert(note.Cards[0]);
+        var (note, card) = CreateNoteWithCard(DateTimeOffset.UtcNow);
         var firstDeck = Deck.Create("First");
         var secondDeck = Deck.Create("Second");
         _deckStore.EnsureDeck(firstDeck);
         _deckStore.EnsureDeck(secondDeck);
+        StoreNote(note, firstDeck);
+        _cardStore.Upsert(card);
 
-        _deckStore.AddNoteToDeck(firstDeck.Id, note.Id);
-        _deckStore.AddNoteToDeck(secondDeck.Id, note.Id);
+        _deckStore.MoveNote(note.Id, secondDeck.Id);
 
-        Assert.That(_deckStore.ReadDeckIdsForNote(note.Id), Is.EqualTo(new[] { secondDeck.Id }));
+        Assert.That(_deckStore.ReadDeckIdForNote(note.Id), Is.EqualTo(secondDeck.Id));
+        Assert.That(_cardStore.ReadAllFromDeck(secondDeck.Id).Select(moved => moved.Id), Is.EqualTo(new[] { card.Id }));
         Assert.That(_deckStore.ReadNoteIdsForDeck(firstDeck.Id), Is.Empty);
         Assert.That(_deckStore.ReadNoteIdsForDeck(secondDeck.Id), Is.EqualTo(new[] { note.Id }));
     }
@@ -263,36 +266,31 @@ public class PersistenceStoreTests
     public void CardStore_Delete_LeavesEmptyDeckForRemainingNote()
     {
         var (note, card) = CreateNoteWithCard(DateTimeOffset.UtcNow);
-        _noteStore.Upsert(note);
-        _cardStore.Upsert(card);
-
         var deck = Deck.Create("Languages");
-        deck.AddNote(note);
-        _deckStore.Upsert(deck);
+        StoreNote(note, deck);
+        _cardStore.Upsert(card);
 
         _cardStore.Delete(card.Id);
 
         Assert.That(_cardStore.Read(card.Id), Is.Null);
         Assert.That(_cardStore.ReadAllFromDeck(deck.Id), Is.Empty);
-        Assert.That(_deckStore.ReadDeckIdsForNote(note.Id), Is.EqualTo(new[] { deck.Id }));
+        Assert.That(_deckStore.ReadDeckIdForNote(note.Id), Is.EqualTo(deck.Id));
     }
 
     [Test]
-    public void DeckStore_Delete_RemovesDeckAndItsAssociations()
+    public void DeckStore_Delete_CascadesToNotesCardsAndProgress()
     {
         var (note, card) = CreateNoteWithCard(DateTimeOffset.UtcNow);
-        _noteStore.Upsert(note);
-        _cardStore.Upsert(card);
         var deck = Deck.Create("Languages");
-        deck.AddNote(note);
-        _deckStore.Upsert(deck);
+        StoreNote(note, deck);
+        _cardStore.Upsert(card);
 
         _deckStore.Delete(deck.Id);
 
         Assert.That(_deckStore.ReadAll(), Is.Empty);
-        Assert.That(_cardStore.Read(card.Id), Is.Not.Null);
-        Assert.That(_cardStore.ReadAllFromDeck(deck.Id), Is.Empty);
-        Assert.That(_deckStore.ReadDeckIdsForNote(note.Id), Is.Empty);
+        Assert.That(_noteStore.Read(note.Id), Is.Null);
+        Assert.That(_cardContentStore.Read(card.Id), Is.Null);
+        Assert.That(_cardProgressStore.Read(card.Id, _account.Id), Is.Null);
     }
 
     [Test]
@@ -362,11 +360,9 @@ public class PersistenceStoreTests
     public void CollectionService_LoadCollection_LoadsDecksWithNotesAndCards()
     {
         var (note, card) = CreateNoteWithCard(DateTimeOffset.UtcNow);
-        _noteStore.Upsert(note);
-        _cardStore.Upsert(card);
         var deck = Deck.Create("Languages");
-        deck.AddNote(note);
-        _deckStore.Upsert(deck);
+        StoreNote(note, deck);
+        _cardStore.Upsert(card);
 
         var service = CreateCollectionService();
         var collection = service.LoadCollection();
@@ -388,19 +384,15 @@ public class PersistenceStoreTests
         Card reverse = bothWays.GenerateCard(Guid.NewGuid(), Progress.Create(), due, 1);
         var (single, singleCard) = CreateNoteWithCard(due);
         var (otherNote, otherCard) = CreateNoteWithCard(due);
-        foreach (Note note in new[] { bothWays, single, otherNote })
-            _noteStore.Upsert(note);
+        var spanish = Deck.Create("Spanish");
+        var german = Deck.Create("German");
+        StoreNote(bothWays, spanish);
+        StoreNote(single, spanish);
+        StoreNote(otherNote, german);
         _cardStore.Upsert(forward);
         _cardContentStore.Upsert(CardContent.FromCard(reverse)); // never studied by this account
         _cardStore.Upsert(singleCard);
         _cardStore.Upsert(otherCard);
-        var spanish = Deck.Create("Spanish");
-        spanish.AddNote(bothWays);
-        spanish.AddNote(single);
-        var german = Deck.Create("German");
-        german.AddNote(otherNote);
-        _deckStore.Upsert(spanish);
-        _deckStore.Upsert(german);
 
         Collection collection = CreateCollectionService().LoadCollection();
 
@@ -422,14 +414,9 @@ public class PersistenceStoreTests
     {
         var (first, _) = CreateNoteWithCard(DateTimeOffset.UtcNow);
         var (second, _) = CreateNoteWithCard(DateTimeOffset.UtcNow);
-        _noteStore.Upsert(first);
-        _noteStore.Upsert(second);
         var deck = Deck.Create("Languages");
-        deck.AddNote(first);
-        var otherDeck = Deck.Create("Biology");
-        otherDeck.AddNote(second);
-        _deckStore.Upsert(deck);
-        _deckStore.Upsert(otherDeck);
+        StoreNote(first, deck);
+        StoreNote(second, Deck.Create("Biology"));
 
         IReadOnlyList<Note> notes = _noteStore.ReadAllFromDeck(deck.Id);
 
@@ -442,11 +429,9 @@ public class PersistenceStoreTests
     public void CollectionService_GetDecks_ReturnsCurrentCollectionDecksWithoutContent()
     {
         var (note, card) = CreateNoteWithCard(DateTimeOffset.UtcNow);
-        _noteStore.Upsert(note);
-        _cardStore.Upsert(card);
         var deck = Deck.Create("Languages");
-        deck.AddNote(note);
-        _deckStore.Upsert(deck);
+        StoreNote(note, deck);
+        _cardStore.Upsert(card);
         var otherCollection = Collection.Create("Other");
         _collectionStore.Upsert(otherCollection);
         _deckStore.Upsert(Deck.Create("Biology", otherCollection.Id));
@@ -602,7 +587,7 @@ public class PersistenceStoreTests
     public void CardAndNoteStores_RoundTripNotes()
     {
         var note = new Note(Guid.NewGuid(), "Front", "Back", notes: "Additional note");
-        _noteStore.Upsert(note);
+        StoreNote(note);
         var card = new Card(
             Guid.NewGuid(),
             note.Id,
@@ -621,7 +606,7 @@ public class PersistenceStoreTests
     public void NoteService_UpdateAndDelete_PersistAcrossSqliteStores()
     {
         var note = new Note(Guid.NewGuid(), "Old front", "Old back", NoteType.BothDirections, "Old notes");
-        _noteStore.Upsert(note);
+        StoreNote(note);
         Card first = new(Guid.NewGuid(), note.Id, new Progress(ProgressState.BACKLOG, 2),
             DateTimeOffset.UtcNow.AddDays(1), "Old front", "Old back", 0, 3, "Old notes");
         Card second = new(Guid.NewGuid(), note.Id, Progress.Create(),
@@ -772,6 +757,43 @@ public class PersistenceStoreTests
     }
 
     [Test]
+    public void CollectionService_TryDeleteCollection_CascadesToNotesCardsAndSessionCards()
+    {
+        var events = new EventMessageQueue();
+        var deleted = new List<DeckDeleted>();
+        events.Subscribe<DeckDeleted>(deleted.Add);
+        var service = new CollectionService(
+            _accountDeckStore, _cardStore, _noteStore, _collectionStore, events, _database,
+            new SelectedCollectionStore(_database), _accountContext);
+        Collection spanish = service.CreateCollection("Spanish");
+        Deck deck = Deck.Create("Verbs", spanish.Id);
+        (Note note, Card card) = CreateNoteWithCard(DateTimeOffset.UtcNow);
+        StoreNote(note, deck);
+        _cardStore.Upsert(card);
+        (Note kept, Card keptCard) = CreateNoteWithCard(DateTimeOffset.UtcNow);
+        StoreNote(kept);
+        _cardStore.Upsert(keptCard);
+        var sessions = new StandardSessionStore(_database);
+        DateOnly today = DateOnly.FromDateTime(DateTime.UtcNow);
+        sessions.Save(_account.Id, new StoredStandardSession(
+            spanish.Id, today, DateTimeOffset.UtcNow, 0, 0, 0, false,
+            [new StoredStandardSessionCard(card.Id, StandardSessionCardKind.Untouched, StandardSessionCardStatus.Pending)]));
+
+        Assert.That(service.TryDeleteCollection(spanish.Id, out _), Is.True);
+
+        Assert.That(deleted.Select(message => message.DeckId), Is.EqualTo(new[] { deck.Id }));
+        Assert.That(deleted[0].Result.RemovedNoteIds, Is.EqualTo(new[] { note.Id }));
+        Assert.That(deleted[0].Result.RemovedCardIds, Is.EqualTo(new[] { card.Id }));
+        Assert.That(_deckStore.Read(deck.Id), Is.Null);
+        Assert.That(_noteStore.Read(note.Id), Is.Null);
+        Assert.That(_cardContentStore.Read(card.Id), Is.Null);
+        Assert.That(_cardProgressStore.Read(card.Id, _account.Id), Is.Null);
+        Assert.That(sessions.Read(_account.Id, spanish.Id, today), Is.Null);
+        Assert.That(_noteStore.Read(kept.Id), Is.Not.Null);
+        Assert.That(_cardStore.Read(keptCard.Id), Is.Not.Null);
+    }
+
+    [Test]
     public void CardProgressStore_ReadMany_ReadsMoreIdsThanOneQueryTakes()
     {
         var studied = new List<Guid>();
@@ -827,21 +849,18 @@ public class PersistenceStoreTests
     }
 
     [Test]
-    public void DeckStore_Upsert_RefusesDeckReadWithoutItsNotes()
+    public void DeckStore_Upsert_KeepsNotesOfDeckReadWithoutThem()
     {
         (Note note, Card card) = CreateNoteWithCard(DateTimeOffset.UtcNow);
-        _noteStore.Upsert(note);
-        _cardStore.Upsert(card);
         var deck = Deck.Create("Languages");
-        deck.AddNote(note);
-        _deckStore.Upsert(deck);
+        StoreNote(note, deck);
+        _cardStore.Upsert(card);
         Deck withoutNotes = _deckStore.ReadByCollection(deck.CollectionId).Single();
+        withoutNotes.SetName("Renamed");
 
-        Assert.Throws<InvalidOperationException>(() => _deckStore.Upsert(withoutNotes));
-        Assert.That(_deckStore.ReadNoteIdsForDeck(deck.Id), Is.EqualTo(new[] { note.Id }));
+        _deckStore.Upsert(withoutNotes);
 
-        DeckContentLoader.Load(withoutNotes, _noteStore, _cardStore);
-        Assert.DoesNotThrow(() => _deckStore.Upsert(withoutNotes));
+        Assert.That(_deckStore.Read(deck.Id)!.Name, Is.EqualTo("Renamed"));
         Assert.That(_deckStore.ReadNoteIdsForDeck(deck.Id), Is.EqualTo(new[] { note.Id }));
     }
 
@@ -957,7 +976,7 @@ public class PersistenceStoreTests
     public void NoteStore_Delete_DeletesTheNotesCardsAndTheirProgress()
     {
         (Note note, Card card) = CreateNoteWithCard(DateTimeOffset.UtcNow);
-        _noteStore.Upsert(note);
+        StoreNote(note);
         _cardStore.Upsert(card);
 
         _noteStore.Delete(note.Id);
@@ -972,9 +991,8 @@ public class PersistenceStoreTests
         Guid deckId = Guid.Parse("7f1c3a52-0000-0000-0000-000000000001");
         var deck = new Deck(deckId, "Imported");
         var cardless = Note.Create("No", "Cards");
-        _noteStore.Upsert(cardless);
-        deck.AddNote(cardless);
         _accountDeckStore.Upsert(deck);
+        StoreNote(cardless, deck);
         Collection collection = CreateCollectionService().LoadCollection();
         Guid noteId = Guid.NewGuid();
         ImportResult result = CreateImportResult(noteId, Guid.NewGuid(), Progress.Create(), DateTimeOffset.UtcNow, 0);
@@ -993,16 +1011,19 @@ public class PersistenceStoreTests
     {
         Note first = Note.Create("First", "Back");
         Note second = Note.Create("Second", "Back");
+        Deck deck = Deck.Create("Languages");
 
         Assert.Throws<InvalidOperationException>(() => _database.Run(() =>
         {
-            _noteStore.Upsert(first);
-            _database.Run(() => _noteStore.Upsert(second));
+            _deckStore.EnsureDeck(deck);
+            _noteStore.Upsert(first, deck.Id);
+            _database.Run(() => _noteStore.Upsert(second, deck.Id));
             throw new InvalidOperationException("Fail after writing.");
         }));
 
         Assert.That(_noteStore.Read(first.Id), Is.Null);
         Assert.That(_noteStore.Read(second.Id), Is.Null);
+        Assert.That(_deckStore.Read(deck.Id), Is.Null);
     }
 
     [Test]
@@ -1014,9 +1035,8 @@ public class PersistenceStoreTests
 
         Note? readInside = unitOfWork.Run(() =>
         {
-            _noteStore.Upsert(note);
             _deckStore.EnsureDeck(deck);
-            _deckStore.AddNoteToDeck(deck.Id, note.Id);
+            _noteStore.Upsert(note, deck.Id);
             return _noteStore.Read(note.Id);
         });
 
@@ -1029,8 +1049,16 @@ public class PersistenceStoreTests
     private Guid StoredNoteId()
     {
         Note note = Note.Create("Front", "Back");
-        _noteStore.Upsert(note);
+        StoreNote(note);
         return note.Id;
+    }
+
+    /// <summary>Stores the note in the given deck, creating the deck if needed; without one, in a new deck.</summary>
+    private void StoreNote(Note note, Deck? deck = null)
+    {
+        deck ??= Deck.Create("Notes");
+        _deckStore.EnsureDeck(deck);
+        _noteStore.Upsert(note, deck.Id);
     }
 
     private Card CreateCard(DateTimeOffset dueUtc) =>

@@ -63,11 +63,9 @@ public sealed class AccountDeckStore : IDeckStore
         });
     }
 
-    public void AddNoteToDeck(Guid deckId, Guid noteId) => _decks.AddNoteToDeck(deckId, noteId);
+    public void MoveNote(Guid noteId, Guid deckId) => _decks.MoveNote(noteId, deckId);
 
-    public void RemoveNoteFromDeck(Guid deckId, Guid noteId) => _decks.RemoveNoteFromDeck(deckId, noteId);
-
-    public IReadOnlyList<Guid> ReadDeckIdsForNote(Guid noteId) => _decks.ReadDeckIdsForNote(noteId);
+    public Guid? ReadDeckIdForNote(Guid noteId) => _decks.ReadDeckIdForNote(noteId);
 
     public IReadOnlyList<Guid> ReadNoteIdsForDeck(Guid deckId) => _decks.ReadNoteIdsForDeck(deckId);
 

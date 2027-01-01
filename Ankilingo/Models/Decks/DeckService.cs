@@ -5,7 +5,6 @@ using Ankilingo.Models.Cards;
 using Ankilingo.Models.Collections;
 using Ankilingo.Models.Events;
 using Ankilingo.Models.Events.Messages;
-using Ankilingo.Models.Notes;
 
 namespace Ankilingo.Models.Decks;
 
@@ -15,20 +14,17 @@ public class DeckService
     private readonly CollectionService _collectionService;
     private readonly IDeckStore _deckStore;
     private readonly EventMessageQueue _eventQueue;
-    private readonly INoteStore _noteStore;
     private readonly IUnitOfWork _unitOfWork;
 
     public DeckService(
         ICardStore cardStore,
         IDeckStore deckStore,
-        INoteStore noteStore,
         EventMessageQueue eventQueue,
         CollectionService collectionService,
         IUnitOfWork unitOfWork)
     {
         _cardStore = cardStore ?? throw new ArgumentNullException(nameof(cardStore));
         _deckStore = deckStore ?? throw new ArgumentNullException(nameof(deckStore));
-        _noteStore = noteStore ?? throw new ArgumentNullException(nameof(noteStore));
         _eventQueue = eventQueue ?? throw new ArgumentNullException(nameof(eventQueue));
         _collectionService = collectionService ?? throw new ArgumentNullException(nameof(collectionService));
         _unitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
@@ -52,13 +48,21 @@ public class DeckService
     }
 
     /// <summary>
-    ///     Deletes a deck. Notes owned only by that deck are removed together with all
-    ///     their cards. Returns the removed ids so active sessions can be kept in sync.
+    ///     Deletes a deck; the store takes its notes and all their cards along. Returns the
+    ///     removed ids so active sessions can be kept in sync.
     /// </summary>
     public DeckDeletionResult DeleteDeck(Guid deckId)
     {
         DeckDeletionResult result = DeckDeletionResult.Empty;
-        _unitOfWork.Run(() => result = DeckDeleter.Delete(deckId, _deckStore, _noteStore, _cardStore));
+        _unitOfWork.Run(() =>
+        {
+            Guid[] noteIds = _deckStore.ReadNoteIdsForDeck(deckId).ToArray();
+            Guid[] cardIds = noteIds.Length == 0
+                ? []
+                : _cardStore.ReadAllFromDeck(deckId).Select(card => card.Id).ToArray();
+            _deckStore.Delete(deckId);
+            result = new DeckDeletionResult(cardIds, noteIds);
+        });
 
         _eventQueue.Publish(new DeckDeleted(deckId, result));
         return result;

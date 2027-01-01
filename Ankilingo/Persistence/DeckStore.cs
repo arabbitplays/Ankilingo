@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Ankilingo.Models.Decks;
 using Ankilingo.Models.Notes;
 using Microsoft.Data.Sqlite;
@@ -65,12 +66,10 @@ public sealed class DeckStore : ISharedDeckStore
 
     private static Deck MapDeck(SqliteDataReader reader)
     {
-        var deck = new Deck(
+        return new Deck(
             Guid.Parse(reader.GetString(0)),
             reader.GetString(1),
             Guid.Parse(reader.GetString(2)));
-        deck.MarkNotesNotLoaded();
-        return deck;
     }
 
     public void EnsureDeck(Deck deck)
@@ -89,62 +88,26 @@ public sealed class DeckStore : ISharedDeckStore
         cmd.ExecuteNonQuery();
     }
 
-    public void AddNoteToDeck(Guid deckId, Guid noteId)
-    {
-        _database.Run(() =>
-        {
-            using SqliteSession conn = _database.Open();
-
-            using (var delete = conn.CreateCommand())
-            {
-                delete.CommandText = "DELETE FROM DeckNotes WHERE NoteId = $noteId;";
-                delete.Parameters.AddWithValue("$noteId", noteId.ToString());
-                delete.ExecuteNonQuery();
-            }
-
-            using (var cmd = conn.CreateCommand())
-            {
-                cmd.CommandText = """
-                                  INSERT INTO DeckNotes (DeckId, NoteId)
-                                  VALUES ($deckId, $noteId);
-                                  """;
-                cmd.Parameters.AddWithValue("$deckId", deckId.ToString());
-                cmd.Parameters.AddWithValue("$noteId", noteId.ToString());
-                cmd.ExecuteNonQuery();
-            }
-        });
-    }
-
-    public void RemoveNoteFromDeck(Guid deckId, Guid noteId)
+    public void MoveNote(Guid noteId, Guid deckId)
     {
         using SqliteSession conn = _database.Open();
 
         using var cmd = conn.CreateCommand();
-        cmd.CommandText = """
-                          DELETE FROM DeckNotes
-                          WHERE DeckId = $deckId AND NoteId = $noteId;
-                          """;
+        cmd.CommandText = "UPDATE Notes SET DeckId = $deckId WHERE Id = $noteId;";
         cmd.Parameters.AddWithValue("$deckId", deckId.ToString());
         cmd.Parameters.AddWithValue("$noteId", noteId.ToString());
         cmd.ExecuteNonQuery();
     }
 
-    public IReadOnlyList<Guid> ReadDeckIdsForNote(Guid noteId)
+    public Guid? ReadDeckIdForNote(Guid noteId)
     {
         using SqliteSession conn = _database.Open();
 
         using var cmd = conn.CreateCommand();
-        cmd.CommandText = "SELECT DeckId FROM DeckNotes WHERE NoteId = $noteId;";
+        cmd.CommandText = "SELECT DeckId FROM Notes WHERE Id = $noteId;";
         cmd.Parameters.AddWithValue("$noteId", noteId.ToString());
 
-        var deckIds = new List<Guid>();
-        using var reader = cmd.ExecuteReader();
-        while (reader.Read())
-        {
-            deckIds.Add(Guid.Parse(reader.GetString(0)));
-        }
-
-        return deckIds;
+        return cmd.ExecuteScalar() is string deckId ? Guid.Parse(deckId) : null;
     }
 
     public IReadOnlyList<Guid> ReadNoteIdsForDeck(Guid deckId)
@@ -152,7 +115,7 @@ public sealed class DeckStore : ISharedDeckStore
         using SqliteSession conn = _database.Open();
 
         using var cmd = conn.CreateCommand();
-        cmd.CommandText = "SELECT NoteId FROM DeckNotes WHERE DeckId = $deckId;";
+        cmd.CommandText = "SELECT Id FROM Notes WHERE DeckId = $deckId;";
         cmd.Parameters.AddWithValue("$deckId", deckId.ToString());
 
         var noteIds = new List<Guid>();
@@ -168,9 +131,6 @@ public sealed class DeckStore : ISharedDeckStore
     public void Upsert(Deck deck)
     {
         ArgumentNullException.ThrowIfNull(deck);
-        if (!deck.AreNotesLoaded)
-            throw new InvalidOperationException(
-                $"Deck '{deck.Name}' was read without its notes; saving it would unlink all of them.");
 
         _database.Run(() =>
         {
@@ -188,31 +148,26 @@ public sealed class DeckStore : ISharedDeckStore
                 cmd.Parameters.AddWithValue("$id", deck.Id.ToString());
                 cmd.Parameters.AddWithValue("$collectionId", deck.CollectionId.ToString());
                 cmd.Parameters.AddWithValue("$name", deck.Name);
-                        cmd.ExecuteNonQuery();
-            }
-
-            using (var cmd = conn.CreateCommand())
-            {
-                cmd.CommandText = "DELETE FROM DeckNotes WHERE DeckId = $deckId;";
-                cmd.Parameters.AddWithValue("$deckId", deck.Id.ToString());
                 cmd.ExecuteNonQuery();
             }
 
-            foreach (Note note in deck.Notes)
+            foreach (Guid[] chunk in deck.NoteIds.Chunk(SqliteDatabase.MaxIdsPerQuery))
             {
-                using var deleteOtherLinks = conn.CreateCommand();
-                deleteOtherLinks.CommandText = "DELETE FROM DeckNotes WHERE NoteId = $noteId;";
-                deleteOtherLinks.Parameters.AddWithValue("$noteId", note.Id.ToString());
-                deleteOtherLinks.ExecuteNonQuery();
+                using var move = conn.CreateCommand();
+                var parameterNames = new List<string>(chunk.Length);
+                foreach (Guid noteId in chunk)
+                {
+                    string name = "$note" + parameterNames.Count;
+                    parameterNames.Add(name);
+                    move.Parameters.AddWithValue(name, noteId.ToString());
+                }
 
-                using var insert = conn.CreateCommand();
-                insert.CommandText = """
-                                     INSERT INTO DeckNotes (DeckId, NoteId)
-                                     VALUES ($deckId, $noteId);
-                                     """;
-                insert.Parameters.AddWithValue("$deckId", deck.Id.ToString());
-                insert.Parameters.AddWithValue("$noteId", note.Id.ToString());
-                insert.ExecuteNonQuery();
+                move.Parameters.AddWithValue("$deckId", deck.Id.ToString());
+                move.CommandText = $"""
+                                    UPDATE Notes SET DeckId = $deckId
+                                    WHERE Id IN ({string.Join(", ", parameterNames)});
+                                    """;
+                move.ExecuteNonQuery();
             }
         });
     }

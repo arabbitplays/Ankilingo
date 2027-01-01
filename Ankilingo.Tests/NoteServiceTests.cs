@@ -142,7 +142,7 @@ public class NoteServiceTests
         Assert.That(deck.Notes.Select(linked => linked.Id), Is.EqualTo(new[] { note.Id }));
         Assert.That(deck.Cards.Select(card => card.Id),
             Is.EquivalentTo(note.Cards.Select(card => card.Id)));
-        Assert.That(stores.ReadDeckIdsForNote(note.Id), Is.EqualTo(new[] { deck.Id }));
+        Assert.That(stores.ReadDeckIdForNote(note.Id), Is.EqualTo(deck.Id));
     }
 
     [Test]
@@ -160,7 +160,7 @@ public class NoteServiceTests
 
         service.MoveNoteToDeck(note.Id, target);
 
-        Assert.That(stores.ReadDeckIdsForNote(note.Id), Is.EqualTo(new[] { target.Id }));
+        Assert.That(stores.ReadDeckIdForNote(note.Id), Is.EqualTo(target.Id));
         var reloaded = TestServiceConfig.CreateCollectionService(stores).LoadCollection();
         Deck loadedSource = reloaded.Decks.Single(deck => deck.Id == source.Id);
         Deck loadedTarget = reloaded.Decks.Single(deck => deck.Id == target.Id);

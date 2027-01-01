@@ -43,11 +43,12 @@ public class NoteService
         note.SetCards(cards);
     }
 
-    public void SaveNote(Note note)
+    /// <summary>Saves the note with its cards into the given deck, which must exist.</summary>
+    public void SaveNote(Note note, Guid deckId)
     {
         _unitOfWork.Run(() =>
         {
-            _noteStore.Upsert(note);
+            _noteStore.Upsert(note, deckId);
             foreach (var card in note.Cards) _cardStore.Upsert(card);
         });
     }
@@ -61,10 +62,8 @@ public class NoteService
         GenerateCards(note);
         _unitOfWork.Run(() =>
         {
-            SaveNote(note);
-            // Create the deck row if needed, then link the note (and thereby all its cards).
             _deckStore.EnsureDeck(deck);
-            _deckStore.AddNoteToDeck(deck.Id, note.Id);
+            SaveNote(note, deck.Id);
         });
 
         deck.AddNote(note);
@@ -89,12 +88,12 @@ public class NoteService
     {
         ArgumentNullException.ThrowIfNull(targetDeck);
 
-        Guid[] sourceDeckIds = _deckStore.ReadDeckIdsForNote(noteId).ToArray();
+        Guid[] sourceDeckIds = _deckStore.ReadDeckIdForNote(noteId) is { } sourceDeckId ? [sourceDeckId] : [];
         Guid[] cardIds = _cardStore.ReadAllFromNote(noteId).Select(card => card.Id).ToArray();
         _unitOfWork.Run(() =>
         {
             _deckStore.EnsureDeck(targetDeck);
-            _deckStore.AddNoteToDeck(targetDeck.Id, noteId);
+            _deckStore.MoveNote(noteId, targetDeck.Id);
         });
 
         _eventQueue.Publish(new NoteMoved(noteId, cardIds, sourceDeckIds, targetDeck.Id));
@@ -152,18 +151,24 @@ public class NoteService
         Deck? deck,
         bool removeUnsupportedCards)
     {
-        Note note = _noteStore.Read(sourceCard.NoteId) ?? CreateNoteFromCard(sourceCard);
-        note.Update(frontside, backside, notes, type);
-        _noteStore.Upsert(note);
-
         if (deck is not null)
             _deckStore.EnsureDeck(deck);
+
+        Note? storedNote = _noteStore.Read(sourceCard.NoteId);
+        Note note = storedNote ?? CreateNoteFromCard(sourceCard);
+        note.Update(frontside, backside, notes, type);
+        if (storedNote is not null)
+            _noteStore.Update(note);
+        else if (deck is not null)
+            _noteStore.Upsert(note, deck.Id);
+        else
+            throw new InvalidOperationException(
+                $"Note {note.Id} is not stored and no deck was given to put it in.");
 
         List<Card> cards = new(_cardStore.ReadAllFromNote(note.Id));
         if (!cards.Exists(card => card.Id == sourceCard.Id))
             cards.Add(sourceCard);
 
-        EnsureNoteInDeck(note.Id, deck);
         List<Card> createdCards = EnsureCardsForType(note, cards);
         var createdCardIds = new HashSet<Guid>(createdCards.Select(card => card.Id));
         cards.AddRange(createdCards);
@@ -211,7 +216,7 @@ public class NoteService
             if (typeChanged)
             {
                 note.ChangeType(type);
-                _noteStore.Upsert(note);
+                _noteStore.Update(note);
             }
 
             foreach (Card card in _cardStore.ReadAllFromNote(note.Id))
@@ -240,11 +245,10 @@ public class NoteService
 
     public Deck? FindDeckForNote(Guid noteId)
     {
-        IReadOnlyList<Guid> deckIds = _deckStore.ReadDeckIdsForNote(noteId);
-        if (deckIds.Count == 0)
+        if (_deckStore.ReadDeckIdForNote(noteId) is not { } deckId)
             return null;
 
-        Deck? deck = _deckStore.Read(deckIds[0]);
+        Deck? deck = _deckStore.Read(deckId);
         if (deck is null)
             return null;
 
@@ -288,15 +292,6 @@ public class NoteService
         }
 
         return created;
-    }
-
-    private void EnsureNoteInDeck(Guid noteId, Deck? fallbackDeck)
-    {
-        if (_deckStore.ReadDeckIdsForNote(noteId).Count == 0 && fallbackDeck is not null)
-        {
-            _deckStore.EnsureDeck(fallbackDeck);
-            _deckStore.AddNoteToDeck(fallbackDeck.Id, noteId);
-        }
     }
 
     private static Note CreateNoteFromCard(Card card)

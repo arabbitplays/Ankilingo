@@ -127,7 +127,7 @@ public class CollectionService
     }
 
     /// <summary>
-    ///     Deletes a collection with all its decks, and the notes and cards only those decks held.
+    ///     Deletes a collection with all its decks and their notes and cards.
     ///     The last collection cannot be deleted. Deleting the current collection switches to another
     ///     one once the deletion is committed, before the deletion events are published, so nothing
     ///     reacts to them on behalf of the deleted collection. Highscores, study sessions and Anki
@@ -152,8 +152,17 @@ public class CollectionService
         var deletions = new List<(Guid DeckId, DeckDeletionResult Result)>();
         _unitOfWork.Run(() =>
         {
+            // Deleting the collection takes its decks, notes and cards along; read their ids
+            // first so the deletion events can report them.
             foreach (Deck deck in _deckStore.ReadByCollection(collectionId))
-                deletions.Add((deck.Id, DeckDeleter.Delete(deck.Id, _deckStore, _noteStore, _cardStore)));
+            {
+                Guid[] noteIds = _deckStore.ReadNoteIdsForDeck(deck.Id).ToArray();
+                Guid[] cardIds = noteIds.Length == 0
+                    ? []
+                    : _cardStore.ReadAllFromDeck(deck.Id).Select(card => card.Id).ToArray();
+                deletions.Add((deck.Id, new DeckDeletionResult(cardIds, noteIds)));
+            }
+
             _collectionStore.Delete(collectionId);
         });
 

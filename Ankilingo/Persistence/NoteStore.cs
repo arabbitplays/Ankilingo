@@ -32,10 +32,9 @@ public sealed class NoteStore : INoteStore
 
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
-                          SELECT n.Id, n.Front, n.Back, n.Type, n.Notes
-                          FROM Notes n
-                          INNER JOIN DeckNotes dn ON dn.NoteId = n.Id
-                          WHERE dn.DeckId = $deckId;
+                          SELECT Id, Front, Back, Type, Notes
+                          FROM Notes
+                          WHERE DeckId = $deckId;
                           """;
         cmd.Parameters.AddWithValue("$deckId", deckId.ToString());
 
@@ -57,26 +56,51 @@ public sealed class NoteStore : INoteStore
             (NoteType)reader.GetInt32(3),
             reader.GetString(4));
 
-    public void Upsert(Note note)
+    public void Upsert(Note note, Guid deckId)
     {
+        ArgumentNullException.ThrowIfNull(note);
+
         using SqliteSession conn = _database.Open();
 
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
-                          INSERT INTO Notes (Id, Front, Back, Type, Notes)
-                          VALUES ($id, $front, $back, $type, $notes)
+                          INSERT INTO Notes (Id, DeckId, Front, Back, Type, Notes)
+                          VALUES ($id, $deckId, $front, $back, $type, $notes)
                           ON CONFLICT(Id) DO UPDATE SET
+                              DeckId = excluded.DeckId,
                               Front = excluded.Front,
                               Back = excluded.Back,
                               Type = excluded.Type,
                               Notes = excluded.Notes;
                           """;
+        cmd.Parameters.AddWithValue("$deckId", deckId.ToString());
+        AddContentParameters(cmd, note);
+        cmd.ExecuteNonQuery();
+    }
+
+    public void Update(Note note)
+    {
+        ArgumentNullException.ThrowIfNull(note);
+
+        using SqliteSession conn = _database.Open();
+
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+                          UPDATE Notes
+                          SET Front = $front, Back = $back, Type = $type, Notes = $notes
+                          WHERE Id = $id;
+                          """;
+        AddContentParameters(cmd, note);
+        cmd.ExecuteNonQuery();
+    }
+
+    private static void AddContentParameters(SqliteCommand cmd, Note note)
+    {
         cmd.Parameters.AddWithValue("$id", note.Id.ToString());
         cmd.Parameters.AddWithValue("$front", note.Frontside);
         cmd.Parameters.AddWithValue("$back", note.Backside);
         cmd.Parameters.AddWithValue("$type", (int)note.Type);
         cmd.Parameters.AddWithValue("$notes", note.Notes);
-        cmd.ExecuteNonQuery();
     }
 
     public void Delete(Guid id)

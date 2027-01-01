@@ -217,7 +217,7 @@ public class CsvImportTests
 
         Assert.That(result.addedNoteCount, Is.EqualTo(1));
         Assert.That(source.NoteIds, Is.EqualTo(new[] { note.Id }));
-        Assert.That(_stores.ReadDeckIdsForNote(note.Id), Is.EqualTo(new[] { source.Id }));
+        Assert.That(_stores.ReadDeckIdForNote(note.Id), Is.EqualTo(source.Id));
         Note copy = target.Decks.Single().Notes.Single();
         Assert.That(copy.Id, Is.Not.EqualTo(note.Id));
         Assert.That(copy.Frontside, Is.EqualTo(note.Frontside));
@@ -303,9 +303,8 @@ public class CsvImportTests
         }
 
         CardStore.Upsert(forward);
-        NoteStore.Upsert(note);
-        deck.AddNote(note);
         _stores.Upsert(deck);
+        NoteStore.Upsert(note, deck.Id);
         return (note, forward, reverse);
     }
 }
