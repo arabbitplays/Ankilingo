@@ -24,7 +24,7 @@ public static class NoteCsvExporter
     public static readonly IReadOnlyList<string> InfoLines =
     [
         "ID: the note's unique ID. When imported into a collection that has a note with this ID the row updates that note and keeps its learning progress.",
-        "ID: leave it empty to create a new note. An ID that is not in the collection also creates a new note (with that ID). Each ID may appear only once.",
+        "ID: leave it empty to create a new note. An ID that is not in the collection also creates a new note, so importing into another collection copies the notes. Each ID may appear only once.",
         $"Template: {string.Join(" or ", Enum.GetNames<NoteType>())} (case-insensitive).",
         "Template: Simple makes one card (front -> back). BothDirections makes two cards (front -> back and back -> front).",
         "Template: leave it empty to keep the current template of an existing note. New notes then use Simple.",

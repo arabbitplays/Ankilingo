@@ -12,8 +12,10 @@ namespace Ankilingo.Import;
 
 /// <summary>
 ///     Maps CSV rows to an <see cref="ImportResult" /> that merges into the collection.
-///     A row whose ID names a stored note updates that note and keeps its cards (and so their
-///     progress); a row without an ID, or with an ID that is not stored yet, creates a note.
+///     A row whose ID names a note of the target collection updates that note and keeps its cards
+///     (and so their progress); any other row creates a note. A row whose ID names a note of another
+///     collection creates a copy with a new ID, so importing never takes notes out of another
+///     collection.
 /// </summary>
 public sealed class CsvImportMapper
 {
@@ -40,6 +42,7 @@ public sealed class CsvImportMapper
         var notes = new List<Note>();
         var cards = new List<Card>();
         var seenIds = new HashSet<Guid>();
+        var collectionNoteIds = collection.Decks.SelectMany(deck => deck.NoteIds).ToHashSet();
         int skippedNoteCount = 0;
         int addedNoteCount = 0;
         int addedCardCount = 0;
@@ -55,9 +58,11 @@ public sealed class CsvImportMapper
                 continue;
             }
 
-            Note? existing = row.Id is { } existingId ? _noteStore.Read(existingId) : null;
+            Note? existing = row.Id is { } existingId && collectionNoteIds.Contains(existingId)
+                ? _noteStore.Read(existingId)
+                : null;
             var note = new Note(
-                row.Id ?? Guid.NewGuid(),
+                existing?.Id ?? NewNoteId(row.Id),
                 row.Front,
                 row.Back,
                 row.Type ?? existing?.Type ?? NoteType.Simple,
@@ -82,6 +87,10 @@ public sealed class CsvImportMapper
             addedNoteCount,
             addedCardCount) { DeckMode = DeckImportMode.Merge };
     }
+
+    /// <summary>The row's ID for a new note, unless a note of another collection already uses it.</summary>
+    private Guid NewNoteId(Guid? rowId) =>
+        rowId is { } id && _noteStore.Read(id) is null ? id : Guid.NewGuid();
 
     /// <summary>Generates the note's cards, reusing stored cards per template. Returns the number of new cards.</summary>
     private int AddCards(Note note, IReadOnlyList<Card> storedCards)

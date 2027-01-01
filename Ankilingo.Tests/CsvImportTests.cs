@@ -205,6 +205,27 @@ public class CsvImportTests
     }
 
     [Test]
+    public void Import_IntoOtherCollection_CopiesNotes_AndLeavesSourceCollectionUntouched()
+    {
+        Deck source = AddDeck("Spanish");
+        (Note note, Card forward, _) = SeedNote(source, NoteType.Simple);
+        string csv = NoteCsvExporter.BuildCsv(source.Notes, source.Notes.ToDictionary(n => n.Id, _ => source.Name));
+        var target = new Collection(Guid.NewGuid(), "Target");
+
+        ImportResult result = _importer.Map(CsvNoteReader.Parse(csv), target);
+        _importer.CommitToCollection(target, result);
+
+        Assert.That(result.addedNoteCount, Is.EqualTo(1));
+        Assert.That(source.NoteIds, Is.EqualTo(new[] { note.Id }));
+        Assert.That(_stores.ReadDeckIdsForNote(note.Id), Is.EqualTo(new[] { source.Id }));
+        Note copy = target.Decks.Single().Notes.Single();
+        Assert.That(copy.Id, Is.Not.EqualTo(note.Id));
+        Assert.That(copy.Frontside, Is.EqualTo(note.Frontside));
+        Assert.That(CardStore.Read(forward.Id)!.Progress, Is.EqualTo(forward.Progress));
+        Assert.That(CardStore.ReadAllFromNote(copy.Id).Single().Progress.State, Is.EqualTo(ProgressState.UNTOUCHED));
+    }
+
+    [Test]
     public void Map_Throws_WhenIdAppearsTwice()
     {
         Guid id = Guid.NewGuid();
