@@ -38,23 +38,6 @@ public sealed class NoteStore : INoteStore
                           );
                           """;
         cmd.ExecuteNonQuery();
-        EnsureColumn(conn, "Type", "INTEGER NOT NULL DEFAULT 0");
-        EnsureColumn(conn, "Notes", "TEXT NOT NULL DEFAULT ''");
-    }
-
-    private static void EnsureColumn(SqliteConnection conn, string name, string definition)
-    {
-        using var check = conn.CreateCommand();
-        check.CommandText = "SELECT COUNT(*) FROM pragma_table_info('Notes') WHERE name = $name;";
-        check.Parameters.AddWithValue("$name", name);
-        if (Convert.ToInt32(check.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture) != 0)
-        {
-            return;
-        }
-
-        using var alter = conn.CreateCommand();
-        alter.CommandText = $"ALTER TABLE Notes ADD COLUMN {name} {definition};";
-        alter.ExecuteNonQuery();
     }
 
     public Note? Read(Guid id)

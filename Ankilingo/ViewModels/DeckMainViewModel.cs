@@ -5,6 +5,7 @@ using Ankilingo.Models;
 using Ankilingo.Models.cards;
 using Ankilingo.Models.collection;
 using Ankilingo.Models.decks;
+using Ankilingo.Models.notes;
 using Ankilingo.Models.progress;
 using CommunityToolkit.Mvvm.ComponentModel;
 
@@ -204,27 +205,29 @@ public partial class DeckMainViewModel : ViewModelBase
         var collection = new Collection();
 
         var languages = Deck.Create("Languages");
-        languages.AddCard(CreateCard("Hello", "Hallo"));
-        languages.AddCard(CreateCard("Goodbye", "Auf Wiedersehen"));
+        AddDesignTimeNote(languages, "Hello", "Hallo");
+        AddDesignTimeNote(languages, "Goodbye", "Auf Wiedersehen");
         collection.AddDeck(languages);
 
         var spanish = Deck.Create("Languages\x1fSpanish");
-        spanish.AddCard(CreateCard("Hola", "Hello"));
+        AddDesignTimeNote(spanish, "Hola", "Hello");
         collection.AddDeck(spanish);
 
         var german = Deck.Create("Languages\x1fGerman");
-        german.AddCard(CreateCard("Hallo", "Hello"));
+        AddDesignTimeNote(german, "Hallo", "Hello");
         collection.AddDeck(german);
 
         var biology = Deck.Create("Biology");
-        biology.AddCard(CreateCard("Cell", "The basic unit of life"));
+        AddDesignTimeNote(biology, "Cell", "The basic unit of life");
         collection.AddDeck(biology);
 
         return collection;
     }
 
-    private static Card CreateCard(string frontside, string backside)
+    private static void AddDesignTimeNote(Deck deck, string frontside, string backside)
     {
-        return new Card(Guid.NewGuid(), Guid.NewGuid(), Progress.Create(), DateTimeOffset.UtcNow, frontside, backside);
+        Note note = Note.Create(frontside, backside);
+        note.AddCard(note.GenerateCard(Guid.NewGuid(), Progress.Create(), DateTimeOffset.UtcNow));
+        deck.AddNote(note);
     }
 }

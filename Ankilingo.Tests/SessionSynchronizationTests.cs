@@ -88,7 +88,7 @@ public class SessionSynchronizationTests
         stores.Notes[note.Id] = note;
         var card = new Card(Guid.NewGuid(), note.Id, Progress.Create(), Now, "Front", "Back");
         stores.Cards[card.Id] = card;
-        parent.AddCard(card);
+        stores.AddCardToDeck(parent, card);
 
         DeckDeletionResult result = deckService.DeleteDeck(parent.Id);
 
@@ -164,7 +164,8 @@ public class SessionSynchronizationTests
 
             events.Add(message);
         }, typeof(CollectionImported));
-        deck.AddCard(card);
+        note.AddCard(card);
+        deck.AddNote(note);
         var result = new ImportResult(
             new Dictionary<string, Deck> { ["d"] = deck },
             new Dictionary<string, Note> { ["n"] = note },
@@ -441,7 +442,7 @@ public class SessionSynchronizationTests
         // Simulate the deck becoming locked without pruning the already-running session.
         var nowLocked = new Deck(unlocked.Id, unlocked.Name, DeckState.LOCKED);
         stores.Decks[unlocked.Id] = nowLocked;
-        nowLocked.AddCard(stores.Cards[card.Id]);
+        stores.AddCardToDeck(nowLocked, stores.Cards[card.Id]);
         Deck targetLocked = CreateDeck(stores, "Other locked", false);
 
         noteService.MoveNoteToDeck(note.Id, targetLocked);
@@ -984,11 +985,13 @@ public class SessionSynchronizationTests
         Card importedUpdated = new(
             updatedMatch.Id, updatedMatchNote.Id, new Progress(ProgressState.NEW, 0), Now,
             "Updated match front", "Updated match back");
-        importedDeck.AddCard(importedUpdated);
+        updatedNote.AddCard(importedUpdated);
+        importedDeck.AddNote(updatedNote);
         Note addedNote = new(Guid.NewGuid(), "Added front", "Added back");
         Card addedCard = new(
             Guid.NewGuid(), addedNote.Id, Progress.Create(), Now, "Added front", "Added back");
-        importedDeck.AddCard(addedCard);
+        addedNote.AddCard(addedCard);
+        importedDeck.AddNote(addedNote);
         var result = new ImportResult(
             new[] { importedDeck },
             new[] { updatedNote, addedNote },
@@ -1071,7 +1074,7 @@ public class SessionSynchronizationTests
         foreach (Card card in cards)
         {
             stores.Cards[card.Id] = card;
-            deck.AddCard(card);
+            stores.AddCardToDeck(deck, card);
         }
 
         stores.Upsert(deck);

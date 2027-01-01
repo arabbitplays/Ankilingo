@@ -47,24 +47,6 @@ public sealed class CardStore : ICardStore
                           );
                           """;
         cmd.ExecuteNonQuery();
-        EnsureColumn(conn, "TemplateIdx", "INTEGER NOT NULL DEFAULT 0");
-        EnsureColumn(conn, "Lapses", "INTEGER NOT NULL DEFAULT 0");
-        EnsureColumn(conn, "Notes", "TEXT NOT NULL DEFAULT ''");
-    }
-
-    private static void EnsureColumn(SqliteConnection conn, string columnName, string definition)
-    {
-        using var check = conn.CreateCommand();
-        check.CommandText = "SELECT COUNT(*) FROM pragma_table_info('Cards') WHERE name = $name;";
-        check.Parameters.AddWithValue("$name", columnName);
-        if (Convert.ToInt32(check.ExecuteScalar(), CultureInfo.InvariantCulture) != 0)
-        {
-            return;
-        }
-
-        using var alter = conn.CreateCommand();
-        alter.CommandText = $"ALTER TABLE Cards ADD COLUMN {columnName} {definition};";
-        alter.ExecuteNonQuery();
     }
 
     public Card? Read(Guid id)
@@ -109,8 +91,8 @@ public sealed class CardStore : ICardStore
         cmd.CommandText = """
                           SELECT c.Id, c.NoteId, c.Front, c.Back, c.ProgressState, c.ProgressLevel, c.DueUtc, c.TemplateIdx, c.Lapses, c.Notes
                           FROM Cards c
-                          INNER JOIN DeckCards dc ON dc.CardId = c.Id
-                          WHERE dc.DeckId = $deckId;
+                          INNER JOIN DeckNotes dn ON dn.NoteId = c.NoteId
+                          WHERE dn.DeckId = $deckId;
                           """;
         cmd.Parameters.AddWithValue("$deckId", deckId.ToString());
 

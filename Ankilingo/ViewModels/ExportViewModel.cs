@@ -80,8 +80,8 @@ public partial class ExportViewModel : ViewModelBase
 
         try
         {
-            IReadOnlyList<Note> notes = CollectSelectedNotes();
-            NoteCsvExporter.Export(path, notes);
+            (IReadOnlyList<Note> notes, IReadOnlyDictionary<Guid, string> deckNames) = CollectSelectedNotes();
+            NoteCsvExporter.Export(path, notes, deckNames);
             ErrorMessage = string.Empty;
             StatusMessage = $"Exported {notes.Count} {(notes.Count == 1 ? "note" : "notes")} to {path}.";
             _onExported?.Invoke(notes.Count);
@@ -98,27 +98,27 @@ public partial class ExportViewModel : ViewModelBase
 
     private bool CanExport() => !string.IsNullOrWhiteSpace(ExportPath);
 
-    private IReadOnlyList<Note> CollectSelectedNotes()
+    private (IReadOnlyList<Note> Notes, IReadOnlyDictionary<Guid, string> DeckNames) CollectSelectedNotes()
     {
-        if (_noteService is null)
-            return Array.Empty<Note>();
-
         var notes = new List<Note>();
-        var seenNoteIds = new HashSet<Guid>();
+        var deckNames = new Dictionary<Guid, string>();
+        if (_noteService is null)
+            return (notes, deckNames);
+
         foreach (ExportDeckOptionViewModel option in Decks.Where(deck => deck.IsSelected))
         {
-            foreach (var card in option.Deck.Cards)
+            foreach (Note deckNote in option.Deck.Notes)
             {
-                if (!seenNoteIds.Add(card.NoteId))
+                if (deckNames.ContainsKey(deckNote.Id))
                     continue;
 
-                Note? note = _noteService.GetNote(card.NoteId);
-                if (note is not null)
-                    notes.Add(note);
+                Note note = _noteService.GetNote(deckNote.Id) ?? deckNote;
+                notes.Add(note);
+                deckNames[note.Id] = option.Deck.Name;
             }
         }
 
-        return notes;
+        return (notes, deckNames);
     }
 }
 

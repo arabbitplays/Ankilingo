@@ -188,7 +188,9 @@ public class NoteEditingTests
     {
         var deck = Deck.Create("Deck");
         Card card = new(Guid.NewGuid(), Guid.NewGuid(), Progress.Create(), Now, "Front", "Back");
-        deck.AddCard(card);
+        var note = new Note(card.NoteId, card.Frontside, card.Backside);
+        note.AddCard(card);
+        deck.AddNote(note);
         Card? edited = null;
         Card? deleted = null;
         var viewModel = new DeckViewModel(
@@ -404,8 +406,10 @@ public class NoteEditingTests
             secondNote.Frontside, secondNote.Backside, notes: secondNote.Notes);
         stores.Cards[first.Id] = first;
         stores.Cards[second.Id] = second;
-        deck.AddCard(first);
-        deck.AddCard(second);
+        firstNote.AddCard(first);
+        secondNote.AddCard(second);
+        deck.AddNote(firstNote);
+        deck.AddNote(secondNote);
         stores.Decks[deck.Id] = deck;
         return deck;
     }

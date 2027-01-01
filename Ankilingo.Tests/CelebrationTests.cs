@@ -55,7 +55,7 @@ public class CelebrationTests
         stores.Cards[review.Id] = review;
         Deck deck = Deck.Create("Unlocked");
         deck.Unlock();
-        deck.AddCard(review);
+        stores.AddCardToDeck(deck, review);
         stores.Decks[deck.Id] = deck;
 
         var sessionService = TestServiceConfig.CreateSessionService(collectionService, progressService, cardService, clock, stores);
@@ -94,7 +94,7 @@ public class CelebrationTests
         foreach (Card card in new[] { first, second })
         {
             stores.Cards[card.Id] = card;
-            deck.AddCard(card);
+            stores.AddCardToDeck(deck, card);
         }
         stores.Decks[deck.Id] = deck;
 
@@ -127,7 +127,7 @@ public class CelebrationTests
         {
             Card card = MakeCard($"Front{i}", $"Back{i}", ProgressState.BACKLOG, Now.AddDays(1));
             stores.Cards[card.Id] = card;
-            deck.AddCard(card);
+            stores.AddCardToDeck(deck, card);
         }
         stores.Decks[deck.Id] = deck;
 

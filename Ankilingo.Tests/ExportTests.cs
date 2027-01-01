@@ -19,7 +19,7 @@ public class ExportTests
     {
         string csv = NoteCsvExporter.BuildCsv([]);
 
-        Assert.That(csv, Is.EqualTo("ID,Template,Front,Back,Notes\r\n"));
+        Assert.That(csv, Is.EqualTo("ID,Template,Front,Back,Notes,Deck\r\n"));
     }
 
     [Test]
@@ -44,9 +44,28 @@ public class ExportTests
         string csv = NoteCsvExporter.BuildCsv(notes);
 
         string expected =
-            "ID,Template,Front,Back,Notes\r\n" +
-            "11111111-1111-1111-1111-111111111111,BothDirections,\"Hello, world\",\"Say \"\"hi\"\"\",\"line one\nline two\"\r\n" +
-            "22222222-2222-2222-2222-222222222222,Simple,Front,Back,\r\n";
+            "ID,Template,Front,Back,Notes,Deck\r\n" +
+            "11111111-1111-1111-1111-111111111111,BothDirections,\"Hello, world\",\"Say \"\"hi\"\"\",\"line one\nline two\",\r\n" +
+            "22222222-2222-2222-2222-222222222222,Simple,Front,Back,,\r\n";
+        Assert.That(csv, Is.EqualTo(expected));
+    }
+
+    [Test]
+    public void BuildCsv_WritesDeckNameColumn()
+    {
+        var note = new Note(
+            Guid.Parse("33333333-3333-3333-3333-333333333333"),
+            "Front",
+            "Back",
+            NoteType.Simple,
+            "Notes");
+        var deckNames = new Dictionary<Guid, string> { [note.Id] = "Languages, Spanish" };
+
+        string csv = NoteCsvExporter.BuildCsv([note], deckNames);
+
+        string expected =
+            "ID,Template,Front,Back,Notes,Deck\r\n" +
+            "33333333-3333-3333-3333-333333333333,Simple,Front,Back,Notes,\"Languages, Spanish\"\r\n";
         Assert.That(csv, Is.EqualTo(expected));
     }
 
@@ -59,21 +78,23 @@ public class ExportTests
         var selectedDeck = Deck.Create("Languages");
         var otherDeck = Deck.Create("Biology");
         Note shared = Note.Create("Hallo", "Hello", NoteType.Simple, "shared");
+        shared.AddCard(shared.GenerateCard(0));
         stores.Notes[shared.Id] = shared;
+        stores.Cards[shared.Cards[0].Id] = shared.Cards[0];
+        selectedDeck.AddNote(shared);
 
-        var selectedCard = shared.GenerateCard(0);
-        stores.Cards[selectedCard.Id] = selectedCard;
-        selectedDeck.AddCard(selectedCard);
+        Note other = Note.Create("Zelle", "Cell", NoteType.Simple, "other");
+        other.AddCard(other.GenerateCard(0));
+        stores.Notes[other.Id] = other;
+        stores.Cards[other.Cards[0].Id] = other.Cards[0];
+        otherDeck.AddNote(other);
 
-        var otherCard = shared.GenerateCard(0);
-        otherDeck.AddCard(otherCard);
-
-        var secondDeck = Deck.Create("Languages::Spanish");
+        var secondDeck = Deck.Create("Languages\x1fSpanish");
         Note spanish = Note.Create("Hola", "Hello", NoteType.BothDirections, "spanish");
+        spanish.AddCard(spanish.GenerateCard(0));
         stores.Notes[spanish.Id] = spanish;
-        var spanishCard = spanish.GenerateCard(0);
-        stores.Cards[spanishCard.Id] = spanishCard;
-        secondDeck.AddCard(spanishCard);
+        stores.Cards[spanish.Cards[0].Id] = spanish.Cards[0];
+        secondDeck.AddNote(spanish);
 
         var collection = new Collection();
         collection.AddDeck(selectedDeck);
@@ -94,7 +115,10 @@ public class ExportTests
             Assert.That(viewModel.HasError, Is.False);
             Assert.That(csv, Does.Contain(shared.Id.ToString()));
             Assert.That(csv, Does.Contain(spanish.Id.ToString()));
+            Assert.That(csv, Does.Not.Contain(other.Id.ToString()));
             Assert.That(csv.Split(shared.Id.ToString()).Length - 1, Is.EqualTo(1));
+            Assert.That(csv, Does.Contain("Languages"));
+            Assert.That(csv, Does.Contain("Languages\x1fSpanish"));
             Assert.That(viewModel.StatusMessage, Does.Contain("2 notes"));
         }
         finally
@@ -111,8 +135,10 @@ public class ExportTests
         var noteService = new NoteService(stores, stores, stores);
         var deck = Deck.Create("Languages");
         Note note = Note.Create("Hallo", "Hello");
+        note.AddCard(note.GenerateCard(0));
         stores.Notes[note.Id] = note;
-        deck.AddCard(note.GenerateCard(0));
+        stores.Cards[note.Cards[0].Id] = note.Cards[0];
+        deck.AddNote(note);
         var collection = new Collection();
         collection.AddDeck(deck);
 

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Ankilingo.Models.cards;
 using Ankilingo.Models.collection;
+using Ankilingo.Models.notes;
 using Ankilingo.Models.progress;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -60,14 +61,16 @@ public partial class DeckViewModel : ViewModelBase
     private static Deck CreateDesignTimeDeck()
     {
         var deck = Deck.Create("Sample Deck");
-        deck.AddCard(CreateCard(Progress.Create(), "What is Ankilingo?", "A spaced repetition app."));
-        deck.AddCard(CreateCard(new Progress(ProgressState.NEW, 1), "Front of the card", "Back of the card"));
-        deck.AddCard(CreateCard(new Progress(ProgressState.BACKLOG, 7), "Another prompt", "Another answer"));
+        AddDesignTimeNote(deck, Progress.Create(), "What is Ankilingo?", "A spaced repetition app.");
+        AddDesignTimeNote(deck, new Progress(ProgressState.NEW, 1), "Front of the card", "Back of the card");
+        AddDesignTimeNote(deck, new Progress(ProgressState.BACKLOG, 7), "Another prompt", "Another answer");
         return deck;
     }
 
-    private static Card CreateCard(Progress progress, string frontside, string backside)
+    private static void AddDesignTimeNote(Deck deck, Progress progress, string frontside, string backside)
     {
-        return new Card(Guid.NewGuid(), Guid.NewGuid(), progress, DateTimeOffset.UtcNow, frontside, backside);
+        Note note = Note.Create(frontside, backside);
+        note.AddCard(note.GenerateCard(Guid.NewGuid(), progress, DateTimeOffset.UtcNow));
+        deck.AddNote(note);
     }
 }

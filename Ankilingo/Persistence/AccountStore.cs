@@ -49,27 +49,6 @@ public sealed class AccountStore : IAccountStore
                           );
                           """;
         cmd.ExecuteNonQuery();
-
-        AddColumnIfMissing(conn, "FreezeDays", "TEXT NOT NULL DEFAULT ''");
-        AddColumnIfMissing(conn, "OwnedAssets", $"TEXT NOT NULL DEFAULT '{Account.StandardHelperSkin}'");
-        AddColumnIfMissing(conn, "SelectedHelperSkin", $"TEXT NOT NULL DEFAULT '{Account.StandardHelperSkin}'");
-        AddColumnIfMissing(conn, "SelectedHelperAccessory", "TEXT NOT NULL DEFAULT ''");
-        AddColumnIfMissing(conn, "Xp", "INTEGER NOT NULL DEFAULT 0");
-        AddColumnIfMissing(conn, "DoubleXpUntil", "TEXT NOT NULL DEFAULT ''");
-    }
-
-    private static void AddColumnIfMissing(SqliteConnection conn, string columnName, string columnDefinition)
-    {
-        using var alter = conn.CreateCommand();
-        alter.CommandText = $"ALTER TABLE Accounts ADD COLUMN {columnName} {columnDefinition};";
-        try
-        {
-            alter.ExecuteNonQuery();
-        }
-        catch (SqliteException)
-        {
-            // Column already exists.
-        }
     }
 
     public Account? Read(Guid id)

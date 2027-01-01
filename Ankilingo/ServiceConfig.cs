@@ -132,7 +132,11 @@ public static class ServiceConfig
         services.AddSingleton<ShopFactory>();
         services.AddSingleton<ProgressService>();
         services.AddSingleton<Collection>();
-        services.AddSingleton<CollectionService>();
+        services.AddSingleton(provider => new CollectionService(
+            provider.GetRequiredService<IDeckStore>(),
+            provider.GetRequiredService<ICardStore>(),
+            provider.GetRequiredService<INoteStore>(),
+            provider.GetRequiredService<EventMessageQueue>()));
         services.AddSingleton<SessionRewardService>();
         services.AddSingleton<HighscoreService>();
         services.AddSingleton<DeckService>();

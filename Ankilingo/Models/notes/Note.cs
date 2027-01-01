@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Ankilingo.Models.cards;
 using Ankilingo.Models.progress;
 
@@ -27,12 +28,35 @@ public class Note
         Notes = notes ?? string.Empty;
     }
 
+    private readonly List<Card> _cards = new();
+
     public Guid Id { get; private set; }
     public string Frontside { get; private set; }
     public string Backside { get; private set; }
     public NoteType Type { get; private set; }
     public string Notes { get; private set; }
-    public List<Card> Cards { get; set; } = new();
+    public IReadOnlyList<Card> Cards => _cards;
+
+    public void SetCards(IEnumerable<Card> cards)
+    {
+        ArgumentNullException.ThrowIfNull(cards);
+        _cards.Clear();
+        _cards.AddRange(cards);
+    }
+
+    public void AddCard(Card card)
+    {
+        ArgumentNullException.ThrowIfNull(card);
+        if (_cards.All(existing => existing.Id != card.Id))
+            _cards.Add(card);
+    }
+
+    public void RemoveCard(Guid cardId)
+    {
+        _cards.RemoveAll(card => card.Id == cardId);
+    }
+
+    public bool HasCard(Guid cardId) => _cards.Any(card => card.Id == cardId);
 
     public void Update(string frontside, string backside, string notes, NoteType? type = null)
     {

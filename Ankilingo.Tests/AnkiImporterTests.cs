@@ -55,7 +55,8 @@ public class AnkiImporterTests
             DateTimeOffset.UtcNow,
             note.Frontside,
             note.Backside);
-        newDeck.AddCard(card);
+        note.AddCard(card);
+        newDeck.AddNote(note);
 
         var result = new ImportResult(
             new Dictionary<string, Deck> { ["1"] = newDeck },
@@ -114,7 +115,9 @@ public class AnkiImporterTests
             "New front",
             "New back",
             lapses: 9);
-        deck.AddCard(importedCard);
+        var importedNote = new Note(noteId, "New front", "New back");
+        importedNote.AddCard(importedCard);
+        deck.AddNote(importedNote);
 
         var result = new ImportResult(
             new Dictionary<string, Deck> { ["1"] = deck },
@@ -202,6 +205,99 @@ public class AnkiImporterTests
 
         Assert.That(result.Cards, Has.Count.EqualTo(2));
         Assert.That(result.Cards.All(card => card.Notes == "Additional info"), Is.True);
+    }
+
+    [Test]
+    public void Map_ConsolidatesSiblingCardsIntoForwardCardsDeck()
+    {
+        var stores = new InMemoryStores();
+        var mapper = new AnkiImportMapper(new ProgressService(), new AnkiIdMapper(stores));
+        AnkiModel model = new("m1", "Basic", ["Front", "Back"])
+        {
+            Type = NoteType.BothDirections
+        };
+        var source = new AnkiImportData(
+            [model],
+            [new AnkiSourceNote("n1", "m1", ["Front", "Back"])],
+            [
+                new AnkiSourceCard(
+                    "c2", "n1", "d2", Type: 0, Queue: 0, Due: 0, Interval: 0,
+                    Repetitions: 0, Lapses: 0, Ord: 1),
+                new AnkiSourceCard(
+                    "c1", "n1", "d1", Type: 0, Queue: 0, Due: 0, Interval: 0,
+                    Repetitions: 0, Lapses: 0, Ord: 0),
+            ],
+            [new AnkiSourceDeck("d1", "Languages"), new AnkiSourceDeck("d2", "Biology")],
+            new DateTimeOffset(2026, 12, 22, 0, 0, 0, TimeSpan.Zero));
+
+        ImportResult result = mapper.Map(source);
+
+        Assert.That(result.Cards, Has.Count.EqualTo(2));
+        Assert.That(result.Decks, Has.Count.EqualTo(1));
+        Deck deck = result.Decks[0];
+        Assert.That(deck.Name, Is.EqualTo("Languages"));
+        Assert.That(deck.Cards.Select(card => card.Id), Is.EquivalentTo(result.Cards.Select(card => card.Id)));
+    }
+
+    [Test]
+    public void Map_ConsolidatesSiblingCardsIntoMajorityDeck()
+    {
+        var stores = new InMemoryStores();
+        var mapper = new AnkiImportMapper(new ProgressService(), new AnkiIdMapper(stores));
+        AnkiModel model = new("m1", "Basic", ["Front", "Back"])
+        {
+            Type = NoteType.BothDirections
+        };
+        var source = new AnkiImportData(
+            [model],
+            [new AnkiSourceNote("n1", "m1", ["Front", "Back"])],
+            [
+                new AnkiSourceCard(
+                    "c1", "n1", "d1", Type: 0, Queue: 0, Due: 0, Interval: 0,
+                    Repetitions: 0, Lapses: 0, Ord: 1),
+                new AnkiSourceCard(
+                    "c2", "n1", "d2", Type: 0, Queue: 0, Due: 0, Interval: 0,
+                    Repetitions: 0, Lapses: 0, Ord: 0),
+                new AnkiSourceCard(
+                    "c3", "n1", "d2", Type: 0, Queue: 0, Due: 0, Interval: 0,
+                    Repetitions: 0, Lapses: 0, Ord: 1),
+            ],
+            [new AnkiSourceDeck("d1", "Minority"), new AnkiSourceDeck("d2", "Majority")],
+            new DateTimeOffset(2026, 12, 22, 0, 0, 0, TimeSpan.Zero));
+
+        ImportResult result = mapper.Map(source);
+
+        Assert.That(result.Decks, Has.Count.EqualTo(1));
+        Assert.That(result.Decks[0].Name, Is.EqualTo("Majority"));
+        Assert.That(result.Decks[0].Cards, Has.Count.EqualTo(3));
+        Assert.That(result.Decks[0].Notes, Has.Count.EqualTo(1));
+    }
+
+    [Test]
+    public void Map_KeepsExistingSiblingDeckWhenForwardCardIsMissing()
+    {
+        var stores = new InMemoryStores();
+        var mapper = new AnkiImportMapper(new ProgressService(), new AnkiIdMapper(stores));
+        AnkiModel model = new("m1", "Basic", ["Front", "Back"])
+        {
+            Type = NoteType.BothDirections
+        };
+        var source = new AnkiImportData(
+            [model],
+            [new AnkiSourceNote("n1", "m1", ["Front", "Back"])],
+            [
+                new AnkiSourceCard(
+                    "c2", "n1", "d2", Type: 0, Queue: 0, Due: 0, Interval: 0,
+                    Repetitions: 0, Lapses: 0, Ord: 1),
+            ],
+            [new AnkiSourceDeck("d1", "First"), new AnkiSourceDeck("d2", "Second")],
+            new DateTimeOffset(2026, 12, 22, 0, 0, 0, TimeSpan.Zero));
+
+        ImportResult result = mapper.Map(source);
+
+        Assert.That(result.Decks, Has.Count.EqualTo(1));
+        Assert.That(result.Decks[0].Name, Is.EqualTo("Second"));
+        Assert.That(result.Decks[0].Cards, Has.Count.EqualTo(1));
     }
 
     [Test]

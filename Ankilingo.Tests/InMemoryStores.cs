@@ -30,8 +30,13 @@ internal sealed class InMemoryStores : ICardStore, INoteStore, IDeckStore, IAnki
     IReadOnlyList<Card> ICardStore.ReadAllDueBefore(DateTimeOffset time) =>
         Cards.Values.Where(card => card.DueUtc <= time).ToArray();
 
-    IReadOnlyList<Card> ICardStore.ReadAllFromDeck(Guid deckId) =>
-        Decks.TryGetValue(deckId, out var deck) ? deck.Cards.ToArray() : Array.Empty<Card>();
+    IReadOnlyList<Card> ICardStore.ReadAllFromDeck(Guid deckId)
+    {
+        if (!Decks.TryGetValue(deckId, out Deck? deck))
+            return Array.Empty<Card>();
+        var noteIds = deck.Notes.Select(note => note.Id).ToHashSet();
+        return Cards.Values.Where(card => noteIds.Contains(card.NoteId)).ToArray();
+    }
 
     IReadOnlyList<Card> ICardStore.ReadAllFromNote(Guid noteId) =>
         Cards.Values.Where(card => card.NoteId == noteId).ToArray();
@@ -40,18 +45,20 @@ internal sealed class InMemoryStores : ICardStore, INoteStore, IDeckStore, IAnki
 
     void ICardStore.Delete(Guid id)
     {
-        Cards.Remove(id);
-        foreach (var deck in Decks.Values)
-        {
-            deck.SetCards(deck.Cards.Where(card => card.Id != id));
-        }
+        if (Cards.Remove(id, out Card? card) && Notes.TryGetValue(card.NoteId, out Note? note))
+            note.RemoveCard(id);
     }
 
     Note? INoteStore.Read(Guid id) => Notes.GetValueOrDefault(id);
 
     void INoteStore.Upsert(Note note) => Notes[note.Id] = note;
 
-    void INoteStore.Delete(Guid id) => Notes.Remove(id);
+    void INoteStore.Delete(Guid id)
+    {
+        Notes.Remove(id);
+        foreach (Deck deck in Decks.Values)
+            deck.RemoveNote(id);
+    }
 
     public Deck[] ReadAll() => Decks.Values.ToArray();
 
@@ -67,28 +74,45 @@ internal sealed class InMemoryStores : ICardStore, INoteStore, IDeckStore, IAnki
 
     public void EnsureDeck(Deck deck) => Decks.TryAdd(deck.Id, deck);
 
-    public void AddCardToDeck(Guid deckId, Guid cardId)
+    /// <summary>Seeds a note (created when missing) and its card, then links the note to the deck.</summary>
+    public void AddCardToDeck(Deck deck, Card card)
+    {
+        if (!Notes.TryGetValue(card.NoteId, out Note? note))
+        {
+            note = new Note(card.NoteId, card.Frontside, card.Backside);
+            Notes[note.Id] = note;
+        }
+
+        note.AddCard(card);
+        Cards[card.Id] = card;
+        deck.AddNote(note);
+    }
+
+    public void AddNoteToDeck(Guid deckId, Guid noteId)
     {
         if (!Decks.TryGetValue(deckId, out Deck? deck))
             return;
-        if (!Cards.TryGetValue(cardId, out Card? card))
+        if (!Notes.TryGetValue(noteId, out Note? note))
             return;
-        if (!deck.Cards.Any(existing => existing.Id == cardId))
-            deck.AddCard(card);
+        foreach (Deck other in Decks.Values)
+            other.RemoveNote(noteId);
+        deck.AddNote(note);
     }
 
-    public void RemoveCardFromDeck(Guid deckId, Guid cardId)
+    public void RemoveNoteFromDeck(Guid deckId, Guid noteId)
     {
-        if (!Decks.TryGetValue(deckId, out Deck? deck))
-            return;
-        deck.SetCards(deck.Cards.Where(card => card.Id != cardId));
+        if (Decks.TryGetValue(deckId, out Deck? deck))
+            deck.RemoveNote(noteId);
     }
 
-    public IReadOnlyList<Guid> ReadDeckIdsForCard(Guid cardId) =>
+    public IReadOnlyList<Guid> ReadDeckIdsForNote(Guid noteId) =>
         Decks.Values
-            .Where(deck => deck.Cards.Any(card => card.Id == cardId))
+            .Where(deck => deck.HasNote(noteId))
             .Select(deck => deck.Id)
             .ToArray();
+
+    public IReadOnlyList<Guid> ReadNoteIdsForDeck(Guid deckId) =>
+        Decks.TryGetValue(deckId, out Deck? deck) ? deck.NoteIds : Array.Empty<Guid>();
 
     Dictionary<string, Guid> IAnkiIdStore.ReadAll() => new(AnkiIds);
 

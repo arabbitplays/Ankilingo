@@ -9,18 +9,14 @@ namespace Ankilingo.Models.collection;
 /// Builds the implicit deck tree from hierarchical deck names.
 /// </summary>
 /// <remarks>
-/// Anki encodes deck paths with a separator: modern Anki databases use the ASCII
-/// unit separator <c>U+001F</c> (as seen in this app's database, e.g.
-/// <c>Sp. Duoligo Sec. 1␟Unit 1 Lektion 1</c>), while older collections use
-/// <c>::</c>. Both are treated as parent/child separators. A deck can be both a
-/// real deck with its own cards and a parent of further decks.
+/// Anki encodes deck paths with the ASCII unit separator <c>U+001F</c>
+/// (as seen in this app's database, e.g. <c>Sp. Duoligo Sec. 1␟Unit 1 Lektion 1</c>).
+/// A deck can be both a real deck with its own notes and a parent of further decks.
 /// </remarks>
 public static class DeckHierarchy
 {
     /// <summary>Canonical separator used for internally built paths.</summary>
     public const char Separator = '\x1f';
-
-    private const string LegacySeparator = "::";
 
     /// <summary>Splits a full deck name into its path segments, without parent prefixes.</summary>
     public static IReadOnlyList<string> GetSegments(string? fullName)
@@ -30,8 +26,7 @@ public static class DeckHierarchy
             return Array.Empty<string>();
         }
 
-        string normalized = fullName.Replace(LegacySeparator, Separator.ToString(), StringComparison.Ordinal);
-        string[] segments = normalized
+        string[] segments = fullName
             .Split(Separator)
             .Select(segment => segment.Trim())
             .Where(segment => segment.Length > 0)

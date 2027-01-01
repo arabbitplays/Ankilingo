@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Ankilingo.Models.notes;
 using Microsoft.Data.Sqlite;
 
 namespace Ankilingo.Models.collection;
@@ -35,26 +36,15 @@ public sealed class DeckStore : IDeckStore
                               Name TEXT NOT NULL,
                               State INTEGER NOT NULL
                           );
-                          CREATE TABLE IF NOT EXISTS DeckCards (
+                          CREATE TABLE IF NOT EXISTS DeckNotes (
                               DeckId TEXT NOT NULL,
-                              CardId TEXT NOT NULL,
-                              PRIMARY KEY (DeckId, CardId),
+                              NoteId TEXT NOT NULL UNIQUE,
+                              PRIMARY KEY (DeckId, NoteId),
                               FOREIGN KEY (DeckId) REFERENCES Decks(Id) ON DELETE CASCADE,
-                              FOREIGN KEY (CardId) REFERENCES Cards(Id) ON DELETE CASCADE
+                              FOREIGN KEY (NoteId) REFERENCES Notes(Id) ON DELETE CASCADE
                           );
                           """;
         cmd.ExecuteNonQuery();
-
-        using var alter = conn.CreateCommand();
-        alter.CommandText = "ALTER TABLE Decks ADD COLUMN State INTEGER NOT NULL DEFAULT 0;";
-        try
-        {
-            alter.ExecuteNonQuery();
-        }
-        catch (SqliteException)
-        {
-            // Column already exists.
-        }
     }
 
     public Deck[] ReadAll()
@@ -95,44 +85,58 @@ public sealed class DeckStore : IDeckStore
         cmd.ExecuteNonQuery();
     }
 
-    public void AddCardToDeck(Guid deckId, Guid cardId)
+    public void AddNoteToDeck(Guid deckId, Guid noteId)
+    {
+        using var conn = new SqliteConnection(_connectionString);
+        conn.Open();
+
+        using var tx = conn.BeginTransaction();
+        using (var delete = conn.CreateCommand())
+        {
+            delete.Transaction = tx;
+            delete.CommandText = "DELETE FROM DeckNotes WHERE NoteId = $noteId;";
+            delete.Parameters.AddWithValue("$noteId", noteId.ToString());
+            delete.ExecuteNonQuery();
+        }
+
+        using (var cmd = conn.CreateCommand())
+        {
+            cmd.Transaction = tx;
+            cmd.CommandText = """
+                              INSERT INTO DeckNotes (DeckId, NoteId)
+                              VALUES ($deckId, $noteId);
+                              """;
+            cmd.Parameters.AddWithValue("$deckId", deckId.ToString());
+            cmd.Parameters.AddWithValue("$noteId", noteId.ToString());
+            cmd.ExecuteNonQuery();
+        }
+
+        tx.Commit();
+    }
+
+    public void RemoveNoteFromDeck(Guid deckId, Guid noteId)
     {
         using var conn = new SqliteConnection(_connectionString);
         conn.Open();
 
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
-                          INSERT OR IGNORE INTO DeckCards (DeckId, CardId)
-                          VALUES ($deckId, $cardId);
+                          DELETE FROM DeckNotes
+                          WHERE DeckId = $deckId AND NoteId = $noteId;
                           """;
         cmd.Parameters.AddWithValue("$deckId", deckId.ToString());
-        cmd.Parameters.AddWithValue("$cardId", cardId.ToString());
+        cmd.Parameters.AddWithValue("$noteId", noteId.ToString());
         cmd.ExecuteNonQuery();
     }
 
-    public void RemoveCardFromDeck(Guid deckId, Guid cardId)
+    public IReadOnlyList<Guid> ReadDeckIdsForNote(Guid noteId)
     {
         using var conn = new SqliteConnection(_connectionString);
         conn.Open();
 
         using var cmd = conn.CreateCommand();
-        cmd.CommandText = """
-                          DELETE FROM DeckCards
-                          WHERE DeckId = $deckId AND CardId = $cardId;
-                          """;
-        cmd.Parameters.AddWithValue("$deckId", deckId.ToString());
-        cmd.Parameters.AddWithValue("$cardId", cardId.ToString());
-        cmd.ExecuteNonQuery();
-    }
-
-    public IReadOnlyList<Guid> ReadDeckIdsForCard(Guid cardId)
-    {
-        using var conn = new SqliteConnection(_connectionString);
-        conn.Open();
-
-        using var cmd = conn.CreateCommand();
-        cmd.CommandText = "SELECT DeckId FROM DeckCards WHERE CardId = $cardId;";
-        cmd.Parameters.AddWithValue("$cardId", cardId.ToString());
+        cmd.CommandText = "SELECT DeckId FROM DeckNotes WHERE NoteId = $noteId;";
+        cmd.Parameters.AddWithValue("$noteId", noteId.ToString());
 
         var deckIds = new List<Guid>();
         using var reader = cmd.ExecuteReader();
@@ -142,6 +146,25 @@ public sealed class DeckStore : IDeckStore
         }
 
         return deckIds;
+    }
+
+    public IReadOnlyList<Guid> ReadNoteIdsForDeck(Guid deckId)
+    {
+        using var conn = new SqliteConnection(_connectionString);
+        conn.Open();
+
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT NoteId FROM DeckNotes WHERE DeckId = $deckId;";
+        cmd.Parameters.AddWithValue("$deckId", deckId.ToString());
+
+        var noteIds = new List<Guid>();
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read())
+        {
+            noteIds.Add(Guid.Parse(reader.GetString(0)));
+        }
+
+        return noteIds;
     }
 
     public void Upsert(Deck deck)
@@ -170,25 +193,28 @@ public sealed class DeckStore : IDeckStore
         using (var cmd = conn.CreateCommand())
         {
             cmd.Transaction = tx;
-            cmd.CommandText = "DELETE FROM DeckCards WHERE DeckId = $deckId;";
+            cmd.CommandText = "DELETE FROM DeckNotes WHERE DeckId = $deckId;";
             cmd.Parameters.AddWithValue("$deckId", deck.Id.ToString());
             cmd.ExecuteNonQuery();
         }
 
-        using (var cmd = conn.CreateCommand())
+        foreach (Note note in deck.Notes)
         {
-            cmd.Transaction = tx;
-            cmd.CommandText = """
-                              INSERT OR IGNORE INTO DeckCards (DeckId, CardId)
-                              VALUES ($deckId, $cardId);
-                              """;
-            cmd.Parameters.AddWithValue("$deckId", deck.Id.ToString());
-            var cardIdParam = cmd.Parameters.Add("$cardId", SqliteType.Text);
-            foreach (var card in deck.Cards)
-            {
-                cardIdParam.Value = card.Id.ToString();
-                cmd.ExecuteNonQuery();
-            }
+            using var deleteOtherLinks = conn.CreateCommand();
+            deleteOtherLinks.Transaction = tx;
+            deleteOtherLinks.CommandText = "DELETE FROM DeckNotes WHERE NoteId = $noteId;";
+            deleteOtherLinks.Parameters.AddWithValue("$noteId", note.Id.ToString());
+            deleteOtherLinks.ExecuteNonQuery();
+
+            using var insert = conn.CreateCommand();
+            insert.Transaction = tx;
+            insert.CommandText = """
+                                 INSERT INTO DeckNotes (DeckId, NoteId)
+                                 VALUES ($deckId, $noteId);
+                                 """;
+            insert.Parameters.AddWithValue("$deckId", deck.Id.ToString());
+            insert.Parameters.AddWithValue("$noteId", note.Id.ToString());
+            insert.ExecuteNonQuery();
         }
 
         tx.Commit();

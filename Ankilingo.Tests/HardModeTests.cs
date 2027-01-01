@@ -29,14 +29,14 @@ public class HardModeTests
             Card card = MakeCard($"Front{lapses}", $"Back{lapses}", lapses);
             unlockedCards.Add(card);
             stores.Cards[card.Id] = card;
-            unlocked.AddCard(card);
+            stores.AddCardToDeck(unlocked, card);
         }
         stores.Decks[unlocked.Id] = unlocked;
 
         Deck locked = Deck.Create("Locked");
         Card lockedHardest = MakeCard("LockedFront", "LockedBack", lapses: 100);
         stores.Cards[lockedHardest.Id] = lockedHardest;
-        locked.AddCard(lockedHardest);
+        stores.AddCardToDeck(locked, lockedHardest);
         stores.Decks[locked.Id] = locked;
 
         var service = TestServiceConfig.CreateHardModeService(collectionService, new Random(1), stores);
@@ -60,7 +60,7 @@ public class HardModeTests
         var collectionService = new CollectionService(stores, stores);
         Deck locked = Deck.Create("Locked");
         Card card = MakeCard("Front", "Back", 5);
-        locked.AddCard(card);
+        stores.AddCardToDeck(locked, card);
         stores.Decks[locked.Id] = locked;
         var service = TestServiceConfig.CreateHardModeService(collectionService, new Random(1), stores);
 
@@ -208,7 +208,7 @@ public class HardModeTests
         deck.Unlock();
         Card card = MakeCard("Front", "Back", lapses: 3);
         stores.Cards[card.Id] = card;
-        deck.AddCard(card);
+        stores.AddCardToDeck(deck, card);
         stores.Decks[deck.Id] = deck;
 
         var sessionService = TestServiceConfig.CreateSessionService(collectionService, progressService, cardService, clock, stores);
@@ -243,7 +243,7 @@ public class HardModeTests
         deck.Unlock();
         Card card = MakeCard("Front", "Back", lapses: 3);
         stores.Cards[card.Id] = card;
-        deck.AddCard(card);
+        stores.AddCardToDeck(deck, card);
         stores.Decks[deck.Id] = deck;
 
         var sessionService = TestServiceConfig.CreateSessionService(collectionService, progressService, cardService, clock, stores);
@@ -284,7 +284,7 @@ public class HardModeTests
         deck.Unlock();
         Card card = MakeCard("Front", "Back", lapses: 3);
         stores.Cards[card.Id] = card;
-        deck.AddCard(card);
+        stores.AddCardToDeck(deck, card);
         stores.Decks[deck.Id] = deck;
 
         var sessionService = TestServiceConfig.CreateSessionService(collectionService, progressService, cardService, clock, stores);

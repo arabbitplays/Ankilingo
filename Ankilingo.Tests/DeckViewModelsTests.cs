@@ -5,6 +5,7 @@ using Ankilingo.Import;
 using Ankilingo.Models;
 using Ankilingo.Models.cards;
 using Ankilingo.Models.collection;
+using Ankilingo.Models.notes;
 using Ankilingo.Models.progress;
 using Ankilingo.ViewModels;
 using NUnit.Framework;
@@ -42,16 +43,16 @@ public class DeckViewModelsTests
         var unidad1 = Deck.Create("Universo.ele A1\x1fUnidad 1");
         var unidad10 = Deck.Create("Universo.ele A1\x1fUnidad 10");
         var unidad2 = Deck.Create("Universo.ele A1\x1fUnidad 2");
-        var legacy = Deck.Create("Sp. Duoligo Sec. 1::Unit 1");
+        var other = Deck.Create("Sp. Duoligo Sec. 1\x1fUnit 1");
         var topLevel = Deck.Create("Chile");
-        foreach (Deck deck in new[] { parent, unidad1, unidad10, unidad2, legacy, topLevel })
+        foreach (Deck deck in new[] { parent, unidad1, unidad10, unidad2, other, topLevel })
         {
             stores.Upsert(deck);
         }
 
         var viewModel = new DeckMainViewModel(new CollectionService(stores, stores), _ => { });
 
-        // Top level is lexicographically sorted and the legacy "::" path is grouped
+        // Top level is lexicographically sorted and the hierarchical path is grouped
         // under a virtual folder.
         Assert.That(
             viewModel.Decks.Select(row => row.Name).Take(2),
@@ -72,7 +73,7 @@ public class DeckViewModelsTests
         Assert.That(children.Select(row => row.Name), Is.EqualTo(new[] { "Unidad 1", "Unidad 10", "Unidad 2" }));
         Assert.That(children.All(row => row.Depth == 1), Is.True);
 
-        // The legacy "::" separator is parsed into the same tree.
+        // The hierarchical separator is parsed into the same tree.
         Assert.That(viewModel.Decks.Any(row => row.Name == "Unit 1"), Is.True);
 
         // Collapsing a parent hides its descendants but keeps the parent row.
@@ -94,9 +95,9 @@ public class DeckViewModelsTests
         var stores = new InMemoryStores();
         var collection = new Collection();
         var deck = Deck.Create("Languages");
-        deck.AddCard(new Card(Guid.NewGuid(), Guid.NewGuid(), new Progress(ProgressState.BACKLOG, 2), now.AddMinutes(-1), "Due", "Back"));
-        deck.AddCard(new Card(Guid.NewGuid(), Guid.NewGuid(), new Progress(ProgressState.NEW, 2), now.AddDays(1), "Future", "Back"));
-        deck.AddCard(new Card(Guid.NewGuid(), Guid.NewGuid(), Progress.Create(), now, "Untouched", "Back"));
+        stores.AddCardToDeck(deck, new Card(Guid.NewGuid(), Guid.NewGuid(), new Progress(ProgressState.BACKLOG, 2), now.AddMinutes(-1), "Due", "Back"));
+        stores.AddCardToDeck(deck, new Card(Guid.NewGuid(), Guid.NewGuid(), new Progress(ProgressState.NEW, 2), now.AddDays(1), "Future", "Back"));
+        stores.AddCardToDeck(deck, new Card(Guid.NewGuid(), Guid.NewGuid(), Progress.Create(), now, "Untouched", "Back"));
         stores.Upsert(deck);
         collection.AddDeck(deck);
 
@@ -119,8 +120,8 @@ public class DeckViewModelsTests
     public void DeckViewModel_ShowsFrontBackAndInterval()
     {
         var deck = Deck.Create("Deck");
-        deck.AddCard(CreateCard(new Progress(ProgressState.NEW, 0), "Question", "Answer"));
-        deck.AddCard(CreateCard(Progress.Create(), "Untouched", "No interval yet"));
+        AddCardToDeck(deck, CreateCard(new Progress(ProgressState.NEW, 0), "Question", "Answer"));
+        AddCardToDeck(deck, CreateCard(Progress.Create(), "Untouched", "No interval yet"));
 
         var viewModel = new DeckViewModel(deck, new ProgressService(), () => { });
 
@@ -178,13 +179,13 @@ public class DeckViewModelsTests
         var collection = new Collection();
 
         firstDeck = Deck.Create("Languages");
-        firstDeck.AddCard(CreateCard(Progress.Create(), "Hello", "Hallo"));
-        firstDeck.AddCard(CreateCard(Progress.Create(), "Bye", "Tschüss"));
+        stores.AddCardToDeck(firstDeck, CreateCard(Progress.Create(), "Hello", "Hallo"));
+        stores.AddCardToDeck(firstDeck, CreateCard(Progress.Create(), "Bye", "Tschüss"));
         stores.Upsert(firstDeck);
         collection.AddDeck(firstDeck);
 
         secondDeck = Deck.Create("Biology");
-        secondDeck.AddCard(CreateCard(Progress.Create(), "Cell", "Basic unit"));
+        stores.AddCardToDeck(secondDeck, CreateCard(Progress.Create(), "Cell", "Basic unit"));
         stores.Upsert(secondDeck);
         collection.AddDeck(secondDeck);
 
@@ -194,6 +195,13 @@ public class DeckViewModelsTests
     private static Card CreateCard(Progress progress, string frontside, string backside)
     {
         return new Card(Guid.NewGuid(), Guid.NewGuid(), progress, DateTimeOffset.UtcNow, frontside, backside);
+    }
+
+    private static void AddCardToDeck(Deck deck, Card card)
+    {
+        var note = new Note(card.NoteId, card.Frontside, card.Backside);
+        note.AddCard(card);
+        deck.AddNote(note);
     }
 
     private sealed class FixedTimeProvider : TimeProvider

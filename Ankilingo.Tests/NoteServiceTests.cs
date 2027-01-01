@@ -104,16 +104,20 @@ public class NoteServiceTests
         var stores = new InMemoryStores();
         var deck = Deck.Create("Deck");
         var note = new Note(Guid.NewGuid(), "Front", "Back");
-        stores.Notes[note.Id] = note;
         Card first = new(Guid.NewGuid(), note.Id, Progress.Create(), Now, "Front", "Back");
         Card second = new(Guid.NewGuid(), note.Id, Progress.Create(), Now, "Back", "Front", 1);
-        Card other = new(Guid.NewGuid(), Guid.NewGuid(), Progress.Create(), Now, "Other", "Card");
+        note.AddCard(first);
+        note.AddCard(second);
+        var otherNote = new Note(Guid.NewGuid(), "Other", "Card");
+        Card other = new(Guid.NewGuid(), otherNote.Id, Progress.Create(), Now, "Other", "Card");
+        otherNote.AddCard(other);
+        stores.Notes[note.Id] = note;
+        stores.Notes[otherNote.Id] = otherNote;
         stores.Cards[first.Id] = first;
         stores.Cards[second.Id] = second;
         stores.Cards[other.Id] = other;
-        deck.AddCard(first);
-        deck.AddCard(second);
-        deck.AddCard(other);
+        deck.AddNote(note);
+        deck.AddNote(otherNote);
         stores.Decks[deck.Id] = deck;
         var service = new NoteService(stores, stores);
 
@@ -123,7 +127,49 @@ public class NoteServiceTests
         Assert.That(stores.Cards.ContainsKey(first.Id), Is.False);
         Assert.That(stores.Cards.ContainsKey(second.Id), Is.False);
         Assert.That(stores.Cards.ContainsKey(other.Id), Is.True);
+        Assert.That(deck.Notes.Select(linked => linked.Id), Is.EqualTo(new[] { otherNote.Id }));
         Assert.That(deck.Cards.Select(card => card.Id), Is.EqualTo(new[] { other.Id }));
+    }
+
+    [Test]
+    public void NoteService_CreateNote_OwnsCardsThroughDeckNoteMembership()
+    {
+        var stores = new InMemoryStores();
+        var deck = Deck.Create("Languages");
+        var service = new NoteService(stores, stores, stores);
+
+        Note note = service.CreateNote(deck, "Front", "Back", NoteType.BothDirections, "Notes");
+
+        Assert.That(note.Cards, Has.Count.EqualTo(2));
+        Assert.That(deck.Notes.Select(linked => linked.Id), Is.EqualTo(new[] { note.Id }));
+        Assert.That(deck.Cards.Select(card => card.Id),
+            Is.EquivalentTo(note.Cards.Select(card => card.Id)));
+        Assert.That(stores.ReadDeckIdsForNote(note.Id), Is.EqualTo(new[] { deck.Id }));
+    }
+
+    [Test]
+    public void NoteService_MoveNoteToDeck_MovesAllSiblingCardsWithTheNote()
+    {
+        var stores = new InMemoryStores();
+        var source = Deck.Create("Source");
+        var target = Deck.Create("Target");
+        stores.EnsureDeck(source);
+        stores.EnsureDeck(target);
+        var service = new NoteService(stores, stores, stores);
+        Note note = service.CreateNote(source, "Front", "Back", NoteType.BothDirections, "Notes");
+        source.RemoveNote(note.Id);
+        stores.Upsert(source);
+
+        service.MoveNoteToDeck(note.Id, target);
+
+        Assert.That(stores.ReadDeckIdsForNote(note.Id), Is.EqualTo(new[] { target.Id }));
+        var reloaded = new CollectionService(stores, stores, stores).LoadCollection();
+        Deck loadedSource = reloaded.Decks.Single(deck => deck.Id == source.Id);
+        Deck loadedTarget = reloaded.Decks.Single(deck => deck.Id == target.Id);
+        Assert.That(loadedSource.Notes, Is.Empty);
+        Assert.That(loadedTarget.Notes.Select(linked => linked.Id), Is.EqualTo(new[] { note.Id }));
+        Assert.That(loadedTarget.Cards.Select(card => card.Id),
+            Is.EquivalentTo(note.Cards.Select(card => card.Id)));
     }
 
 }

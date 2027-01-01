@@ -149,7 +149,7 @@ public sealed class ImportCommitter
                 else
                 {
                     existingDeck.SetName(importedDeck.Name);
-                    existingDeck.SetCards(importedDeck.Cards);
+                    existingDeck.SetNotes(importedDeck.Notes);
                     targetDeck = existingDeck;
                 }
                 _deckStore.Upsert(targetDeck);

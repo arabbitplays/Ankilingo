@@ -33,7 +33,7 @@ public class NoteService
         if (note.Type == NoteType.BothDirections)
             cards.Add(note.GenerateCard(1));
 
-        note.Cards = cards;
+        note.SetCards(cards);
     }
 
     public void SaveNote(Note note)
@@ -53,17 +53,12 @@ public class NoteService
 
         if (_deckStore is not null)
         {
-            // Create the deck row if needed, then link only the new cards.
+            // Create the deck row if needed, then link the note (and thereby all its cards).
             _deckStore.EnsureDeck(deck);
-            foreach (Card card in note.Cards)
-                _deckStore.AddCardToDeck(deck.Id, card.Id);
+            _deckStore.AddNoteToDeck(deck.Id, note.Id);
         }
 
-        foreach (Card card in note.Cards)
-        {
-            if (!deck.Cards.Any(existing => existing.Id == card.Id))
-                deck.AddCard(card);
-        }
+        deck.AddNote(note);
 
         _eventQueue?.Publish(new NoteCreated(note, note.Cards.ToArray(), deck.Id));
         return note;
@@ -81,8 +76,8 @@ public class NoteService
     }
 
     /// <summary>
-    ///     Moves every card of a note to the target deck, removing the note's cards from
-    ///     any other decks. Card progress and identity are preserved.
+    ///     Moves a note (and with it every card of that note) to the target deck.
+    ///     Card progress and identity are preserved.
     /// </summary>
     public void MoveNoteToDeck(Guid noteId, Deck targetDeck)
     {
@@ -91,28 +86,11 @@ public class NoteService
             return;
 
         _deckStore.EnsureDeck(targetDeck);
-        Card[] cards = _cardStore.ReadAllFromNote(noteId).ToArray();
-        var sourceDeckIds = new HashSet<Guid>();
-        foreach (Card card in cards)
-        {
-            foreach (Guid deckId in _deckStore.ReadDeckIdsForCard(card.Id))
-            {
-                sourceDeckIds.Add(deckId);
-                if (deckId != targetDeck.Id)
-                    _deckStore.RemoveCardFromDeck(deckId, card.Id);
-            }
+        Guid[] sourceDeckIds = _deckStore.ReadDeckIdsForNote(noteId).ToArray();
+        Guid[] cardIds = _cardStore.ReadAllFromNote(noteId).Select(card => card.Id).ToArray();
+        _deckStore.AddNoteToDeck(targetDeck.Id, noteId);
 
-            _deckStore.AddCardToDeck(targetDeck.Id, card.Id);
-        }
-
-        if (cards.Length > 0)
-        {
-            _eventQueue?.Publish(new NoteMoved(
-                noteId,
-                cards.Select(card => card.Id).ToArray(),
-                sourceDeckIds.ToArray(),
-                targetDeck.Id));
-        }
+        _eventQueue?.Publish(new NoteMoved(noteId, cardIds, sourceDeckIds, targetDeck.Id));
     }
 
     /// <summary>
@@ -163,8 +141,8 @@ public class NoteService
         if (!cards.Exists(card => card.Id == sourceCard.Id))
             cards.Add(sourceCard);
 
-        IReadOnlyList<Guid> targetDeckIds = FindDeckIdsForCard(sourceCard.Id, deck);
-        List<Card> createdCards = EnsureCardsForType(note, cards, targetDeckIds);
+        EnsureNoteInDeck(note.Id, deck);
+        List<Card> createdCards = EnsureCardsForType(note, cards);
         var createdCardIds = new HashSet<Guid>(createdCards.Select(card => card.Id));
         cards.AddRange(createdCards);
 
@@ -176,6 +154,7 @@ public class NoteService
             {
                 if (removeUnsupportedCards)
                 {
+                    note.RemoveCard(card.Id);
                     RemoveCardEverywhere(card.Id);
                     removedCardIds.Add(card.Id);
                 }
@@ -217,6 +196,7 @@ public class NoteService
         {
             if (!note.SupportsTemplate(card.TemplateIdx))
             {
+                note.RemoveCard(card.Id);
                 RemoveCardEverywhere(card.Id);
                 removedCardIds.Add(card.Id);
             }
@@ -231,10 +211,16 @@ public class NoteService
 
     public Deck? FindDeckForCard(Guid cardId)
     {
+        Card? card = _cardStore.Read(cardId);
+        return card is null ? null : FindDeckForNote(card.NoteId);
+    }
+
+    public Deck? FindDeckForNote(Guid noteId)
+    {
         if (_deckStore is null)
             return null;
 
-        IReadOnlyList<Guid> deckIds = _deckStore.ReadDeckIdsForCard(cardId);
+        IReadOnlyList<Guid> deckIds = _deckStore.ReadDeckIdsForNote(noteId);
         if (deckIds.Count == 0)
             return null;
 
@@ -242,7 +228,7 @@ public class NoteService
         if (deck is null)
             return null;
 
-        deck.SetCards(_cardStore.ReadAllFromDeck(deck.Id));
+        HydrateDeck(deck);
         return deck;
     }
 
@@ -259,7 +245,26 @@ public class NoteService
         _eventQueue?.Publish(new NoteDeleted(id, cardIds));
     }
 
-    private List<Card> EnsureCardsForType(Note note, IReadOnlyList<Card> existingCards, IReadOnlyList<Guid> deckIds)
+    private void HydrateDeck(Deck deck)
+    {
+        if (_deckStore is null)
+            return;
+
+        var notes = new List<Note>();
+        foreach (Guid noteId in _deckStore.ReadNoteIdsForDeck(deck.Id))
+        {
+            Note? note = _noteStore.Read(noteId);
+            if (note is null)
+                continue;
+
+            note.SetCards(_cardStore.ReadAllFromNote(noteId));
+            notes.Add(note);
+        }
+
+        deck.SetNotes(notes);
+    }
+
+    private List<Card> EnsureCardsForType(Note note, IReadOnlyList<Card> existingCards)
     {
         var created = new List<Card>();
         for (int templateIdx = 0; templateIdx <= 1; templateIdx++)
@@ -272,38 +277,27 @@ public class NoteService
 
             Card card = note.GenerateCard(templateIdx);
             _cardStore.Upsert(card);
-            if (_deckStore is not null)
-            {
-                foreach (Guid deckId in deckIds)
-                    _deckStore.AddCardToDeck(deckId, card.Id);
-            }
-
+            note.AddCard(card);
             created.Add(card);
         }
 
         return created;
     }
 
-    private IReadOnlyList<Guid> FindDeckIdsForCard(Guid cardId, Deck? fallbackDeck)
+    private void EnsureNoteInDeck(Guid noteId, Deck? fallbackDeck)
     {
         if (_deckStore is null)
-            return Array.Empty<Guid>();
+            return;
 
-        var deckIds = _deckStore.ReadDeckIdsForCard(cardId).ToList();
-        if (deckIds.Count == 0 && fallbackDeck is not null)
-            deckIds.Add(fallbackDeck.Id);
-
-        return deckIds;
+        if (_deckStore.ReadDeckIdsForNote(noteId).Count == 0 && fallbackDeck is not null)
+        {
+            _deckStore.EnsureDeck(fallbackDeck);
+            _deckStore.AddNoteToDeck(fallbackDeck.Id, noteId);
+        }
     }
 
     private void RemoveCardEverywhere(Guid cardId)
     {
-        if (_deckStore is not null)
-        {
-            foreach (Guid deckId in _deckStore.ReadDeckIdsForCard(cardId))
-                _deckStore.RemoveCardFromDeck(deckId, cardId);
-        }
-
         _cardStore.Delete(cardId);
     }
 

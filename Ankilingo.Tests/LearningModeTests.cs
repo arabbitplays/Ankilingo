@@ -30,7 +30,7 @@ public class LearningModeTests
             Card card = MakeCard($"UFront{i}", $"UBack{i}", ProgressState.BACKLOG, Now.AddDays(1));
             eligibleCards.Add(card);
             stores.Cards[card.Id] = card;
-            unlocked.AddCard(card);
+            stores.AddCardToDeck(unlocked, card);
         }
         stores.Decks[unlocked.Id] = unlocked;
 
@@ -39,7 +39,7 @@ public class LearningModeTests
         {
             Card card = MakeCard($"LFront{i}", $"LBack{i}", ProgressState.BACKLOG, Now.AddDays(1));
             stores.Cards[card.Id] = card;
-            locked.AddCard(card);
+            stores.AddCardToDeck(locked, card);
         }
         stores.Decks[locked.Id] = locked;
 
@@ -71,7 +71,7 @@ public class LearningModeTests
         {
             Card due = MakeCard($"Front{i}", $"Back{i}", ProgressState.BACKLOG, Now.AddMinutes(-1));
             stores.Cards[due.Id] = due;
-            deck.AddCard(due);
+            stores.AddCardToDeck(deck, due);
         }
         stores.Decks[deck.Id] = deck;
 
@@ -99,7 +99,7 @@ public class LearningModeTests
         {
             Card due = MakeCard($"Front{i}", $"Back{i}", ProgressState.BACKLOG, Now.AddMinutes(-1));
             stores.Cards[due.Id] = due;
-            deck.AddCard(due);
+            stores.AddCardToDeck(deck, due);
         }
         stores.Decks[deck.Id] = deck;
 
@@ -125,11 +125,11 @@ public class LearningModeTests
         {
             Card eligible = MakeCard($"Front{i}", $"Back{i}", ProgressState.BACKLOG, Now.AddDays(1));
             stores.Cards[eligible.Id] = eligible;
-            deck.AddCard(eligible);
+            stores.AddCardToDeck(deck, eligible);
         }
         Card dueCard = MakeCard("DueFront", "DueBack", ProgressState.BACKLOG, Now);
         stores.Cards[dueCard.Id] = dueCard;
-        deck.AddCard(dueCard);
+        stores.AddCardToDeck(deck, dueCard);
         stores.Decks[deck.Id] = deck;
 
         var sessionService = TestServiceConfig.CreateSessionService(collectionService, progressService, cardService, clock, stores);
@@ -167,7 +167,7 @@ public class LearningModeTests
         {
             Card eligible = MakeCard($"Front{i}", $"Back{i}", ProgressState.BACKLOG, Now.AddDays(1));
             stores.Cards[eligible.Id] = eligible;
-            deck.AddCard(eligible);
+            stores.AddCardToDeck(deck, eligible);
         }
         stores.Decks[deck.Id] = deck;
 
@@ -232,7 +232,7 @@ public class LearningModeTests
         {
             Card eligible = MakeCard($"Front{i}", $"Back{i}", ProgressState.BACKLOG, Now.AddDays(1));
             stores.Cards[eligible.Id] = eligible;
-            deck.AddCard(eligible);
+            stores.AddCardToDeck(deck, eligible);
         }
         stores.Decks[deck.Id] = deck;
 

@@ -41,33 +41,33 @@ public class DeckService
     }
 
     /// <summary>
-    ///     Deletes a deck. Cards that no longer belong to any deck are removed together
-    ///     with their notes when no other cards of those notes remain. Returns the removed
-    ///     ids so active sessions can be kept in sync.
+    ///     Deletes a deck. Notes owned only by that deck are removed together with all
+    ///     their cards. Returns the removed ids so active sessions can be kept in sync.
     /// </summary>
     public DeckDeletionResult DeleteDeck(Guid deckId)
     {
-        Card[] cardsInDeck = _cardStore.ReadAllFromDeck(deckId).ToArray();
+        Guid[] noteIdsInDeck = _deckStore.ReadNoteIdsForDeck(deckId).ToArray();
         _deckStore.Delete(deckId);
 
         var removedCardIds = new List<Guid>();
         var removedNoteIds = new List<Guid>();
         var removedNotes = new HashSet<Guid>();
 
-        foreach (Card card in cardsInDeck)
+        foreach (Guid noteId in noteIdsInDeck)
         {
-            if (_deckStore.ReadDeckIdsForCard(card.Id).Count > 0)
+            if (_deckStore.ReadDeckIdsForNote(noteId).Count > 0)
                 continue;
 
-            _cardStore.Delete(card.Id);
-            removedCardIds.Add(card.Id);
-
-            if (_noteStore is not null &&
-                _cardStore.ReadAllFromNote(card.NoteId).Count == 0 &&
-                removedNotes.Add(card.NoteId))
+            foreach (Card card in _cardStore.ReadAllFromNote(noteId))
             {
-                _noteStore.Delete(card.NoteId);
-                removedNoteIds.Add(card.NoteId);
+                _cardStore.Delete(card.Id);
+                removedCardIds.Add(card.Id);
+            }
+
+            if (_noteStore is not null && removedNotes.Add(noteId))
+            {
+                _noteStore.Delete(noteId);
+                removedNoteIds.Add(noteId);
             }
         }
 

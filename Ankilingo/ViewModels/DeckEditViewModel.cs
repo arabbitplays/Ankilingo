@@ -97,10 +97,9 @@ public partial class DeckEditViewModel : ViewModelBase
             return false;
         }
 
-        if (shortName.Contains(DeckHierarchy.Separator) ||
-            shortName.Contains("::", StringComparison.Ordinal))
+        if (shortName.Contains(DeckHierarchy.Separator))
         {
-            ErrorMessage = "Deck name cannot contain '::'.";
+            ErrorMessage = "Deck name cannot contain the hierarchy separator.";
             return false;
         }
 

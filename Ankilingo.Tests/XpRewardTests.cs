@@ -261,7 +261,7 @@ public class XpRewardTests
         stores.Cards[card.Id] = card;
         Deck deck = Deck.Create("Unlocked");
         deck.Unlock();
-        deck.AddCard(card);
+        stores.AddCardToDeck(deck, card);
         stores.Decks[deck.Id] = deck;
     }
 

@@ -27,8 +27,9 @@ public sealed class AnkiImportMapper
             source.Notes, modelsById, out int addedNoteCount, out HashSet<Guid> notesWithoutMappedField);
         Dictionary<string, Deck> decksByAnkiId = MapDecks(source.Decks);
 
-        CardMapping cardMapping = MapCards(source, notesByAnkiId, decksByAnkiId);
-        AddMissingReverseCards(notesByAnkiId, decksByAnkiId, cardMapping);
+        Dictionary<string, Deck> siblingDecksByNoteId = ResolveSiblingDecks(source, notesByAnkiId, decksByAnkiId);
+        CardMapping cardMapping = MapCards(source, notesByAnkiId, decksByAnkiId, siblingDecksByNoteId);
+        AddMissingReverseCards(notesByAnkiId, decksByAnkiId, siblingDecksByNoteId, cardMapping);
         RemoveEmptyDecks(decksByAnkiId);
 
         return CreateImportResult(source, notesByAnkiId, decksByAnkiId, cardMapping,
@@ -140,16 +141,74 @@ public sealed class AnkiImportMapper
         return decksByAnkiId;
     }
 
-    private CardMapping MapCards(
+    /// <summary>
+    /// Picks one deck per note so that all sibling cards end up together. The deck that
+    /// holds the majority of the note's cards wins; ties prefer the deck of the lowest
+    /// template index, then the lowest card id.
+    /// </summary>
+    private static Dictionary<string, Deck> ResolveSiblingDecks(
         AnkiImportData source,
         IReadOnlyDictionary<string, Note> notesByAnkiId,
         IReadOnlyDictionary<string, Deck> decksByAnkiId)
+    {
+        var votesByNote = new Dictionary<string, Dictionary<string, DeckVote>>();
+        foreach (AnkiSourceCard sourceCard in source.Cards)
+        {
+            if (!notesByAnkiId.TryGetValue(sourceCard.NoteId, out Note? note) ||
+                !note.SupportsTemplate(sourceCard.Ord) ||
+                !decksByAnkiId.TryGetValue(sourceCard.DeckId, out Deck? deck))
+            {
+                continue;
+            }
+
+            if (!votesByNote.TryGetValue(sourceCard.NoteId, out Dictionary<string, DeckVote>? votes))
+                votesByNote[sourceCard.NoteId] = votes = new Dictionary<string, DeckVote>();
+
+            if (!votes.TryGetValue(sourceCard.DeckId, out DeckVote? vote))
+                votes[sourceCard.DeckId] = vote = new DeckVote(deck);
+
+            vote.Add(sourceCard);
+        }
+
+        return votesByNote.ToDictionary(
+            pair => pair.Key,
+            pair => pair.Value.Values
+                .OrderByDescending(vote => vote.Count)
+                .ThenBy(vote => vote.MinOrd)
+                .ThenBy(vote => vote.MinCardId, StringComparer.Ordinal)
+                .ThenBy(vote => vote.Deck.Id)
+                .First()
+                .Deck);
+    }
+
+    private sealed class DeckVote(Deck deck)
+    {
+        public Deck Deck { get; } = deck;
+        public int Count { get; private set; }
+        public int MinOrd { get; private set; } = int.MaxValue;
+        public string MinCardId { get; private set; } = string.Empty;
+
+        public void Add(AnkiSourceCard card)
+        {
+            Count++;
+            MinOrd = Math.Min(MinOrd, card.Ord);
+            if (MinCardId.Length == 0 || string.CompareOrdinal(card.Id, MinCardId) < 0)
+                MinCardId = card.Id;
+        }
+    }
+
+    private CardMapping MapCards(
+        AnkiImportData source,
+        IReadOnlyDictionary<string, Note> notesByAnkiId,
+        IReadOnlyDictionary<string, Deck> decksByAnkiId,
+        IReadOnlyDictionary<string, Deck> siblingDecksByNoteId)
     {
         var result = new CardMapping();
         foreach (AnkiSourceCard sourceCard in source.Cards)
         {
             if (!TryMapSourceCard(sourceCard, source.CollectionCreatedAt,
-                    notesByAnkiId, decksByAnkiId, out Card? card, out bool isNew))
+                    notesByAnkiId, decksByAnkiId, siblingDecksByNoteId,
+                    out Card? card, out bool isNew))
             {
                 result.SkippedCount++;
                 continue;
@@ -170,14 +229,20 @@ public sealed class AnkiImportMapper
         DateTimeOffset collectionCreatedAt,
         IReadOnlyDictionary<string, Note> notesByAnkiId,
         IReadOnlyDictionary<string, Deck> decksByAnkiId,
+        IReadOnlyDictionary<string, Deck> siblingDecksByNoteId,
         out Card? card,
         out bool isNew)
     {
         card = null;
         isNew = false;
         if (!notesByAnkiId.TryGetValue(sourceCard.NoteId, out Note? note) ||
-            !decksByAnkiId.TryGetValue(sourceCard.DeckId, out Deck? deck) ||
             !note.SupportsTemplate(sourceCard.Ord))
+        {
+            return false;
+        }
+
+        if (!siblingDecksByNoteId.TryGetValue(sourceCard.NoteId, out Deck? deck) &&
+            !decksByAnkiId.TryGetValue(sourceCard.DeckId, out deck))
         {
             return false;
         }
@@ -186,13 +251,15 @@ public sealed class AnkiImportMapper
         DateTimeOffset dueUtc = GetDueUtc(sourceCard, collectionCreatedAt, progress);
         Guid cardId = GetOrCreateId(sourceCard.Id, out isNew);
         card = note.GenerateCard(cardId, progress, dueUtc, sourceCard.Ord, sourceCard.Lapses);
-        deck.AddCard(card);
+        note.AddCard(card);
+        deck.AddNote(note);
         return true;
     }
 
     private void AddMissingReverseCards(
         IReadOnlyDictionary<string, Note> notesByAnkiId,
         IReadOnlyDictionary<string, Deck> decksByAnkiId,
+        IReadOnlyDictionary<string, Deck> siblingDecksByNoteId,
         CardMapping mapping)
     {
         foreach (var (ankiNoteId, forward) in mapping.ForwardCardsByNoteId)
@@ -208,7 +275,11 @@ public sealed class AnkiImportMapper
 
             Card reverseCard = note.GenerateCard(
                 cardId, forward.Card.Progress, forward.Card.DueUtc, 1, forward.Card.Lapses);
-            decksByAnkiId[forward.Source.DeckId].AddCard(reverseCard);
+            Deck reverseDeck = siblingDecksByNoteId.TryGetValue(ankiNoteId, out Deck? resolvedDeck)
+                ? resolvedDeck
+                : decksByAnkiId[forward.Source.DeckId];
+            note.AddCard(reverseCard);
+            reverseDeck.AddNote(note);
             mapping.CardsByAnkiId[generatedAnkiCardId] = reverseCard;
         }
     }

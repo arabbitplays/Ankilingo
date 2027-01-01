@@ -41,18 +41,6 @@ public sealed class QuestStore : IQuestStore
                           );
                           """;
         cmd.ExecuteNonQuery();
-
-        using var alter = conn.CreateCommand();
-        alter.CommandText =
-            "ALTER TABLE QuestInstances ADD COLUMN RewardClaimed INTEGER NOT NULL DEFAULT 0;";
-        try
-        {
-            alter.ExecuteNonQuery();
-        }
-        catch (SqliteException)
-        {
-            // Column already exists.
-        }
     }
 
     public IReadOnlyList<StoredQuestInstance> ReadWeek(DateOnly weekStart)
