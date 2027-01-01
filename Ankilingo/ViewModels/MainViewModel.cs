@@ -323,6 +323,27 @@ public partial class MainViewModel : ViewModelBase
     }
 
     [RelayCommand]
+    private void OpenExport()
+    {
+        if (_collectionService is null || _noteService is null)
+        {
+            return;
+        }
+
+        Collection collection = _collectionService.LoadCollection();
+        NavigateTo(new ExportViewModel(collection, _noteService, () => NavigateBack(), OnExportCompleted));
+    }
+
+    private void OnExportCompleted(int noteCount)
+    {
+        NavigateBack();
+        string message = noteCount == 1
+            ? "Exported 1 note to CSV."
+            : $"Exported {noteCount} notes to CSV.";
+        ShowCelebration("Export complete!", message);
+    }
+
+    [RelayCommand]
     private void OpenLearning()
     {
         if (_collectionService is null)

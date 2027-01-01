@@ -1,0 +1,185 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Windows.Input;
+using Ankilingo.Export;
+using Ankilingo.Models.collection;
+using Ankilingo.Models.notes;
+using Ankilingo.Models.progress;
+using Ankilingo.ViewModels;
+using NUnit.Framework;
+
+namespace Ankilingo.Tests;
+
+public class ExportTests
+{
+    [Test]
+    public void BuildCsv_WritesHeaderOnly_WhenThereAreNoNotes()
+    {
+        string csv = NoteCsvExporter.BuildCsv([]);
+
+        Assert.That(csv, Is.EqualTo("ID,Template,Front,Back,Notes\r\n"));
+    }
+
+    [Test]
+    public void BuildCsv_WritesNoteColumnsAndEscapesSpecialCharacters()
+    {
+        var notes = new[]
+        {
+            new Note(
+                Guid.Parse("11111111-1111-1111-1111-111111111111"),
+                "Hello, world",
+                "Say \"hi\"",
+                NoteType.BothDirections,
+                "line one\nline two"),
+            new Note(
+                Guid.Parse("22222222-2222-2222-2222-222222222222"),
+                "Front",
+                "Back",
+                NoteType.Simple,
+                string.Empty),
+        };
+
+        string csv = NoteCsvExporter.BuildCsv(notes);
+
+        string expected =
+            "ID,Template,Front,Back,Notes\r\n" +
+            "11111111-1111-1111-1111-111111111111,BothDirections,\"Hello, world\",\"Say \"\"hi\"\"\",\"line one\nline two\"\r\n" +
+            "22222222-2222-2222-2222-222222222222,Simple,Front,Back,\r\n";
+        Assert.That(csv, Is.EqualTo(expected));
+    }
+
+    [Test]
+    public void ExportViewModel_ExportsSelectedDeckNotesOnceAndSkipsOtherDecks()
+    {
+        var stores = new InMemoryStores();
+        var noteService = new NoteService(stores, stores, stores);
+
+        var selectedDeck = Deck.Create("Languages");
+        var otherDeck = Deck.Create("Biology");
+        Note shared = Note.Create("Hallo", "Hello", NoteType.Simple, "shared");
+        stores.Notes[shared.Id] = shared;
+
+        var selectedCard = shared.GenerateCard(0);
+        stores.Cards[selectedCard.Id] = selectedCard;
+        selectedDeck.AddCard(selectedCard);
+
+        var otherCard = shared.GenerateCard(0);
+        otherDeck.AddCard(otherCard);
+
+        var secondDeck = Deck.Create("Languages::Spanish");
+        Note spanish = Note.Create("Hola", "Hello", NoteType.BothDirections, "spanish");
+        stores.Notes[spanish.Id] = spanish;
+        var spanishCard = spanish.GenerateCard(0);
+        stores.Cards[spanishCard.Id] = spanishCard;
+        secondDeck.AddCard(spanishCard);
+
+        var collection = new Collection();
+        collection.AddDeck(selectedDeck);
+        collection.AddDeck(otherDeck);
+        collection.AddDeck(secondDeck);
+
+        string path = Path.Combine(Path.GetTempPath(), $"ankilingo-export-{Guid.NewGuid():N}.csv");
+        try
+        {
+            var viewModel = new ExportViewModel(collection, noteService);
+            viewModel.Decks.Single(deck => deck.Deck.Id == selectedDeck.Id).IsSelected = true;
+            viewModel.Decks.Single(deck => deck.Deck.Id == secondDeck.Id).IsSelected = true;
+            viewModel.ExportPath = path;
+
+            ((ICommand)viewModel.ExportCommand).Execute(null);
+
+            string csv = File.ReadAllText(path);
+            Assert.That(viewModel.HasError, Is.False);
+            Assert.That(csv, Does.Contain(shared.Id.ToString()));
+            Assert.That(csv, Does.Contain(spanish.Id.ToString()));
+            Assert.That(csv.Split(shared.Id.ToString()).Length - 1, Is.EqualTo(1));
+            Assert.That(viewModel.StatusMessage, Does.Contain("2 notes"));
+        }
+        finally
+        {
+            if (File.Exists(path))
+                File.Delete(path);
+        }
+    }
+
+    [Test]
+    public void ExportViewModel_ExportsHeaderOnly_WhenNoDecksAreSelected()
+    {
+        var stores = new InMemoryStores();
+        var noteService = new NoteService(stores, stores, stores);
+        var deck = Deck.Create("Languages");
+        Note note = Note.Create("Hallo", "Hello");
+        stores.Notes[note.Id] = note;
+        deck.AddCard(note.GenerateCard(0));
+        var collection = new Collection();
+        collection.AddDeck(deck);
+
+        string path = Path.Combine(Path.GetTempPath(), $"ankilingo-export-{Guid.NewGuid():N}.csv");
+        try
+        {
+            var viewModel = new ExportViewModel(collection, noteService)
+            {
+                ExportPath = path
+            };
+
+            ((ICommand)viewModel.ExportCommand).Execute(null);
+
+            Assert.That(File.ReadAllText(path), Is.EqualTo(NoteCsvExporter.Header + "\r\n"));
+        }
+        finally
+        {
+            if (File.Exists(path))
+                File.Delete(path);
+        }
+    }
+
+    [Test]
+    public void MainViewModel_OpensExportViewAndReturnsToPreviousView()
+    {
+        var stores = new InMemoryStores();
+        var viewModel = new MainViewModel(
+            new CollectionService(stores, stores),
+            new ProgressService(),
+            null,
+            noteService: new NoteService(stores, stores, stores));
+
+        ((ICommand)viewModel.OpenExportCommand).Execute(null);
+
+        Assert.That(viewModel.CurrentViewModel, Is.TypeOf<ExportViewModel>());
+
+        ((ICommand)((ExportViewModel)viewModel.CurrentViewModel).BackCommand).Execute(null);
+
+        Assert.That(viewModel.CurrentViewModel, Is.Not.TypeOf<ExportViewModel>());
+    }
+
+    [Test]
+    public void MainViewModel_ClosesExportViewAndShowsCelebration_WhenExportSucceeds()
+    {
+        var stores = new InMemoryStores();
+        var viewModel = new MainViewModel(
+            new CollectionService(stores, stores),
+            new ProgressService(),
+            null,
+            noteService: new NoteService(stores, stores, stores));
+        string path = Path.Combine(Path.GetTempPath(), $"ankilingo-export-{Guid.NewGuid():N}.csv");
+        try
+        {
+            ((ICommand)viewModel.OpenExportCommand).Execute(null);
+            var export = (ExportViewModel)viewModel.CurrentViewModel;
+            export.ExportPath = path;
+
+            ((ICommand)export.ExportCommand).Execute(null);
+
+            Assert.That(viewModel.CurrentViewModel, Is.Not.TypeOf<ExportViewModel>());
+            Assert.That(viewModel.Celebration.IsVisible, Is.True);
+            Assert.That(viewModel.Celebration.Title, Is.EqualTo("Export complete!"));
+        }
+        finally
+        {
+            if (File.Exists(path))
+                File.Delete(path);
+        }
+    }
+}

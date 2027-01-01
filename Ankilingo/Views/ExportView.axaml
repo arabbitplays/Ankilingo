@@ -1,0 +1,78 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Ankilingo.ViewModels"
+             x:Class="Ankilingo.Views.ExportView"
+             x:DataType="vm:ExportViewModel">
+
+    <Design.DataContext>
+        <vm:ExportViewModel />
+    </Design.DataContext>
+
+    <Grid HorizontalAlignment="Center" VerticalAlignment="Stretch" Margin="24" MaxWidth="760"
+          RowDefinitions="Auto,*">
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="14" Margin="0,0,0,18">
+            <Button Content="← Back" Command="{Binding BackCommand}" VerticalAlignment="Center" />
+            <TextBlock Text="Export to CSV" FontSize="24" FontWeight="Bold" VerticalAlignment="Center" />
+        </StackPanel>
+
+        <Border Grid.Row="1" Background="#FF282C34" BorderBrush="#FF3A404B" BorderThickness="1"
+                CornerRadius="10" Padding="20">
+            <Grid RowDefinitions="Auto,*,Auto" RowSpacing="16">
+                <StackPanel Grid.Row="0" Spacing="6">
+                    <TextBlock Text="Choose decks" FontSize="19" FontWeight="Bold" />
+                    <TextBlock Text="Only notes are exported. With no decks selected, the file contains only the column headers."
+                               TextWrapping="Wrap" Opacity="0.78" />
+                </StackPanel>
+
+                <StackPanel Grid.Row="1" Spacing="12">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Content="Select all" Command="{Binding SelectAllDecksCommand}" />
+                        <Button Content="Clear" Command="{Binding ClearDeckSelectionCommand}" />
+                    </StackPanel>
+
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="260">
+                        <ItemsControl ItemsSource="{Binding Decks}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ExportDeckOptionViewModel">
+                                    <Border BorderBrush="#FF3A404B" BorderThickness="0,0,0,1" Padding="0,4">
+                                        <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}">
+                                            <StackPanel Spacing="1">
+                                                <TextBlock Text="{Binding DisplayName}" />
+                                                <TextBlock Text="{Binding CardCountText}"
+                                                           FontSize="12"
+                                                           Opacity="0.65" />
+                                            </StackPanel>
+                                        </CheckBox>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Export file" FontSize="12" Opacity="0.7" />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <TextBox Grid.Column="0"
+                                     Text="{Binding ExportPath, Mode=TwoWay}"
+                                     PlaceholderText="Choose a .csv file..." />
+                            <Button Grid.Column="1" Content="Browse..." Click="PickFile_Click" />
+                        </Grid>
+                    </StackPanel>
+
+                    <TextBlock Text="{Binding StatusMessage}"
+                               TextWrapping="Wrap"
+                               Opacity="0.78" />
+                    <TextBlock IsVisible="{Binding HasError}"
+                               Text="{Binding ErrorMessage}"
+                               Foreground="#FFE06C6C"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+
+                <Button Grid.Row="2"
+                        Content="Export CSV"
+                        Command="{Binding ExportCommand}"
+                        HorizontalAlignment="Right" />
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>
