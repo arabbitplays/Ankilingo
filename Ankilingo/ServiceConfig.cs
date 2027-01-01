@@ -38,6 +38,13 @@ public static class ServiceConfig
 
         string dbPath = GetDatabasePath();
 
+        services.AddSingleton<ICollectionStore>(_ =>
+        {
+            var store = new CollectionStore(dbPath);
+            store.Initialize();
+            return store;
+        });
+
         services.AddSingleton<ICardStore>(_ =>
         {
             var store = new CardStore(dbPath);
@@ -136,6 +143,7 @@ public static class ServiceConfig
             provider.GetRequiredService<IDeckStore>(),
             provider.GetRequiredService<ICardStore>(),
             provider.GetRequiredService<INoteStore>(),
+            provider.GetRequiredService<ICollectionStore>(),
             provider.GetRequiredService<EventMessageQueue>()));
         services.AddSingleton<SessionRewardService>();
         services.AddSingleton<HighscoreService>();

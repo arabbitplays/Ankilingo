@@ -139,6 +139,7 @@ public sealed class ImportCommitter
 
             foreach (Deck importedDeck in result.Decks)
             {
+                importedDeck.SetCollection(collection.Id);
                 Deck? existingDeck = collection.Decks.FirstOrDefault(deck => deck.Id == importedDeck.Id);
                 Deck targetDeck;
                 if (existingDeck is null)

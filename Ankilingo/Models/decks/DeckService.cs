@@ -11,6 +11,7 @@ namespace Ankilingo.Models.decks;
 public class DeckService
 {
     private readonly ICardStore _cardStore;
+    private readonly CollectionService? _collectionService;
     private readonly IDeckStore _deckStore;
     private readonly EventMessageQueue? _eventQueue;
     private readonly INoteStore _noteStore;
@@ -19,20 +20,30 @@ public class DeckService
         ICardStore cardStore,
         IDeckStore deckStore,
         INoteStore noteStore,
-        EventMessageQueue? eventQueue = null)
+        EventMessageQueue? eventQueue = null,
+        CollectionService? collectionService = null)
     {
         _cardStore = cardStore;
         _deckStore = deckStore;
         _noteStore = noteStore;
         _eventQueue = eventQueue;
+        _collectionService = collectionService;
     }
 
     public Deck CreateDeck(string name)
     {
+        Guid collectionId = _collectionService?.CurrentCollectionId ?? Collection.DefaultId;
+        return CreateDeck(name, collectionId);
+    }
+
+    public Deck CreateDeck(string name, Guid collectionId)
+    {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        if (collectionId == Guid.Empty)
+            throw new ArgumentException("Collection id cannot be empty.", nameof(collectionId));
 
         string trimmedName = name.Trim();
-        Deck deck = Deck.Create(trimmedName);
+        Deck deck = Deck.Create(trimmedName, collectionId);
         // User-created decks start unlocked so their notes can be studied immediately.
         deck.Unlock();
         _deckStore.EnsureDeck(deck);
@@ -83,14 +94,14 @@ public class DeckService
     public bool TryRenameDeck(Guid deckId, string newFullName, out string? error)
     {
         error = null;
-        Deck[] decks = _deckStore.ReadAll();
-        Deck? deck = decks.FirstOrDefault(candidate => candidate.Id == deckId);
+        Deck? deck = _deckStore.ReadAll().FirstOrDefault(candidate => candidate.Id == deckId);
         if (deck is null)
         {
             error = "Deck no longer exists.";
             return false;
         }
 
+        Deck[] decks = _deckStore.ReadByCollection(deck.CollectionId);
         string normalizedNewName = NormalizeDeckName(newFullName);
         if (normalizedNewName.Length == 0)
         {

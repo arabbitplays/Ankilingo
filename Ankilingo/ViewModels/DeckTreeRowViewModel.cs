@@ -20,6 +20,7 @@ public sealed partial class DeckTreeRowViewModel : ViewModelBase
     private readonly Action<Deck>? _addNote;
     private readonly Action<Deck>? _editDeck;
     private readonly Action<Deck>? _deleteDeck;
+    private readonly Guid _collectionId;
     private readonly TimeProvider _timeProvider;
 
     public DeckTreeRowViewModel(
@@ -36,7 +37,8 @@ public sealed partial class DeckTreeRowViewModel : ViewModelBase
         TimeProvider? timeProvider = null,
         Action<Deck>? addNote = null,
         Action<Deck>? deleteDeck = null,
-        Action<Deck>? editDeck = null)
+        Action<Deck>? editDeck = null,
+        Guid? collectionId = null)
     {
         Name = name;
         FullPath = fullPath;
@@ -50,6 +52,7 @@ public sealed partial class DeckTreeRowViewModel : ViewModelBase
         _addNote = addNote;
         _editDeck = editDeck;
         _deleteDeck = deleteDeck;
+        _collectionId = collectionId ?? deck?.CollectionId ?? Collection.DefaultId;
         ShowQueueCounts = options?.Debug ?? false;
         _timeProvider = timeProvider ?? TimeProvider.System;
     }
@@ -163,7 +166,7 @@ public sealed partial class DeckTreeRowViewModel : ViewModelBase
 
         // Prefix-only folders have no real deck yet. Materialize a transient deck
         // for this path; it is persisted once the first note in it is created.
-        Deck target = Deck ?? Deck.Create(FullPath);
+        Deck target = Deck ?? Deck.Create(FullPath, _collectionId);
         _addNote(target);
     }
 

@@ -7,6 +7,7 @@ using Ankilingo.Models.backlog;
 using Ankilingo.Models.cards;
 using Ankilingo.Models.collection;
 using Ankilingo.Models.helper;
+using Ankilingo.Models.highscores;
 using Ankilingo.Models.notes;
 using Ankilingo.Models.progress;
 using Ankilingo.Models.quests;
@@ -19,6 +20,7 @@ namespace Ankilingo.Tests;
 public class PersistenceStoreTests
 {
     private string _dbPath = null!;
+    private CollectionStore _collectionStore = null!;
     private CardStore _cardStore = null!;
     private NoteStore _noteStore = null!;
     private DeckStore _deckStore = null!;
@@ -26,11 +28,13 @@ public class PersistenceStoreTests
     private AccountStore _accountStore = null!;
     private HelperStore _helperStore = null!;
     private QuestStore _questStore = null!;
+    private HighscoreStore _highscoreStore = null!;
 
     [SetUp]
     public void SetUp()
     {
         _dbPath = Path.Combine(Path.GetTempPath(), $"ankilingo-{Guid.NewGuid():N}.db");
+        _collectionStore = new CollectionStore(_dbPath);
         _cardStore = new CardStore(_dbPath);
         _noteStore = new NoteStore(_dbPath);
         _deckStore = new DeckStore(_dbPath);
@@ -38,7 +42,9 @@ public class PersistenceStoreTests
         _accountStore = new AccountStore(_dbPath);
         _helperStore = new HelperStore(_dbPath);
         _questStore = new QuestStore(_dbPath);
+        _highscoreStore = new HighscoreStore(_dbPath);
 
+        _collectionStore.Initialize();
         _cardStore.Initialize();
         _noteStore.Initialize();
         _deckStore.Initialize();
@@ -46,6 +52,8 @@ public class PersistenceStoreTests
         _accountStore.Initialize();
         _helperStore.Initialize();
         _questStore.Initialize();
+        _highscoreStore.Initialize();
+        _collectionStore.Upsert(new Collection());
     }
 
     [TearDown]
@@ -314,7 +322,7 @@ public class PersistenceStoreTests
         deck.AddNote(note);
         _deckStore.Upsert(deck);
 
-        var service = new CollectionService(_deckStore, _cardStore, _noteStore);
+        var service = new CollectionService(_deckStore, _cardStore, _noteStore, _collectionStore);
         var collection = service.LoadCollection();
 
         Assert.That(collection.Decks, Has.Count.EqualTo(1));
@@ -323,6 +331,92 @@ public class PersistenceStoreTests
         Assert.That(collection.Decks[0].Notes[0].Id, Is.EqualTo(note.Id));
         Assert.That(collection.Decks[0].Cards, Has.Count.EqualTo(1));
         Assert.That(collection.Decks[0].Cards[0].Id, Is.EqualTo(card.Id));
+    }
+
+    [Test]
+    public void CollectionStore_UpsertReadAndDelete_RoundTripsCollections()
+    {
+        var collection = Collection.Create("Spanish");
+        _collectionStore.Upsert(collection);
+        collection.SetName("Spanish B1");
+        _collectionStore.Upsert(collection);
+
+        Collection? loaded = _collectionStore.Read(collection.Id);
+        Assert.That(loaded, Is.Not.Null);
+        Assert.That(loaded!.Name, Is.EqualTo("Spanish B1"));
+        Assert.That(_collectionStore.ReadAll().Select(item => item.Id), Contains.Item(collection.Id));
+
+        _collectionStore.Delete(collection.Id);
+        Assert.That(_collectionStore.Read(collection.Id), Is.Null);
+    }
+
+    [Test]
+    public void DeckStore_ReadByCollection_OnlyReturnsDecksOfThatCollection()
+    {
+        var first = Collection.Create("First");
+        var second = Collection.Create("Second");
+        _collectionStore.Upsert(first);
+        _collectionStore.Upsert(second);
+        var firstDeck = Deck.Create("Languages", first.Id);
+        var secondDeck = Deck.Create("Biology", second.Id);
+        _deckStore.Upsert(firstDeck);
+        _deckStore.Upsert(secondDeck);
+
+        Assert.That(_deckStore.ReadByCollection(first.Id).Select(deck => deck.Id),
+            Is.EqualTo(new[] { firstDeck.Id }));
+        Assert.That(_deckStore.ReadByCollection(second.Id).Select(deck => deck.Id),
+            Is.EqualTo(new[] { secondDeck.Id }));
+        Assert.That(_deckStore.ReadByCollection(first.Id)[0].CollectionId, Is.EqualTo(first.Id));
+
+        CollectionService service = new(_deckStore, _cardStore, _noteStore, _collectionStore);
+        service.CreateCollection("Third");
+        Collection loadedFirst = service.LoadCollection(first.Id);
+        Assert.That(loadedFirst.Id, Is.EqualTo(first.Id));
+        Assert.That(loadedFirst.Decks.Select(deck => deck.Id), Is.EqualTo(new[] { firstDeck.Id }));
+    }
+
+    [Test]
+    public void HighscoreStore_IsScopedByCollectionAndCascadesOnCollectionDelete()
+    {
+        Account account = Account.Create("Alice");
+        _accountStore.Upsert(account);
+        Collection first = Collection.Create("First");
+        Collection second = Collection.Create("Second");
+        _collectionStore.Upsert(first);
+        _collectionStore.Upsert(second);
+
+        _highscoreStore.Upsert(account.Id, first.Id, "matching", 12);
+        _highscoreStore.Upsert(account.Id, second.Id, "matching", 4);
+        _highscoreStore.Upsert(account.Id, first.Id, "matching", 15);
+
+        Assert.That(_highscoreStore.Read(account.Id, first.Id, "matching"), Is.EqualTo(15));
+        Assert.That(_highscoreStore.Read(account.Id, second.Id, "matching"), Is.EqualTo(4));
+
+        _collectionStore.Delete(first.Id);
+        Assert.That(_highscoreStore.Read(account.Id, first.Id, "matching"), Is.Zero);
+        Assert.That(_highscoreStore.Read(account.Id, second.Id, "matching"), Is.EqualTo(4));
+    }
+
+    [Test]
+    public void HighscoreService_UsesCurrentCollectionForReadsAndWrites()
+    {
+        Account account = Account.Create("Alice");
+        _accountStore.Upsert(account);
+        var first = Collection.Create("First");
+        var second = Collection.Create("Second");
+        _collectionStore.Upsert(first);
+        _collectionStore.Upsert(second);
+        var accountService = new AccountService(_accountStore);
+        var collectionService = new CollectionService(_deckStore, _cardStore, _noteStore, _collectionStore);
+        var service = new HighscoreService(_highscoreStore, accountService, collectionService);
+
+        collectionService.SetCurrentCollection(first.Id);
+        Assert.That(service.RecordMatchingHighscore(10), Is.EqualTo(10));
+        collectionService.SetCurrentCollection(second.Id);
+        Assert.That(service.GetMatchingHighscore(), Is.Zero);
+        Assert.That(service.RecordMatchingHighscore(3), Is.EqualTo(3));
+        collectionService.SetCurrentCollection(first.Id);
+        Assert.That(service.GetMatchingHighscore(), Is.EqualTo(10));
     }
 
     [Test]

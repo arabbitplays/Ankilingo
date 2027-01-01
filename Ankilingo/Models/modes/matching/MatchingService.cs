@@ -62,13 +62,14 @@ public class MatchingService : ISessionSynchronizer
         }
 
         Logger.Info("Matching session started with {0} pairs.", session.TotalPairs);
-        int highscore = _highscoreService?.GetHighscore(HighscoreService.MatchingGameId) ?? 0;
+        Guid collectionId = _collectionService.CurrentCollectionId;
+        int highscore = _highscoreService?.GetHighscore(collectionId, HighscoreService.MatchingGameId) ?? 0;
         var runner = new MatchingRunner(
             session,
             _eventQueue,
             (matchedPairs, longestStreak) => _sessionRewardService.AwardMatchingPairs(matchedPairs, longestStreak),
             highscore,
-            score => _highscoreService?.RecordHighscore(HighscoreService.MatchingGameId, score));
+            score => _highscoreService?.RecordHighscore(collectionId, HighscoreService.MatchingGameId, score));
         _activeRunners.Add(runner);
         return runner;
     }

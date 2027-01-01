@@ -33,8 +33,10 @@ public sealed class DeckStore : IDeckStore
                           PRAGMA busy_timeout = 5000;
                           CREATE TABLE IF NOT EXISTS Decks (
                               Id TEXT PRIMARY KEY,
+                              CollectionId TEXT NOT NULL,
                               Name TEXT NOT NULL,
-                              State INTEGER NOT NULL
+                              State INTEGER NOT NULL,
+                              FOREIGN KEY (CollectionId) REFERENCES Collections(Id) ON DELETE CASCADE
                           );
                           CREATE TABLE IF NOT EXISTS DeckNotes (
                               DeckId TEXT NOT NULL,
@@ -53,20 +55,45 @@ public sealed class DeckStore : IDeckStore
         conn.Open();
 
         using var cmd = conn.CreateCommand();
-        cmd.CommandText = "SELECT Id, Name, State FROM Decks;";
+        cmd.CommandText = "SELECT Id, Name, State, CollectionId FROM Decks;";
 
         var decks = new List<Deck>();
         using var reader = cmd.ExecuteReader();
         while (reader.Read())
         {
-            decks.Add(new Deck(
-                Guid.Parse(reader.GetString(0)),
-                reader.GetString(1),
-                (DeckState)reader.GetInt32(2)));
+            decks.Add(MapDeck(reader));
         }
 
         return decks.ToArray();
     }
+
+    public Deck[] ReadAll(Guid collectionId) => ReadByCollection(collectionId);
+
+    public Deck[] ReadByCollection(Guid collectionId)
+    {
+        using var conn = new SqliteConnection(_connectionString);
+        conn.Open();
+
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT Id, Name, State, CollectionId FROM Decks WHERE CollectionId = $collectionId;";
+        cmd.Parameters.AddWithValue("$collectionId", collectionId.ToString());
+
+        var decks = new List<Deck>();
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read())
+        {
+            decks.Add(MapDeck(reader));
+        }
+
+        return decks.ToArray();
+    }
+
+    private static Deck MapDeck(SqliteDataReader reader) =>
+        new(
+            Guid.Parse(reader.GetString(0)),
+            reader.GetString(1),
+            (DeckState)reader.GetInt32(2),
+            Guid.Parse(reader.GetString(3)));
 
     public void EnsureDeck(Deck deck)
     {
@@ -75,11 +102,12 @@ public sealed class DeckStore : IDeckStore
 
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
-                          INSERT INTO Decks (Id, Name, State)
-                          VALUES ($id, $name, $state)
+                          INSERT INTO Decks (Id, CollectionId, Name, State)
+                          VALUES ($id, $collectionId, $name, $state)
                           ON CONFLICT(Id) DO NOTHING;
                           """;
         cmd.Parameters.AddWithValue("$id", deck.Id.ToString());
+        cmd.Parameters.AddWithValue("$collectionId", deck.CollectionId.ToString());
         cmd.Parameters.AddWithValue("$name", deck.Name);
         cmd.Parameters.AddWithValue("$state", (int)deck.State);
         cmd.ExecuteNonQuery();
@@ -178,13 +206,15 @@ public sealed class DeckStore : IDeckStore
         {
             cmd.Transaction = tx;
             cmd.CommandText = """
-                              INSERT INTO Decks (Id, Name, State)
-                              VALUES ($id, $name, $state)
+                              INSERT INTO Decks (Id, CollectionId, Name, State)
+                              VALUES ($id, $collectionId, $name, $state)
                               ON CONFLICT(Id) DO UPDATE SET
+                                  CollectionId = excluded.CollectionId,
                                   Name = excluded.Name,
                                   State = excluded.State;
                               """;
             cmd.Parameters.AddWithValue("$id", deck.Id.ToString());
+            cmd.Parameters.AddWithValue("$collectionId", deck.CollectionId.ToString());
             cmd.Parameters.AddWithValue("$name", deck.Name);
             cmd.Parameters.AddWithValue("$state", (int)deck.State);
             cmd.ExecuteNonQuery();

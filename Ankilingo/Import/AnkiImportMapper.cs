@@ -20,12 +20,17 @@ public sealed class AnkiImportMapper
         _idMapper = idMapper;
     }
 
-    public ImportResult Map(AnkiImportData source)
+    public ImportResult Map(AnkiImportData source) => Map(source, Collection.DefaultId);
+
+    public ImportResult Map(AnkiImportData source, Guid collectionId)
     {
+        if (collectionId == Guid.Empty)
+            throw new ArgumentException("Collection id cannot be empty.", nameof(collectionId));
+
         Dictionary<string, AnkiModel> modelsById = source.Models.ToDictionary(model => model.Id);
         Dictionary<string, Note> notesByAnkiId = MapNotes(
             source.Notes, modelsById, out int addedNoteCount, out HashSet<Guid> notesWithoutMappedField);
-        Dictionary<string, Deck> decksByAnkiId = MapDecks(source.Decks);
+        Dictionary<string, Deck> decksByAnkiId = MapDecks(source.Decks, collectionId);
 
         Dictionary<string, Deck> siblingDecksByNoteId = ResolveSiblingDecks(source, notesByAnkiId, decksByAnkiId);
         CardMapping cardMapping = MapCards(source, notesByAnkiId, decksByAnkiId, siblingDecksByNoteId);
@@ -130,13 +135,15 @@ public sealed class AnkiImportMapper
                frontIndex < sourceFieldCount && backIndex < sourceFieldCount;
     }
 
-    private Dictionary<string, Deck> MapDecks(IReadOnlyList<AnkiSourceDeck> sourceDecks)
+    private Dictionary<string, Deck> MapDecks(
+        IReadOnlyList<AnkiSourceDeck> sourceDecks,
+        Guid collectionId)
     {
         var decksByAnkiId = new Dictionary<string, Deck>();
         foreach (AnkiSourceDeck sourceDeck in sourceDecks)
         {
             Guid deckId = GetOrCreateId(sourceDeck.Id, out _);
-            decksByAnkiId[sourceDeck.Id] = new Deck(deckId, sourceDeck.Name);
+            decksByAnkiId[sourceDeck.Id] = new Deck(deckId, sourceDeck.Name, collectionId);
         }
         return decksByAnkiId;
     }

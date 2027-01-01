@@ -161,7 +161,7 @@ public partial class ImportViewModel : ViewModelBase
             mapping.SourceModel.Type = mapping.Type;
         }
 
-        _importResult = _importer.ApplyMappings(_ankiImportData);
+        _importResult = _importer.ApplyMappings(_ankiImportData, _mainCollection?.Id);
         _deletionPlan = _mainCollection is null
             ? new ImportDeletionPlan([], [])
             : _importer.PlanDeletions(_mainCollection, _importResult);

@@ -58,12 +58,12 @@ public partial class DeckMainViewModel : ViewModelBase
         _goBack = goBack;
         _programOptions = new ProgramOptions();
         _timeProvider = TimeProvider.System;
-        LoadDecks(collection.Decks);
+        LoadDecks(collection);
     }
 
     public void Refresh() => Reload();
 
-    public void Refresh(Collection collection) => LoadDecks(collection.Decks);
+    public void Refresh(Collection collection) => LoadDecks(collection);
 
     private void Reload()
     {
@@ -72,17 +72,20 @@ public partial class DeckMainViewModel : ViewModelBase
             return;
         }
 
-        LoadDecks(_collectionService.LoadCollection().Decks);
+        LoadDecks(_collectionService.LoadCollection());
     }
 
-    private void LoadDecks(IReadOnlyList<Deck> decks)
+    private void LoadDecks(Collection collection)
     {
-        DeckHierarchyNode tree = DeckHierarchy.BuildTree(decks);
-        _roots = MapRows(tree.Children, depth: 0);
+        DeckHierarchyNode tree = DeckHierarchy.BuildTree(collection.Decks);
+        _roots = MapRows(tree.Children, depth: 0, collection.Id);
         RebuildVisibleRows();
     }
 
-    private List<DeckTreeRowViewModel> MapRows(IEnumerable<DeckHierarchyNode> nodes, int depth)
+    private List<DeckTreeRowViewModel> MapRows(
+        IEnumerable<DeckHierarchyNode> nodes,
+        int depth,
+        Guid collectionId)
     {
         var rows = new List<DeckTreeRowViewModel>();
 
@@ -103,9 +106,10 @@ public partial class DeckMainViewModel : ViewModelBase
                 timeProvider: _timeProvider,
                 addNote: _addNote,
                 deleteDeck: DeleteDeck,
-                editDeck: _editDeck);
+                editDeck: _editDeck,
+                collectionId: collectionId);
 
-            row.Children.AddRange(MapRows(node.Children, depth + 1));
+            row.Children.AddRange(MapRows(node.Children, depth + 1, collectionId));
             rows.Add(row);
         }
 

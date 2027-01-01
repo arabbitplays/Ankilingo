@@ -14,16 +14,17 @@ using Ankilingo.Models.quests;
 
 namespace Ankilingo.Tests;
 
-internal sealed class InMemoryStores : ICardStore, INoteStore, IDeckStore, IAnkiIdStore, IAccountStore, IMutedHelperStore, IQuestStore, IHighscoreStore
+internal sealed class InMemoryStores : ICardStore, INoteStore, IDeckStore, IAnkiIdStore, IAccountStore, IMutedHelperStore, IQuestStore, IHighscoreStore, ICollectionStore
 {
     public Dictionary<Guid, Card> Cards { get; } = new();
     public Dictionary<Guid, Note> Notes { get; } = new();
     public Dictionary<Guid, Deck> Decks { get; } = new();
+    public Dictionary<Guid, Collection> Collections { get; } = new();
     public Dictionary<string, Guid> AnkiIds { get; } = new();
     public Dictionary<Guid, Account> Accounts { get; } = new();
     public Dictionary<Guid, HashSet<string>> MutedHelpers { get; } = new();
     public Dictionary<DateOnly, List<StoredQuestInstance>> QuestInstances { get; } = new();
-    public Dictionary<(Guid AccountId, string GameId), int> Highscores { get; } = new();
+    public Dictionary<(Guid AccountId, Guid CollectionId, string GameId), int> Highscores { get; } = new();
 
     Card? ICardStore.Read(Guid id) => Cards.GetValueOrDefault(id);
 
@@ -61,6 +62,11 @@ internal sealed class InMemoryStores : ICardStore, INoteStore, IDeckStore, IAnki
     }
 
     public Deck[] ReadAll() => Decks.Values.ToArray();
+
+    public Deck[] ReadAll(Guid collectionId) => ReadByCollection(collectionId);
+
+    public Deck[] ReadByCollection(Guid collectionId) =>
+        Decks.Values.Where(deck => deck.CollectionId == collectionId).ToArray();
 
     public void Upsert(Deck deck) => Decks[deck.Id] = deck;
 
@@ -153,11 +159,19 @@ internal sealed class InMemoryStores : ICardStore, INoteStore, IDeckStore, IAnki
     void IQuestStore.SaveWeek(DateOnly weekStart, IReadOnlyList<StoredQuestInstance> instances) =>
         QuestInstances[weekStart] = instances.ToList();
 
-    int IHighscoreStore.Read(Guid accountId, string gameId) =>
-        Highscores.TryGetValue((accountId, gameId), out int highscore) ? highscore : 0;
+    Collection? ICollectionStore.Read(Guid id) => Collections.GetValueOrDefault(id);
 
-    void IHighscoreStore.Upsert(Guid accountId, string gameId, int highscore) =>
-        Highscores[(accountId, gameId)] = highscore;
+    Collection[] ICollectionStore.ReadAll() => Collections.Values.ToArray();
+
+    void ICollectionStore.Upsert(Collection collection) => Collections[collection.Id] = collection;
+
+    void ICollectionStore.Delete(Guid id) => Collections.Remove(id);
+
+    int IHighscoreStore.Read(Guid accountId, Guid collectionId, string gameId) =>
+        Highscores.TryGetValue((accountId, collectionId, gameId), out int highscore) ? highscore : 0;
+
+    void IHighscoreStore.Upsert(Guid accountId, Guid collectionId, string gameId, int highscore) =>
+        Highscores[(accountId, collectionId, gameId)] = highscore;
 
     public AnkiImporter CreateImporter() => new(
         new ProgressService(),

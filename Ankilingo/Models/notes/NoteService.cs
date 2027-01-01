@@ -11,6 +11,7 @@ namespace Ankilingo.Models.notes;
 public class NoteService
 {
     private readonly ICardStore _cardStore;
+    private readonly CollectionService? _collectionService;
     private readonly EventMessageQueue? _eventQueue;
     private readonly INoteStore _noteStore;
     private readonly IDeckStore? _deckStore;
@@ -19,12 +20,14 @@ public class NoteService
         INoteStore noteStore,
         ICardStore cardStore,
         IDeckStore? deckStore = null,
-        EventMessageQueue? eventQueue = null)
+        EventMessageQueue? eventQueue = null,
+        CollectionService? collectionService = null)
     {
         _noteStore = noteStore;
         _cardStore = cardStore;
         _deckStore = deckStore ?? noteStore as IDeckStore ?? cardStore as IDeckStore;
         _eventQueue = eventQueue;
+        _collectionService = collectionService;
     }
 
     public void GenerateCards(Note note)
@@ -69,10 +72,14 @@ public class NoteService
         return _noteStore.Read(id);
     }
 
-    /// <summary>Returns all decks that can own notes.</summary>
+    /// <summary>Returns all decks that can own notes in the current collection.</summary>
     public IReadOnlyList<Deck> GetDecks()
     {
-        return _deckStore?.ReadAll() ?? Array.Empty<Deck>();
+        if (_deckStore is null)
+            return Array.Empty<Deck>();
+        return _collectionService is null
+            ? _deckStore.ReadAll()
+            : _deckStore.ReadByCollection(_collectionService.CurrentCollectionId);
     }
 
     /// <summary>

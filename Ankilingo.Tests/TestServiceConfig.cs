@@ -84,6 +84,7 @@ internal static class TestServiceConfig
         services.AddSingleton<IMutedHelperStore>(provider => provider.GetRequiredService<InMemoryStores>());
         services.AddSingleton<IQuestStore>(provider => provider.GetRequiredService<InMemoryStores>());
         services.AddSingleton<IHighscoreStore>(provider => provider.GetRequiredService<InMemoryStores>());
+        services.AddSingleton<ICollectionStore>(provider => provider.GetRequiredService<InMemoryStores>());
 
         ServiceConfig.AddApplicationServices(
             services,

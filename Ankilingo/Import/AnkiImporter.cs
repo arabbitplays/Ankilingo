@@ -47,7 +47,8 @@ public sealed class AnkiImporter
         return _loader.Load(path);
     }
 
-    public ImportResult ApplyMappings(AnkiImportData source) => _mapper.Map(source);
+    public ImportResult ApplyMappings(AnkiImportData source, Guid? collectionId = null) =>
+        collectionId is { } id ? _mapper.Map(source, id) : _mapper.Map(source);
 
     public ImportDeletionPlan PlanDeletions(Collection collection, ImportResult result) =>
         _committer.PlanDeletions(collection, result);

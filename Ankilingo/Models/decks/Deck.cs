@@ -16,15 +16,23 @@ public class Deck
 {
     private List<Note> _notes;
 
-    public Deck(Guid id, string name, DeckState state = DeckState.LOCKED)
+    public Deck(Guid id, string name, DeckState state = DeckState.LOCKED, Guid collectionId = default)
     {
         Id = id;
         Name = name;
         State = state;
+        CollectionId = collectionId == Guid.Empty ? Collection.DefaultId : collectionId;
         _notes = new List<Note>();
     }
 
+    public Deck(Guid id, string name, Guid collectionId)
+        : this(id, name, DeckState.LOCKED, collectionId)
+    {
+    }
+
     public Guid Id { get; }
+
+    public Guid CollectionId { get; private set; }
 
     public string Name { get; private set; }
 
@@ -38,14 +46,27 @@ public class Deck
 
     public IReadOnlyList<Guid> NoteIds => _notes.Select(note => note.Id).ToArray();
 
+    public static Deck Create(string name, Guid collectionId)
+    {
+        return new Deck(Guid.NewGuid(), name, DeckState.LOCKED, collectionId);
+    }
+
     public static Deck Create(string name)
     {
-        return new Deck(Guid.NewGuid(), name);
+        return Create(name, Collection.DefaultId);
     }
 
     public void SetName(string name)
     {
         Name = name;
+    }
+
+    public void SetCollection(Guid collectionId)
+    {
+        if (collectionId == Guid.Empty)
+            throw new ArgumentException("Collection id cannot be empty.", nameof(collectionId));
+
+        CollectionId = collectionId;
     }
 
     public void Unlock()
