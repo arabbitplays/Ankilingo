@@ -63,11 +63,15 @@ public sealed class DeckStore : ISharedDeckStore
         return decks.ToArray();
     }
 
-    private static Deck MapDeck(SqliteDataReader reader) =>
-        new(
+    private static Deck MapDeck(SqliteDataReader reader)
+    {
+        var deck = new Deck(
             Guid.Parse(reader.GetString(0)),
             reader.GetString(1),
             Guid.Parse(reader.GetString(2)));
+        deck.MarkNotesNotLoaded();
+        return deck;
+    }
 
     public void EnsureDeck(Deck deck)
     {
@@ -163,6 +167,11 @@ public sealed class DeckStore : ISharedDeckStore
 
     public void Upsert(Deck deck)
     {
+        ArgumentNullException.ThrowIfNull(deck);
+        if (!deck.AreNotesLoaded)
+            throw new InvalidOperationException(
+                $"Deck '{deck.Name}' was read without its notes; saving it would unlink all of them.");
+
         _database.Run(() =>
         {
             using SqliteSession conn = _database.Open();

@@ -709,6 +709,7 @@ public class PersistenceStoreTests
         Assert.That(_deckStore.Read(deck.Id)!.State, Is.EqualTo(DeckState.LOCKED));
 
         Deck forOther = otherDecks.Read(deck.Id)!;
+        forOther.SetNotes([]);
         otherDecks.Upsert(forOther);
         Assert.That(_accountDeckStore.Read(deck.Id)!.State, Is.EqualTo(DeckState.UNLOCKED));
 
@@ -823,6 +824,25 @@ public class PersistenceStoreTests
         Assert.That(cards.Select(card => card.Id), Is.EquivalentTo(ids.Take(ids.Count - 1)));
         Assert.That(cards.Where(card => card.Progress.State == ProgressState.BACKLOG).Select(card => card.Id),
             Is.EquivalentTo(studied));
+    }
+
+    [Test]
+    public void DeckStore_Upsert_RefusesDeckReadWithoutItsNotes()
+    {
+        (Note note, Card card) = CreateNoteWithCard(DateTimeOffset.UtcNow);
+        _noteStore.Upsert(note);
+        _cardStore.Upsert(card);
+        var deck = Deck.Create("Languages");
+        deck.AddNote(note);
+        _deckStore.Upsert(deck);
+        Deck withoutNotes = _deckStore.ReadByCollection(deck.CollectionId).Single();
+
+        Assert.Throws<InvalidOperationException>(() => _deckStore.Upsert(withoutNotes));
+        Assert.That(_deckStore.ReadNoteIdsForDeck(deck.Id), Is.EqualTo(new[] { note.Id }));
+
+        DeckContentLoader.Load(withoutNotes, _noteStore, _cardStore);
+        Assert.DoesNotThrow(() => _deckStore.Upsert(withoutNotes));
+        Assert.That(_deckStore.ReadNoteIdsForDeck(deck.Id), Is.EqualTo(new[] { note.Id }));
     }
 
     [Test]

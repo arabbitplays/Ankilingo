@@ -17,6 +17,10 @@ public interface IDeckStore
     /// <summary>Returns all decks that belong to the given collection.</summary>
     Deck[] ReadByCollection(Guid collectionId);
 
+    /// <summary>
+    ///     Saves the deck and makes <see cref="Deck.Notes" /> its exact note list: notes missing
+    ///     from it are unlinked. Throws for a deck whose notes were not loaded.
+    /// </summary>
     void Upsert(Deck deck);
 
     /// <summary>Locks or unlocks a deck for the logged-in account only, without touching note links.</summary>

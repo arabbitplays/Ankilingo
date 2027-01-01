@@ -13,6 +13,10 @@ public interface ISharedDeckStore
     Deck? Read(Guid id);
     Deck[] ReadAll();
     Deck[] ReadByCollection(Guid collectionId);
+    /// <summary>
+    ///     Saves the deck and makes <see cref="Deck.Notes" /> its exact note list: notes missing
+    ///     from it are unlinked. Throws for a deck whose notes were not loaded.
+    /// </summary>
     void Upsert(Deck deck);
     void Delete(Guid id);
     void Rename(Guid deckId, string name);

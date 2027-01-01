@@ -47,6 +47,15 @@ public class Deck
 
     public IReadOnlyList<Guid> NoteIds => _notes.Select(note => note.Id).ToArray();
 
+    /// <summary>
+    ///     Whether <see cref="Notes" /> holds all of the deck's notes. False for a deck read from a
+    ///     store until its notes are set, so it is not saved as if it were empty.
+    /// </summary>
+    public bool AreNotesLoaded { get; private set; } = true;
+
+    /// <summary>Marks a deck read without its notes.</summary>
+    internal void MarkNotesNotLoaded() => AreNotesLoaded = false;
+
     public static Deck Create(string name, Guid collectionId)
     {
         return new Deck(Guid.NewGuid(), name, DeckState.LOCKED, collectionId);
@@ -106,6 +115,7 @@ public class Deck
         }
 
         _notes = uniqueNotes;
+        AreNotesLoaded = true;
     }
 
     public int GetNoteCount()
