@@ -14,7 +14,7 @@ using Ankilingo.Models.Quests;
 
 namespace Ankilingo.Tests;
 
-internal sealed class InMemoryStores : ICardStore, INoteStore, IDeckStore, IAnkiIdStore, IAccountStore, IMutedHelperStore, IQuestStore, IHighscoreStore, ICollectionStore, IStandardSessionStore, IUnitOfWork
+internal sealed class InMemoryStores : ICardStore, INoteStore, IDeckStore, IAnkiIdStore, IAccountStore, IMutedHelperStore, IQuestStore, IHighscoreStore, ICollectionStore, ISelectedCollectionStore, IStandardSessionStore, IUnitOfWork
 {
     public Dictionary<Guid, Card> Cards { get; } = new();
     public Dictionary<Guid, Note> Notes { get; } = new();
@@ -26,6 +26,7 @@ internal sealed class InMemoryStores : ICardStore, INoteStore, IDeckStore, IAnki
     public Dictionary<(Guid AccountId, DateOnly WeekStart), List<StoredQuestInstance>> QuestInstances { get; } = new();
     public Dictionary<(Guid AccountId, Guid CollectionId, string GameId), int> Highscores { get; } = new();
     public Dictionary<(Guid AccountId, Guid CollectionId, DateOnly Date), StoredStandardSession> StandardSessions { get; } = new();
+    public Dictionary<Guid, Guid> SelectedCollections { get; } = new();
 
     Card? ICardStore.Read(Guid id) => Cards.GetValueOrDefault(id);
 
@@ -188,7 +189,17 @@ internal sealed class InMemoryStores : ICardStore, INoteStore, IDeckStore, IAnki
 
     void ICollectionStore.Upsert(Collection collection) => Collections[collection.Id] = collection;
 
-    void ICollectionStore.Delete(Guid id) => Collections.Remove(id);
+    void ICollectionStore.Delete(Guid id)
+    {
+        Collections.Remove(id);
+        foreach (Guid accountId in SelectedCollections.Where(entry => entry.Value == id).Select(entry => entry.Key).ToArray())
+            SelectedCollections.Remove(accountId);
+    }
+
+    Guid? ISelectedCollectionStore.Read(Guid accountId) =>
+        SelectedCollections.TryGetValue(accountId, out Guid collectionId) ? collectionId : null;
+
+    void ISelectedCollectionStore.Save(Guid accountId, Guid collectionId) => SelectedCollections[accountId] = collectionId;
 
     int IHighscoreStore.Read(Guid accountId, Guid collectionId, string gameId) =>
         Highscores.TryGetValue((accountId, collectionId, gameId), out int highscore) ? highscore : 0;

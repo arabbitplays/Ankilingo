@@ -30,6 +30,12 @@ public sealed class SqliteDatabase : IUnitOfWork
                                       Xp INTEGER NOT NULL DEFAULT 0,
                                       DoubleXpUntil TEXT NOT NULL DEFAULT ''
                                   );
+                                  CREATE TABLE IF NOT EXISTS SelectedCollections (
+                                      AccountId TEXT PRIMARY KEY,
+                                      CollectionId TEXT NOT NULL,
+                                      FOREIGN KEY (AccountId) REFERENCES Accounts(Id) ON DELETE CASCADE,
+                                      FOREIGN KEY (CollectionId) REFERENCES Collections(Id) ON DELETE CASCADE
+                                  );
                                   CREATE TABLE IF NOT EXISTS Notes (
                                       Id TEXT PRIMARY KEY,
                                       Front TEXT NOT NULL,

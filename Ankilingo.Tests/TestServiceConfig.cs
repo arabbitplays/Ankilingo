@@ -23,10 +23,13 @@ namespace Ankilingo.Tests;
 /// <summary>Builds the production application graph with isolated deterministic test dependencies.</summary>
 internal static class TestServiceConfig
 {
+    /// <param name="accountId">The logged-in account; a new one unless given.</param>
     public static CollectionService CreateCollectionService(
         InMemoryStores stores,
-        EventMessageQueue? eventQueue = null) =>
-        new(stores, stores, stores, stores, eventQueue ?? new EventMessageQueue(), stores);
+        EventMessageQueue? eventQueue = null,
+        Guid? accountId = null) =>
+        new(stores, stores, stores, stores, eventQueue ?? new EventMessageQueue(), stores, stores,
+            TestAccounts.Context(accountId ?? Guid.NewGuid()));
 
     public static NoteService CreateNoteService(InMemoryStores stores, EventMessageQueue? eventQueue = null)
     {
@@ -144,6 +147,7 @@ internal static class TestServiceConfig
         services.AddSingleton<IHighscoreStore>(provider => provider.GetRequiredService<InMemoryStores>());
         services.AddSingleton<ICollectionStore>(provider => provider.GetRequiredService<InMemoryStores>());
         services.AddSingleton<IStandardSessionStore>(provider => provider.GetRequiredService<InMemoryStores>());
+        services.AddSingleton<ISelectedCollectionStore>(provider => provider.GetRequiredService<InMemoryStores>());
         services.AddSingleton<IUnitOfWork>(provider => provider.GetRequiredService<InMemoryStores>());
 
         ServiceConfig.AddApplicationServices(

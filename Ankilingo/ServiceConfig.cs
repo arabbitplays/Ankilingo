@@ -45,6 +45,7 @@ public static class ServiceConfig
         });
         services.AddSingleton<IUnitOfWork>(provider => provider.GetRequiredService<SqliteDatabase>());
         services.AddSingleton<ICollectionStore, CollectionStore>();
+        services.AddSingleton<ISelectedCollectionStore, SelectedCollectionStore>();
         services.AddSingleton<IAccountStore, AccountStore>();
         services.AddSingleton<ICardContentStore, CardStore>();
         services.AddSingleton<ICardProgressStore, CardProgressStore>();

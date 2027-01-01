@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using Ankilingo.Models.Accounts;
 using Ankilingo.Models.Cards;
 using Ankilingo.Models.Decks;
 using Ankilingo.Models.Events;
@@ -18,6 +19,8 @@ public class CollectionService
     private readonly EventMessageQueue _eventQueue;
     private readonly INoteStore _noteStore;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly AccountContext _accountContext;
+    private readonly ISelectedCollectionStore _selectedCollectionStore;
     private Guid? _currentCollectionId;
 
     public CollectionService(
@@ -26,8 +29,13 @@ public class CollectionService
         INoteStore noteStore,
         ICollectionStore collectionStore,
         EventMessageQueue eventQueue,
-        IUnitOfWork unitOfWork)
+        IUnitOfWork unitOfWork,
+        ISelectedCollectionStore selectedCollectionStore,
+        AccountContext accountContext)
     {
+        _selectedCollectionStore = selectedCollectionStore
+            ?? throw new ArgumentNullException(nameof(selectedCollectionStore));
+        _accountContext = accountContext ?? throw new ArgumentNullException(nameof(accountContext));
         _unitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
         _deckStore = deckStore ?? throw new ArgumentNullException(nameof(deckStore));
         _cardStore = cardStore ?? throw new ArgumentNullException(nameof(cardStore));
@@ -36,7 +44,10 @@ public class CollectionService
         _eventQueue = eventQueue ?? throw new ArgumentNullException(nameof(eventQueue));
     }
 
-    /// <summary>The collection currently used by decks, study sessions and highscores.</summary>
+    /// <summary>
+    ///     The collection currently used by decks, study sessions and highscores: the one the
+    ///     account last switched to, or the default collection.
+    /// </summary>
     public Guid CurrentCollectionId => _currentCollectionId ??= EnsureCurrentCollection().Id;
 
     /// <summary>
@@ -56,6 +67,7 @@ public class CollectionService
             return;
 
         _currentCollectionId = collectionId;
+        _selectedCollectionStore.Save(_accountContext.AccountId, collectionId);
         CurrentCollectionChanged?.Invoke(collectionId);
     }
 
@@ -209,7 +221,11 @@ public class CollectionService
 
     private Collection EnsureCurrentCollection()
     {
-        Collection? collection = _collectionStore.Read(Collection.DefaultId)
+        Collection? collection =
+            (_selectedCollectionStore.Read(_accountContext.AccountId) is { } selectedId
+                ? _collectionStore.Read(selectedId)
+                : null)
+            ?? _collectionStore.Read(Collection.DefaultId)
             ?? _collectionStore.ReadAll()
                 .OrderBy(candidate => candidate.Name, StringComparer.OrdinalIgnoreCase)
                 .ThenBy(candidate => candidate.Id)

@@ -769,6 +769,25 @@ public class PersistenceStoreTests
     }
 
     [Test]
+    public void CollectionService_RemembersSelectedCollectionPerAccount()
+    {
+        CollectionService service = CreateCollectionService();
+        Collection spanish = service.CreateCollection("Spanish");
+        service.SetCurrentCollection(spanish.Id);
+        Account other = Account.Create("Other");
+        _accountStore.Upsert(other);
+        var otherService = new CollectionService(
+            _accountDeckStore, _cardStore, _noteStore, _collectionStore, new EventMessageQueue(), _database,
+            new SelectedCollectionStore(_database), TestAccounts.Context(other.Id));
+
+        Assert.That(CreateCollectionService().CurrentCollectionId, Is.EqualTo(spanish.Id));
+        Assert.That(otherService.CurrentCollectionId, Is.EqualTo(Collection.DefaultId));
+
+        Assert.That(service.TryDeleteCollection(spanish.Id, out _), Is.True);
+        Assert.That(CreateCollectionService().CurrentCollectionId, Is.EqualTo(Collection.DefaultId));
+    }
+
+    [Test]
     public void DeckStore_ReadsSingleDeckById()
     {
         Deck deck = Deck.Create("Languages");
@@ -877,7 +896,8 @@ public class PersistenceStoreTests
         new(_accountDeckStore, _noteStore, cardStore, new EventMessageQueue(), _database);
 
     private CollectionService CreateCollectionService() =>
-        new(_accountDeckStore, _cardStore, _noteStore, _collectionStore, new EventMessageQueue(), _database);
+        new(_accountDeckStore, _cardStore, _noteStore, _collectionStore, new EventMessageQueue(), _database,
+            new SelectedCollectionStore(_database), _accountContext);
 
     private static ImportResult CreateImportResult(
         Guid noteId, Guid cardId, Progress progress, DateTimeOffset dueUtc, int lapses)
